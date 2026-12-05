@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Eraser, Hash, LoaderCircle, Search, SlidersHorizontal } from "lucide-react";
 import type { Bairro, BuscaFiltros, Cidade, ImovelTipo } from "@/lib/api/types";
@@ -73,14 +73,12 @@ export function FiltrosBusca({ modo = "lateral", className, ...props }: FiltrosB
             )}
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="w-[92vw] overflow-y-auto sm:max-w-md">
-          <SheetHeader>
+        <SheetContent side="left" className="w-[92vw] gap-0 sm:max-w-md">
+          <SheetHeader className="px-5 pb-3">
             <SheetTitle className="text-brand">Filtrar imóveis</SheetTitle>
             <SheetDescription>Refine a busca e toque em aplicar.</SheetDescription>
           </SheetHeader>
-          <div className="px-4 pb-4">
-            <FormularioFiltros {...props} prefixo="g" aoAplicar={() => setAberto(false)} />
-          </div>
+          <FormularioFiltros {...props} prefixo="g" aoAplicar={() => setAberto(false)} />
         </SheetContent>
       </Sheet>
     );
@@ -88,14 +86,57 @@ export function FiltrosBusca({ modo = "lateral", className, ...props }: FiltrosB
 
   return (
     <aside className={className} aria-label="Filtros da busca">
-      <div className="card-elevated sticky top-24 p-5">
-        <h2 className="font-heading mb-4 flex items-center gap-2 text-base font-semibold">
+      <PainelLateral>
+        <h2 className="font-heading flex shrink-0 items-center gap-2 px-5 pt-5 pb-3 text-base font-semibold">
           <SlidersHorizontal className="text-brand size-4" aria-hidden />
           Filtrar imóveis
         </h2>
         <FormularioFiltros {...props} prefixo="l" />
-      </div>
+      </PainelLateral>
     </aside>
+  );
+}
+
+const MARGEM_INFERIOR = 16;
+
+/**
+ * Bloco fixo da coluna lateral, com altura limitada ao que sobra da tela abaixo dele:
+ * os campos rolam por dentro e o rodapé ("Aplicar") fica sempre visível. No topo da
+ * página o bloco começa abaixo do título, então a altura acompanha a rolagem até ele
+ * grudar; o `max-h` do CSS vale até a hidratação.
+ */
+function PainelLateral({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let quadro = 0;
+    const ajustar = () => {
+      quadro = 0;
+      const topo = Math.max(el.getBoundingClientRect().top, 0);
+      el.style.maxHeight = `${window.innerHeight - topo - MARGEM_INFERIOR}px`;
+    };
+    const agendar = () => {
+      if (!quadro) quadro = requestAnimationFrame(ajustar);
+    };
+    ajustar();
+    window.addEventListener("scroll", agendar, { passive: true });
+    window.addEventListener("resize", agendar);
+    return () => {
+      cancelAnimationFrame(quadro);
+      window.removeEventListener("scroll", agendar);
+      window.removeEventListener("resize", agendar);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className="card-elevated sticky top-24 flex max-h-[calc(100dvh-7rem)] flex-col overflow-hidden"
+    >
+      {children}
+    </div>
   );
 }
 
@@ -147,95 +188,101 @@ function FormularioFiltros({
   }
 
   return (
-    <form onSubmit={aplicar} className="grid gap-4">
-      <SeletorObjetivo
-        valor={estado.objetivo}
-        onChange={(o) => set({ objetivo: o, valor_min: undefined, valor_max: undefined })}
-        tamanho="sm"
-        className="w-full"
-      />
-
-      <PropertyTypeSelect
-        id={`${prefixo}-tipo`}
-        types={tipos}
-        value={estado.tipos ?? []}
-        onChange={(v) => set({ tipos: v })}
-        withTags
-      />
-
-      {exibirCidade && (
-        <SelectCampo
-          id={`${prefixo}-cidade`}
-          label="Cidade"
-          valor={estado.cidade}
-          onChange={(v) => set({ cidade: v, bairros: [] })}
-          opcoes={cidades.map((c) => ({ valor: c.slug, label: c.nome }))}
-          placeholder="Todas as cidades"
+    <form onSubmit={aplicar} className="flex min-h-0 flex-1 flex-col">
+      <div className="grid min-h-0 flex-1 [scrollbar-width:thin] grid-cols-[minmax(0,1fr)] content-start gap-4 overflow-y-auto overscroll-contain px-5 pt-1 pb-5">
+        <SeletorObjetivo
+          valor={estado.objetivo}
+          onChange={(o) => set({ objetivo: o, valor_min: undefined, valor_max: undefined })}
+          tamanho="sm"
+          className="w-full"
         />
-      )}
 
-      <SelectBairros
-        id={`${prefixo}-bairro`}
-        bairros={bairros}
-        valor={estado.bairros ?? []}
-        onChange={(v) => set({ bairros: v })}
-        placeholder={cidadeEfetiva ? "Todos os bairros" : "Escolha a cidade"}
-        carregando={carregando}
-        desabilitado={!cidadeEfetiva}
-        comEtiquetas
-      />
+        <PropertyTypeSelect
+          id={`${prefixo}-tipo`}
+          types={tipos}
+          value={estado.tipos ?? []}
+          onChange={(v) => set({ tipos: v })}
+          withTags
+        />
 
-      <SelectCampo
-        id={`${prefixo}-condominio`}
-        label="Condomínio"
-        valor={estado.condominio}
-        onChange={(v) => set({ condominio: v as EstadoBusca["condominio"] })}
-        opcoes={CONDOMINIO}
-        placeholder="Indiferente"
-      />
-
-      <CountChips label="Quartos" value={estado.quartos} onChange={(q) => set({ quartos: q })} />
-
-      <CountChips label="Vagas de garagem" value={estado.vagas} onChange={(v) => set({ vagas: v })} />
-
-      <FaixaPreco
-        objetivo={estado.objetivo}
-        maximo={valorMaximo}
-        valorMin={estado.valor_min}
-        valorMax={estado.valor_max}
-        onChange={(min, max) => set({ valor_min: min, valor_max: max })}
-      />
-
-      <AreaRange
-        id={`${prefixo}-area`}
-        min={estado.area_min}
-        max={estado.area_max}
-        onChange={(min, max) => set({ area_min: min, area_max: max })}
-      />
-
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${prefixo}-codigo`}>Código do imóvel</Label>
-        <div className="relative">
-          <Hash
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
-            aria-hidden
+        {exibirCidade && (
+          <SelectCampo
+            id={`${prefixo}-cidade`}
+            label="Cidade"
+            valor={estado.cidade}
+            onChange={(v) => set({ cidade: v, bairros: [] })}
+            opcoes={cidades.map((c) => ({ valor: c.slug, label: c.nome }))}
+            placeholder="Todas as cidades"
           />
-          <Input
-            id={`${prefixo}-codigo`}
-            value={estado.codigo ?? ""}
-            onChange={(e) => set({ codigo: e.target.value || undefined })}
-            placeholder="Ex.: PI1234"
-            className="bg-card h-10 pl-8"
-          />
+        )}
+
+        <SelectBairros
+          id={`${prefixo}-bairro`}
+          bairros={bairros}
+          valor={estado.bairros ?? []}
+          onChange={(v) => set({ bairros: v })}
+          placeholder={cidadeEfetiva ? "Todos os bairros" : "Escolha a cidade"}
+          carregando={carregando}
+          desabilitado={!cidadeEfetiva}
+          comEtiquetas
+        />
+
+        <SelectCampo
+          id={`${prefixo}-condominio`}
+          label="Condomínio"
+          valor={estado.condominio}
+          onChange={(v) => set({ condominio: v as EstadoBusca["condominio"] })}
+          opcoes={CONDOMINIO}
+          placeholder="Indiferente"
+        />
+
+        <CountChips label="Quartos" value={estado.quartos} onChange={(q) => set({ quartos: q })} />
+
+        <CountChips label="Vagas de garagem" value={estado.vagas} onChange={(v) => set({ vagas: v })} />
+
+        <FaixaPreco
+          objetivo={estado.objetivo}
+          maximo={valorMaximo}
+          valorMin={estado.valor_min}
+          valorMax={estado.valor_max}
+          onChange={(min, max) => set({ valor_min: min, valor_max: max })}
+        />
+
+        <AreaRange
+          id={`${prefixo}-area`}
+          min={estado.area_min}
+          max={estado.area_max}
+          onChange={(min, max) => set({ area_min: min, area_max: max })}
+        />
+
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${prefixo}-codigo`}>Código do imóvel</Label>
+          <div className="relative">
+            <Hash
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2"
+              aria-hidden
+            />
+            <Input
+              id={`${prefixo}-codigo`}
+              value={estado.codigo ?? ""}
+              onChange={(e) => set({ codigo: e.target.value || undefined })}
+              placeholder="Ex.: PI1234"
+              className="bg-card h-10 pl-8"
+            />
+          </div>
         </div>
       </div>
 
-      <div className="mt-1 grid gap-2">
+      <div className="bg-card flex shrink-0 gap-2 border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_16px_-12px_rgb(0_0_0/0.2)]">
+        <Button type="button" variant="ghost" size="lg" onClick={limpar} disabled={pendente} className="px-3">
+          <Eraser data-icon="inline-start" />
+          Limpar
+        </Button>
         <Button
           type="submit"
           size="lg"
           disabled={pendente}
-          className="bg-cta text-cta-foreground hover:bg-cta/90 w-full"
+          className="bg-cta text-cta-foreground hover:bg-cta/90 flex-1"
         >
           {pendente ? (
             <LoaderCircle data-icon="inline-start" className="animate-spin" />
@@ -243,10 +290,6 @@ function FormularioFiltros({
             <Search data-icon="inline-start" />
           )}
           Aplicar filtros
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={limpar} disabled={pendente}>
-          <Eraser data-icon="inline-start" />
-          Limpar filtros
         </Button>
       </div>
     </form>
