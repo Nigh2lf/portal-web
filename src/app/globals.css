@@ -116,8 +116,9 @@
 }
 
 /* Identidade por portal (logo e cor variam; componentes são os mesmos). */
-/* Petrópolis: cores extraídas do logo (azul-marinho do texto, azul da casa, verde do telhado, azul-claro do swoosh). */
-[data-portal="petropolis"] {
+/* Petrópolis e Serra: cores extraídas do logo (azul-marinho do texto, azul da casa, verde do telhado, azul-claro do swoosh). */
+[data-portal="petropolis"],
+[data-portal="serra"] {
   --brand: #204860;
   --brand-soft: color-mix(in oklch, #0078a8 10%, white);
   --cta: #88a848;
@@ -139,11 +140,6 @@
   --brand: oklch(0.42 0.12 40);
   --brand-soft: oklch(0.96 0.03 40);
   --cta: oklch(0.55 0.12 200);
-}
-[data-portal="serra"] {
-  --brand: oklch(0.3 0.05 250);
-  --brand-soft: oklch(0.95 0.015 250);
-  --cta: oklch(0.7 0.15 75);
 }
 
 @layer base {
