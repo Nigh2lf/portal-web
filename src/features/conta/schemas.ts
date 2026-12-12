@@ -91,6 +91,7 @@ export const cadastroSchema = z
     creci: z.string().optional(),
     cupom: z.string().optional(),
     aceite_termos: z.boolean().refine((v) => v, "Você precisa aceitar os Termos de Uso"),
+    recaptcha_token: z.string().optional(),
   })
   .superRefine((d, ctx) => {
     if (d.tipo === "imobiliaria") {

@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { GoogleAnalytics } from "@/components/layout/google-analytics";
 import { NavegacaoProgresso } from "@/components/layout/navegacao-progresso";
+import { SiteConfigProvider } from "@/components/layout/site-config";
 import { Toaster } from "@/components/ui/sonner";
 import { getPortal } from "@/lib/tenant/get-portal";
 import { montarMetadata } from "@/lib/seo/metadata";
@@ -37,15 +39,23 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const portal = await getPortal();
+  const siteConfig = {
+    // Chave do cadastro do portal; a variável de ambiente vale como padrão para todos.
+    recaptchaSiteKey: portal.recaptcha_site_key || process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || null,
+    ga4Id: portal.ga4_id,
+  };
   return (
     <html lang="pt-BR" data-portal={portal.slug} className={`${inter.variable} ${jakarta.variable} h-full`}>
       <body className="flex min-h-full flex-col">
-        {/* useSearchParams exige Suspense; a barra não tem fallback. */}
-        <Suspense>
-          <NavegacaoProgresso />
-        </Suspense>
-        {children}
-        <Toaster richColors position="top-center" />
+        <SiteConfigProvider value={siteConfig}>
+          {/* useSearchParams exige Suspense; a barra não tem fallback. */}
+          <Suspense>
+            <NavegacaoProgresso />
+          </Suspense>
+          {children}
+          <Toaster richColors position="top-center" />
+        </SiteConfigProvider>
+        <GoogleAnalytics id={portal.ga4_id} />
       </body>
     </html>
   );

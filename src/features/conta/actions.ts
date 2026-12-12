@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getRepository } from "@/lib/api";
 import type { CadastroPayload, ResultadoAcao } from "@/lib/api/types";
@@ -63,6 +64,7 @@ export async function cadastrar(dados: CadastroForm): Promise<ResultadoAcao> {
     creci: proprietario ? undefined : limpar(d.creci),
     cupom: proprietario ? undefined : limpar(d.cupom),
     aceite_termos: d.aceite_termos,
+    recaptcha_token: d.recaptcha_token,
   };
 
   const r = await repo.cadastrar(portal.id, payload);
@@ -77,7 +79,20 @@ export async function recuperarSenha(dados: { email: string }): Promise<Resultad
   const parsed = recuperarSenhaSchema.safeParse(dados);
   if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
   const repo = await getRepository();
-  return repo.recuperarSenha(parsed.data.email);
+  return repo.recuperarSenha(parsed.data.email, await currentSiteUrl());
+}
+
+/**
+ * Endereço do site em que o visitante está (ex.: `https://petropolisimoveis.com.br`), para o
+ * link do e-mail de redefinição voltar ao mesmo portal. A API só aceita domínios de portais.
+ */
+async function currentSiteUrl(): Promise<string | undefined> {
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim();
+  if (!host) return undefined;
+  const local = host.startsWith("localhost") || host.startsWith("127.0.0.1");
+  const proto = (h.get("x-forwarded-proto") ?? (local ? "http" : "https")).split(",")[0].trim();
+  return `${proto}://${host}`;
 }
 
 /** Página do link enviado por e-mail: grava a nova senha a partir de `email` + `hash`. */

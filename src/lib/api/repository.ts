@@ -104,7 +104,8 @@ export interface PortalRepository {
   // Conta
   login(email: string, senha: string): Promise<ResultadoAcao<SessaoUsuario>>;
   cadastrar(portalId: string, payload: CadastroPayload): Promise<ResultadoAcao<SessaoUsuario>>;
-  recuperarSenha(email: string): Promise<ResultadoAcao>;
+  /** `siteUrl`: site em que o visitante está; o link do e-mail volta para ele. */
+  recuperarSenha(email: string, siteUrl?: string): Promise<ResultadoAcao>;
   redefinirSenha(email: string, hash: string, novaSenha: string): Promise<ResultadoAcao>;
   alterarSenha(anuncianteId: string, atual: string, nova: string): Promise<ResultadoAcao>;
   getSessaoPorAnunciante(anuncianteId: string): Promise<SessaoUsuario | null>;

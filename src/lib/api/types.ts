@@ -458,6 +458,7 @@ export interface CadastroPayload {
   creci?: string;
   cupom?: string;
   aceite_termos: boolean;
+  recaptcha_token?: string;
 }
 
 export type PerfilPayload = Pick<
@@ -494,6 +495,7 @@ export interface LeadSitePayload {
   telefone: string;
   imobiliaria: string;
   mensagem?: string;
+  recaptcha_token?: string;
 }
 
 export interface ResultadoAcao<T = undefined> {

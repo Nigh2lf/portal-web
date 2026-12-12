@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Campo } from "@/features/contato/components/campo";
 import { aplicarErros, mensagemErro } from "@/features/contato/lib/form";
 import { mascaraTelefone } from "@/features/contato/lib/mascaras";
+import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contato/use-recaptcha";
+import { trackLead } from "@/lib/analytics";
 import { enviarLeadSite } from "../../actions";
 import { leadSiteSchema, type LeadSiteForm as Valores } from "../../schemas";
 
@@ -19,6 +21,7 @@ const iniciais: Valores = { nome: "", email: "", telefone: "", imobiliaria: "", 
 export function LeadForm() {
   const [enviando, startTransition] = useTransition();
   const [sucesso, setSucesso] = useState<string | null>(null);
+  const { obterToken } = useRecaptcha();
   const { register, handleSubmit, setError, setValue, reset, formState: { errors } } = useForm<Valores>({
     resolver: zodResolver(leadSiteSchema),
     defaultValues: iniciais,
@@ -26,8 +29,10 @@ export function LeadForm() {
 
   const onSubmit = handleSubmit((valores) => {
     startTransition(async () => {
-      const r = await enviarLeadSite(valores);
+      const recaptcha_token = await obterToken(RECAPTCHA_ACTIONS.advertiserLead);
+      const r = await enviarLeadSite({ ...valores, recaptcha_token });
       if (r.ok) {
+        trackLead("anunciar");
         setSucesso(r.mensagem ?? "Recebemos seu interesse.");
         reset(iniciais);
       } else {

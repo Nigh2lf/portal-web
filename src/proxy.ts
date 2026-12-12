@@ -21,6 +21,15 @@ function expiraEm(token: string | undefined) {
   }
 }
 
+/** IP do visitante para a API (mesma regra de `lib/api/visitor-headers.ts`, que não roda no proxy). */
+function visitorIpHeaders(request: NextRequest): Record<string, string> {
+  const secret = process.env.API_PROXY_SECRET;
+  if (!secret) return {};
+  const forwarded = (request.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const ip = (request.headers.get("x-real-ip") ?? forwarded.at(-1) ?? "").trim();
+  return ip ? { "X-Visitor-Ip": ip, "X-Site-Proxy-Secret": secret } : {};
+}
+
 /**
  * Renova o access token do anunciante (modo API) quando está perto de expirar,
  * gravando os cookies na resposta. Falha silenciosa: a página vai pedir login.
@@ -33,7 +42,7 @@ async function renovarSessao(request: NextRequest, response: NextResponse) {
   try {
     const res = await fetch(`${API_BASE_URL}/auth/refresh/`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "application/json", ...visitorIpHeaders(request) },
       body: JSON.stringify({ refresh }),
       cache: "no-store",
     });

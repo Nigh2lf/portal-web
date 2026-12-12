@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { Campo } from "@/features/contato/components/campo";
 import { aplicarErros, mensagemErro } from "@/features/contato/lib/form";
 import { mascaraCNPJ, mascaraCPF, mascaraTelefone } from "@/features/contato/lib/mascaras";
+import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contato/use-recaptcha";
 import { precoPlano, RECURSOS_PLANO } from "@/features/planos/lib/recursos";
 import { cadastrar } from "../actions";
 import { CAMPOS_ETAPA, TIPOS_ANUNCIANTE, cadastroSchema, cadastroValoresIniciais, type CadastroForm as Valores } from "../schemas";
@@ -42,6 +43,7 @@ export function CadastroWizard({ planos, planoInicialSlug }: Props) {
   const [etapa, setEtapa] = useState<Etapa>(planoInicial ? 3 : 1);
   const [enviando, startTransition] = useTransition();
   const [erroGeral, setErroGeral] = useState<string | null>(null);
+  const { obterToken } = useRecaptcha();
 
   const form = useForm<Valores>({
     resolver: zodResolver(cadastroSchema),
@@ -77,7 +79,8 @@ export function CadastroWizard({ planos, planoInicialSlug }: Props) {
   const onSubmit = handleSubmit((valores) => {
     setErroGeral(null);
     startTransition(async () => {
-      const r = await cadastrar(valores);
+      const recaptcha_token = await obterToken(RECAPTCHA_ACTIONS.register);
+      const r = await cadastrar({ ...valores, recaptcha_token });
       // Em sucesso o action redireciona; só chegamos aqui em erro.
       if (!r.ok) {
         aplicarErros(r, setError);

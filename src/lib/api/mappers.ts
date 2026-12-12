@@ -622,7 +622,7 @@ export function encomendaParaApi(p: EncomendaPayload) {
 
 /** Corpo de `POST .../advertiser-leads/`. */
 export function leadSiteParaApi(p: LeadSitePayload) {
-  return { name: p.nome, email: p.email, phone: p.telefone, company: p.imobiliaria, message: p.mensagem ?? "" };
+  return { name: p.nome, email: p.email, phone: p.telefone, company: p.imobiliaria, message: p.mensagem ?? "", recaptcha_token: p.recaptcha_token };
 }
 
 /** Nomes de campo da API → nomes dos formulários (pt-BR), para exibir erros 400 no campo certo. */

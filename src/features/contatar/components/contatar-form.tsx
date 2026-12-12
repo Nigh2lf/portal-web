@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { contatarAnunciante } from "@/features/contatar/actions";
 import { PREFERENCIAS, contatarSchema, mensagemPadrao, type ContatarValores } from "@/features/contatar/schemas";
+import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contato/use-recaptcha";
+import { trackLead } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 export interface ContatarFormProps {
@@ -25,6 +27,7 @@ export interface ContatarFormProps {
 
 export function ContatarForm({ imovelId, codigo, titulo, portalNome, onSucesso, className }: ContatarFormProps) {
   const [enviado, setEnviado] = useState(false);
+  const { obterToken } = useRecaptcha();
   const form = useForm<ContatarValores>({
     resolver: zodResolver(contatarSchema),
     defaultValues: {
@@ -40,7 +43,8 @@ export function ContatarForm({ imovelId, codigo, titulo, portalNome, onSucesso, 
   const { errors, isSubmitting } = formState;
 
   async function enviar(valores: ContatarValores) {
-    const r = await contatarAnunciante(valores);
+    const recaptcha_token = await obterToken(RECAPTCHA_ACTIONS.inquiry);
+    const r = await contatarAnunciante({ ...valores, recaptcha_token });
     if (!r.ok) {
       if (r.erros) {
         for (const [campo, msgs] of Object.entries(r.erros)) {
@@ -50,6 +54,7 @@ export function ContatarForm({ imovelId, codigo, titulo, portalNome, onSucesso, 
       toast.error(r.mensagem ?? "Não foi possível enviar sua mensagem.");
       return;
     }
+    trackLead("contatar");
     toast.success(r.mensagem ?? "Mensagem enviada ao anunciante.");
     setEnviado(true);
     onSucesso?.();

@@ -16,6 +16,7 @@ export const contatarSchema = z.object({
     .refine((v) => v.replace(/\D/g, "").length >= 10, "Informe um telefone com DDD."),
   mensagem: z.string().trim().min(10, "Escreva uma mensagem com pelo menos 10 caracteres.").max(2000),
   preferencias: z.array(z.enum(["whatsapp", "telefone", "email"])).min(1, "Escolha ao menos uma forma de contato."),
+  recaptcha_token: z.string().optional(),
 });
 
 export type ContatarValores = z.infer<typeof contatarSchema>;

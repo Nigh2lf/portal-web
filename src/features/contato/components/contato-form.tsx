@@ -13,7 +13,8 @@ import { enviarContato } from "../actions";
 import { aplicarErros, mensagemErro } from "../lib/form";
 import { mascaraTelefone } from "../lib/mascaras";
 import { ASSUNTOS_CONTATO, contatoSchema, type ContatoForm as Valores } from "../schemas";
-import { useRecaptcha } from "../use-recaptcha";
+import { trackLead } from "@/lib/analytics";
+import { RECAPTCHA_ACTIONS, useRecaptcha } from "../use-recaptcha";
 import { Campo } from "./campo";
 
 const iniciais: Valores = { nome: "", email: "", telefone: "", assunto: "", mensagem: "" };
@@ -29,9 +30,10 @@ export function ContatoForm({ assuntoInicial }: { assuntoInicial?: string }) {
 
   const onSubmit = handleSubmit((valores) => {
     startTransition(async () => {
-      const recaptcha_token = await obterToken("contato");
+      const recaptcha_token = await obterToken(RECAPTCHA_ACTIONS.contact);
       const r = await enviarContato({ ...valores, recaptcha_token });
       if (r.ok) {
+        trackLead("contato");
         setSucesso(r.mensagem ?? "Mensagem enviada.");
         toast.success(r.mensagem ?? "Mensagem enviada.");
         reset(iniciais);

@@ -14,7 +14,8 @@ import type { Bairro, Cidade, ImovelTipo } from "@/lib/api/types";
 import { Campo } from "@/features/contato/components/campo";
 import { aplicarErros, mensagemErro } from "@/features/contato/lib/form";
 import { mascaraMoeda, mascaraTelefone } from "@/features/contato/lib/mascaras";
-import { useRecaptcha } from "@/features/contato/use-recaptcha";
+import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contato/use-recaptcha";
+import { trackLead } from "@/lib/analytics";
 import { enviarEncomenda, listarBairrosEncomenda } from "../actions";
 import { CONDOMINIO_OPCOES, OBJETIVOS_ENCOMENDA, RECURSOS_ENCOMENDA, encomendaSchema, encomendaValoresIniciais, type EncomendaForm as Valores } from "../schemas";
 
@@ -63,9 +64,10 @@ export function EncomendaForm({ tipos, cidades, bairrosIniciais = [], parceiro =
 
   const onSubmit = handleSubmit((valores) => {
     startEnvio(async () => {
-      const recaptcha_token = await obterToken("encomenda");
+      const recaptcha_token = await obterToken(RECAPTCHA_ACTIONS.propertyRequest);
       const r = await enviarEncomenda({ ...valores, recaptcha_token }, parceiro);
       if (r.ok) {
+        trackLead("encomenda");
         setSucesso(r.mensagem ?? "Encomenda enviada com sucesso.");
         toast.success(r.mensagem ?? "Encomenda enviada.");
         reset({ ...encomendaValoresIniciais, cidade_id: cidadeUnica });

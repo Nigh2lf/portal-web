@@ -25,10 +25,24 @@ npm run build
 | `DATA_SOURCE` | Onde | Observação |
 |---|---|---|
 | `mock` (padrão) | `src/mocks/` | Dados determinísticos em memória; escritas valem até reiniciar o servidor. |
-| `api` | `src/lib/api/http-repository.ts` | API Django em `API_BASE_URL`. Métodos ainda não implementados lançam erro explícito. |
+| `api` | `src/lib/api/http-repository.ts` | API Django em `API_BASE_URL`, para tudo (produção). |
 
 Páginas **nunca** importam de `src/mocks`. Tudo passa por `getRepository()`
 (`src/lib/api/index.ts`), que devolve a interface `PortalRepository`.
+
+## Produção: IP do visitante, reCAPTCHA e Analytics
+
+- `API_PROXY_SECRET` (igual a `SITE_PROXY_SECRET` na API): as chamadas sem cache que o
+  servidor do site faz à API levam o IP do visitante (`X-Real-IP` do nginx) em
+  `X-Visitor-Ip` (`src/lib/api/visitor-headers.ts`). Sem isso, o throttle de login e
+  dos formulários na API vale para o site inteiro.
+- reCAPTCHA v3: a chave pública vem do cadastro do portal (`recaptcha_site_key`) ou de
+  `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`. Os cinco formulários públicos (contato, encomenda,
+  fale com o anunciante, quero anunciar, cadastro) mandam o token; as ações
+  (`RECAPTCHA_ACTIONS` em `features/contato/use-recaptcha.ts`) precisam bater com as da API.
+- GA4: carregado no layout raiz quando o portal tem `ga4_measurement_id`, só no build de
+  produção (`components/layout/google-analytics.tsx`). Envio de lead dispara
+  `generate_lead`; a chegada ao painel depois do cadastro, `sign_up` (`src/lib/analytics.ts`).
 
 ## Multi-portal
 

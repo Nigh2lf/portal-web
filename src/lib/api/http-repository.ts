@@ -1,5 +1,6 @@
 import type { FiltrosMeusImoveis, ImovelDetalhe, PortalRepository } from "./repository";
 import { REVALIDATE_PADRAO, TAGS_HOSTS, tagsCache } from "./cache-tags";
+import { visitorHeaders } from "./visitor-headers";
 import type {
   Anunciante,
   Bairro,
@@ -138,13 +139,7 @@ export class HttpRepository implements PortalRepository {
   private portaisPorSlug = new Map<string, Portal>();
   private catalogoPorSlug = new Map<string, Promise<Catalogo>>();
 
-  constructor(
-    private baseUrl: string,
-    fallback?: PortalRepository,
-  ) {
-    // Mantido na assinatura por compatibilidade com `getRepository()`; tudo já vem da API.
-    void fallback;
-  }
+  constructor(private baseUrl: string) {}
 
   // ------------------------------------------------------------- transporte
   /**
@@ -157,6 +152,8 @@ export class HttpRepository implements PortalRepository {
     headers.set("Accept", "application/json");
     if (rest.body && !(rest.body instanceof FormData)) headers.set("Content-Type", "application/json");
     if (token) headers.set("Authorization", `Bearer ${token}`);
+    // Só nas chamadas sem cache: um cabeçalho por visitante quebraria o cache compartilhado do fetch.
+    if (!tags) for (const [name, value] of Object.entries(await visitorHeaders())) headers.set(name, value);
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...rest,
       headers,
@@ -529,8 +526,11 @@ export class HttpRepository implements PortalRepository {
     return this.getSessaoAtual(await getAccessToken());
   }
 
-  async recuperarSenha(email: string): Promise<ResultadoAcao> {
-    await this.request("/users/forgot-password/", { method: "POST", body: JSON.stringify({ email: email.trim().toLowerCase() }) }).catch(() => undefined);
+  async recuperarSenha(email: string, siteUrl?: string): Promise<ResultadoAcao> {
+    await this.request("/users/forgot-password/", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim().toLowerCase(), site_url: siteUrl ?? "" }),
+    }).catch(() => undefined);
     return { ok: true, mensagem: `Se ${email} estiver cadastrado, enviamos um link para redefinir a senha. O link vale por 1 hora.` };
   }
 
@@ -568,6 +568,7 @@ export class HttpRepository implements PortalRepository {
           creci: p.creci ?? "",
           coupon: p.cupom ?? "",
           accepted_terms: p.aceite_termos,
+          recaptcha_token: p.recaptcha_token,
         }),
       });
       const me = await this.request<ApiMe>("/advertiser/me/", { token: r.access });

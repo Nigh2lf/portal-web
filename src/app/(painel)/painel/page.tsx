@@ -13,6 +13,7 @@ import { KpiTile } from "@/features/painel/components/kpi-tile";
 import { LeadsRecentes } from "@/features/painel/components/leads-recentes";
 import { PainelHeader } from "@/features/painel/components/painel-header";
 import { SeletorMes } from "@/features/painel/components/seletor-mes";
+import { TrackSignUp } from "@/features/painel/components/track-sign-up";
 import { UsoPlanoCard } from "@/features/painel/components/uso-plano-card";
 import { um, type SearchParamsLike } from "@/features/painel/utils";
 
@@ -55,6 +56,7 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
         }
       />
 
+      {bemVindo && <TrackSignUp advertiserType={sessao.tipo} />}
       {bemVindo && (
         <Alert className="border-success/30 bg-success/10">
           <PartyPopper className="text-success" />
