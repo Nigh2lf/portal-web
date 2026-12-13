@@ -1,25 +1,25 @@
-import type { Bairro, Cidade } from "@/lib/api/types";
+import type { Neighborhood, City } from "@/lib/api/types";
 import { slugify } from "@/lib/utils/format";
 
-const cidade = (id: string, nome: string, uf = "RJ"): Cidade => ({ id, nome, uf, slug: slugify(nome) });
+const city = (id: string, name: string, uf = "RJ"): City => ({ id, name, uf, slug: slugify(name) });
 
-export const CIDADES: Cidade[] = [
-  cidade("1", "Petrópolis"),
-  cidade("2", "Areal"),
-  cidade("3", "Paraíba do Sul"),
-  cidade("4", "Três Rios"),
-  cidade("5", "Teresópolis"),
-  cidade("6", "Juiz de Fora", "MG"),
-  cidade("7", "Nova Friburgo"),
-  cidade("8", "Paty do Alferes"),
-  cidade("9", "São José do Vale do Rio Preto"),
-  cidade("10", "Rio de Janeiro"),
-  cidade("11", "Niterói"),
-  cidade("12", "Cabo Frio"),
-  cidade("13", "Guapimirim"),
+export const CITIES: City[] = [
+  city("1", "Petrópolis"),
+  city("2", "Areal"),
+  city("3", "Paraíba do Sul"),
+  city("4", "Três Rios"),
+  city("5", "Teresópolis"),
+  city("6", "Juiz de Fora", "MG"),
+  city("7", "Nova Friburgo"),
+  city("8", "Paty do Alferes"),
+  city("9", "São José do Vale do Rio Preto"),
+  city("10", "Rio de Janeiro"),
+  city("11", "Niterói"),
+  city("12", "Cabo Frio"),
+  city("13", "Guapimirim"),
 ];
 
-const bairrosPorCidade: Record<string, string[]> = {
+const neighborhoodsByCity: Record<string, string[]> = {
   "1": [
     "Itaipava", "Centro", "Corrêas", "Araras", "Quitandinha", "Nogueira", "Pedro do Rio", "Bingen",
     "Alto da Serra", "Mosela", "Valparaíso", "Secretário", "Samambaia", "Retiro", "Morin",
@@ -47,21 +47,21 @@ const bairrosPorCidade: Record<string, string[]> = {
 };
 
 let seq = 1;
-export const BAIRROS: Bairro[] = Object.entries(bairrosPorCidade).flatMap(([cidadeId, nomes]) =>
-  nomes.map((nome) => ({
+export const NEIGHBORHOODS: Neighborhood[] = Object.entries(neighborhoodsByCity).flatMap(([cityId, names]) =>
+  names.map((name) => ({
     id: String(seq++),
-    cidade_id: cidadeId,
-    nome,
-    slug: slugify(nome),
-    total_imoveis: 0,
+    city_id: cityId,
+    name,
+    slug: slugify(name),
+    total_properties: 0,
   })),
 );
 
-export const BAIRRO_OUTRO_ID = "417";
+export const OTHER_NEIGHBORHOOD_ID = "417";
 
-export function cidadePorId(id: string) {
-  return CIDADES.find((c) => c.id === id);
+export function cityById(id: string) {
+  return CITIES.find((c) => c.id === id);
 }
-export function bairroPorId(id: string) {
-  return BAIRROS.find((b) => b.id === id);
+export function neighborhoodById(id: string) {
+  return NEIGHBORHOODS.find((b) => b.id === id);
 }

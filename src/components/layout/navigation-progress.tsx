@@ -9,47 +9,47 @@ import { usePathname, useSearchParams } from "next/navigation";
  * O `loading.tsx` do App Router só aparece ao entrar numa rota nova; quando só a
  * query string muda (abas, ordenação, paginação, filtros) a tela antiga fica
  * parada até a API responder. Esta barra começa no clique em qualquer link
- * interno (ou em `iniciarNavegacao()`, para quem usa `router.push`) e termina
+ * interno (ou em `startNavigation()`, para quem usa `router.push`) e termina
  * quando o pathname ou os parâmetros da URL mudam.
  */
 
-const TEMPO_MAXIMO_MS = 30_000;
+const MAX_TIME_MS = 30_000;
 
-let ativa = false;
-const ouvintes = new Set<() => void>();
+let active = false;
+const listeners = new Set<() => void>();
 
-function notificar() {
-  for (const f of ouvintes) f();
+function notify() {
+  for (const f of listeners) f();
 }
 
 /** Liga a barra. Idempotente; termina sozinha quando a URL muda. */
-export function iniciarNavegacao() {
-  if (ativa) return;
-  ativa = true;
-  notificar();
+export function startNavigation() {
+  if (active) return;
+  active = true;
+  notify();
 }
 
 /** Desliga a barra (chamado automaticamente na troca de URL). */
-export function concluirNavegacao() {
-  if (!ativa) return;
-  ativa = false;
-  notificar();
+export function finishNavigation() {
+  if (!active) return;
+  active = false;
+  notify();
 }
 
-function assinar(cb: () => void) {
-  ouvintes.add(cb);
+function subscribe(cb: () => void) {
+  listeners.add(cb);
   return () => {
-    ouvintes.delete(cb);
+    listeners.delete(cb);
   };
 }
-const snapshot = () => ativa;
-const snapshotServidor = () => false;
+const snapshot = () => active;
+const serverSnapshot = () => false;
 
 /** Clique que o Next vai tratar como navegação interna (sem nova aba, sem âncora). */
-function cliqueNavegaInterno(e: MouseEvent): boolean {
+function clickNavigatesInternally(e: MouseEvent): boolean {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
-  const alvo = e.target as Element | null;
-  const a = alvo?.closest?.("a[href]") as HTMLAnchorElement | null;
+  const target = e.target as Element | null;
+  const a = target?.closest?.("a[href]") as HTMLAnchorElement | null;
   if (!a) return false;
   if (a.target && a.target !== "_self") return false;
   if (a.hasAttribute("download")) return false;
@@ -65,75 +65,75 @@ function cliqueNavegaInterno(e: MouseEvent): boolean {
   return true;
 }
 
-export function NavegacaoProgresso() {
-  const navegando = useSyncExternalStore(assinar, snapshot, snapshotServidor);
+export function NavigationProgress() {
+  const navigating = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const barra = useRef<HTMLDivElement>(null);
-  const primeiraRenderizacao = useRef(true);
+  const bar = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
 
   // Começa no clique em links internos e no botão voltar/avançar do navegador.
   useEffect(() => {
-    const aoClicar = (e: MouseEvent) => {
-      if (cliqueNavegaInterno(e)) iniciarNavegacao();
+    const onClick = (e: MouseEvent) => {
+      if (clickNavigatesInternally(e)) startNavigation();
     };
-    const aoVoltar = () => iniciarNavegacao();
-    document.addEventListener("click", aoClicar);
-    window.addEventListener("popstate", aoVoltar);
+    const onBack = () => startNavigation();
+    document.addEventListener("click", onClick);
+    window.addEventListener("popstate", onBack);
     return () => {
-      document.removeEventListener("click", aoClicar);
-      window.removeEventListener("popstate", aoVoltar);
+      document.removeEventListener("click", onClick);
+      window.removeEventListener("popstate", onBack);
     };
   }, []);
 
   // Termina quando a URL muda (a página nova chegou).
   useEffect(() => {
-    if (primeiraRenderizacao.current) {
-      primeiraRenderizacao.current = false;
+    if (firstRender.current) {
+      firstRender.current = false;
       return;
     }
-    concluirNavegacao();
+    finishNavigation();
   }, [pathname, searchParams]);
 
   // Animação direto no DOM: cresce até ~85% enquanto espera; fecha em 100% e some.
   useEffect(() => {
-    const el = barra.current;
+    const el = bar.current;
     if (!el) return;
-    const temporizadores: number[] = [];
-    const depois = (ms: number, f: () => void) => temporizadores.push(window.setTimeout(f, ms));
+    const timers: number[] = [];
+    const after = (ms: number, f: () => void) => timers.push(window.setTimeout(f, ms));
 
-    if (navegando) {
+    if (navigating) {
       document.body.setAttribute("data-navegando", "");
       el.style.transition = "none";
       el.style.opacity = "1";
       el.style.width = "0%";
       el.setAttribute("aria-hidden", "false");
-      depois(20, () => {
+      after(20, () => {
         el.style.transition = "width 8s cubic-bezier(0.1, 0.7, 0.3, 1)";
         el.style.width = "85%";
       });
       // Segurança: navegação cancelada, erro ou URL igual à atual.
-      depois(TEMPO_MAXIMO_MS, concluirNavegacao);
+      after(MAX_TIME_MS, finishNavigation);
     } else {
       document.body.removeAttribute("data-navegando");
       if (el.style.opacity === "1") {
         el.style.transition = "width 180ms ease-out, opacity 300ms ease 150ms";
         el.style.width = "100%";
         el.style.opacity = "0";
-        depois(500, () => {
+        after(500, () => {
           el.style.transition = "none";
           el.style.width = "0%";
           el.setAttribute("aria-hidden", "true");
         });
       }
     }
-    return () => temporizadores.forEach((t) => window.clearTimeout(t));
-  }, [navegando]);
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [navigating]);
 
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-[100] h-[3px]">
       <div
-        ref={barra}
+        ref={bar}
         role="progressbar"
         aria-label="Carregando página"
         aria-hidden="true"

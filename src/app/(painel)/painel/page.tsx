@@ -5,48 +5,48 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getRepository } from "@/lib/api";
-import { exigirSessao } from "@/lib/auth/session";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { requireSession } from "@/lib/auth/session";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { formatarMesAno } from "@/lib/utils/format";
-import { KpiTile } from "@/features/painel/components/kpi-tile";
-import { LeadsRecentes } from "@/features/painel/components/leads-recentes";
-import { PainelHeader } from "@/features/painel/components/painel-header";
-import { SeletorMes } from "@/features/painel/components/seletor-mes";
-import { TrackSignUp } from "@/features/painel/components/track-sign-up";
-import { UsoPlanoCard } from "@/features/painel/components/uso-plano-card";
-import { um, type SearchParamsLike } from "@/features/painel/utils";
+import { formatMonthYear } from "@/lib/utils/format";
+import { KpiTile } from "@/features/panel/components/kpi-tile";
+import { RecentLeads } from "@/features/panel/components/recent-leads";
+import { PanelHeader } from "@/features/panel/components/panel-header";
+import { MonthPicker } from "@/features/panel/components/month-picker";
+import { TrackSignUp } from "@/features/panel/components/track-sign-up";
+import { PlanUsageCard } from "@/features/panel/components/plan-usage-card";
+import { first, type SearchParamsLike } from "@/features/panel/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, { titulo: "Painel do anunciante", noindex: true, path: "/painel" });
+  return buildMetadata(portal, { title: "Painel do anunciante", noindex: true, path: "/painel" });
 }
 
-export default async function PainelPage({ searchParams }: { searchParams: Promise<SearchParamsLike> }) {
-  const sessao = await exigirSessao("/painel");
+export default async function PanelPage({ searchParams }: { searchParams: Promise<SearchParamsLike> }) {
+  const session = await requireSession("/painel");
   const sp = await searchParams;
   const repo = await getRepository();
 
-  const [uso, mensais, leads] = await Promise.all([
-    repo.getUsoPlano(sessao.anunciante_id),
-    repo.getEstatisticasMensais(sessao.anunciante_id, 3),
-    repo.listMensagens(sessao.anunciante_id, { pagina: 1, por_pagina: 5 }),
+  const [usage, monthly, leads] = await Promise.all([
+    repo.getPlanUsage(session.advertiser_id),
+    repo.getMonthlyStatistics(session.advertiser_id, 3),
+    repo.listMessages(session.advertiser_id, { page: 1, per_page: 5 }),
   ]);
 
-  const meses = mensais.map((m) => m.ano_mes);
-  const mesParam = um(sp.mes);
-  const mesAtual = mesParam && meses.includes(mesParam) ? mesParam : (meses[0] ?? "");
-  const stats = mensais.find((m) => m.ano_mes === mesAtual) ?? mensais[0];
-  const bemVindo = um(sp.bemvindo) === "1";
-  const primeiroNome = sessao.nome.split(" ")[0];
+  const months = monthly.map((m) => m.year_month);
+  const monthParam = first(sp.mes);
+  const currentMonth = monthParam && months.includes(monthParam) ? monthParam : (months[0] ?? "");
+  const stats = monthly.find((m) => m.year_month === currentMonth) ?? monthly[0];
+  const welcome = first(sp.bemvindo) === "1";
+  const firstName = session.name.split(" ")[0];
 
   return (
     <div className="flex flex-col gap-6">
-      <PainelHeader
-        titulo={`Olá, ${primeiroNome}`}
-        descricao="Acompanhe o desempenho dos seus anúncios e gerencie sua conta."
-        acoes={
-          !sessao.carga_automatica && (
+      <PanelHeader
+        title={`Olá, ${firstName}`}
+        description="Acompanhe o desempenho dos seus anúncios e gerencie sua conta."
+        actions={
+          !session.auto_import && (
             <Button asChild className="bg-cta text-cta-foreground hover:bg-cta/90">
               <Link href="/painel/imoveis/novo">
                 <Plus data-icon="inline-start" /> Novo imóvel
@@ -56,19 +56,19 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
         }
       />
 
-      {bemVindo && <TrackSignUp advertiserType={sessao.tipo} />}
-      {bemVindo && (
+      {welcome && <TrackSignUp advertiserType={session.type} />}
+      {welcome && (
         <Alert className="border-success/30 bg-success/10">
           <PartyPopper className="text-success" />
           <AlertTitle>Bem-vindo ao painel do anunciante!</AlertTitle>
           <AlertDescription>
             Seu cadastro foi concluído com sucesso.{" "}
-            {sessao.carga_automatica ? "Seus imóveis serão importados automaticamente pelo XML." : "Comece cadastrando seu primeiro imóvel e adicionando fotos."}
+            {session.auto_import ? "Seus imóveis serão importados automaticamente pelo XML." : "Comece cadastrando seu primeiro imóvel e adicionando fotos."}
           </AlertDescription>
         </Alert>
       )}
 
-      {sessao.carga_automatica && (
+      {session.auto_import && (
         <Alert>
           <CircleCheck />
           <AlertTitle>Integração XML ativa</AlertTitle>
@@ -84,32 +84,32 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
       <section aria-labelledby="titulo-estatisticas" className="flex flex-col gap-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 id="titulo-estatisticas" className="text-lg font-semibold">
-            Desempenho em <span className="capitalize">{stats ? formatarMesAno(stats.ano_mes) : "--"}</span>
+            Desempenho em <span className="capitalize">{stats ? formatMonthYear(stats.year_month) : "--"}</span>
           </h2>
-          {meses.length > 0 && <SeletorMes meses={meses} atual={mesAtual} />}
+          {months.length > 0 && <MonthPicker months={months} current={currentMonth} />}
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <KpiTile rotulo="Visualizações" valor={stats?.visualizacoes ?? 0} icon={Eye} />
-          <KpiTile rotulo="Cliques telefone" valor={stats?.cliques_telefone ?? 0} icon={Phone} />
-          <KpiTile rotulo="Cliques WhatsApp" valor={stats?.cliques_whatsapp ?? 0} icon={MessageSquare} />
-          <KpiTile rotulo="Mensagens" valor={stats?.mensagens ?? 0} icon={Inbox} />
-          <KpiTile rotulo="Encomendas" valor={stats?.encomendas ?? 0} icon={Search} detalhe={`${stats?.imoveis ?? 0} imóveis ativos`} />
+          <KpiTile label="Visualizações" value={stats?.views ?? 0} icon={Eye} />
+          <KpiTile label="Cliques telefone" value={stats?.phone_clicks ?? 0} icon={Phone} />
+          <KpiTile label="Cliques WhatsApp" value={stats?.whatsapp_clicks ?? 0} icon={MessageSquare} />
+          <KpiTile label="Mensagens" value={stats?.messages ?? 0} icon={Inbox} />
+          <KpiTile label="Encomendas" value={stats?.property_requests ?? 0} icon={Search} detail={`${stats?.properties ?? 0} imóveis ativos`} />
         </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
-          <LeadsRecentes mensagens={leads.resultados} />
+          <RecentLeads messages={leads.results} />
         </div>
         <div className="flex flex-col gap-6">
-          <UsoPlanoCard uso={uso} />
+          <PlanUsageCard usage={usage} />
           <Card>
             <CardHeader>
               <CardTitle>Ações rápidas</CardTitle>
               <CardDescription>Atalhos para o dia a dia.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
-              {!sessao.carga_automatica && (
+              {!session.auto_import && (
                 <>
                   <Button asChild variant="outline" className="justify-start">
                     <Link href="/painel/imoveis/novo">
@@ -128,7 +128,7 @@ export default async function PainelPage({ searchParams }: { searchParams: Promi
                   <Inbox data-icon="inline-start" /> Ver ofertas recebidas
                 </Link>
               </Button>
-              {!sessao.carga_automatica && (
+              {!session.auto_import && (
                 <Button asChild variant="outline" className="justify-start">
                   <Link href="/painel/perfil">
                     <UserRound data-icon="inline-start" /> Editar meu cadastro

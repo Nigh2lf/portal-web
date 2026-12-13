@@ -4,54 +4,54 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Hash, LoaderCircle, Search } from "lucide-react";
-import type { Bairro, BuscaFiltros, Cidade, ImovelTipo } from "@/lib/api/types";
+import type { Neighborhood, SearchFilters, City, PropertyType } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
-import { iniciarNavegacao } from "@/components/layout/navegacao-progresso";
+import { startNavigation } from "@/components/layout/navigation-progress";
 import {
-  CONDOMINIO,
+  CONDO,
   CountChips,
-  type EstadoBusca,
-  FaixaPreco,
+  type SearchState,
+  PriceRange,
   PropertyTypeSelect,
-  SelectBairros,
-  SelectCampo,
-  SeletorObjetivo,
-  estadoInicial,
-  useBairros,
-} from "@/features/imoveis/components/campos-busca";
-import { linkBusca } from "@/lib/busca/filtros";
+  NeighborhoodsSelect,
+  SelectField,
+  GoalSelector,
+  initialState,
+  useNeighborhoods,
+} from "@/features/properties/components/search-fields";
+import { searchLink } from "@/lib/search/filters";
 
 interface Props {
-  tipos: ImovelTipo[];
-  cidades: Cidade[];
-  bairrosIniciais: Bairro[];
-  exibirCidade: boolean;
-  cidadePadraoSlug: string;
+  types: PropertyType[];
+  cities: City[];
+  initialNeighborhoods: Neighborhood[];
+  showCity: boolean;
+  defaultCitySlug: string;
 }
 
 /** Formulário de busca do hero da home (paridade com `Pesquisa()` do legado). */
-export function BuscaHomeForm({ tipos, cidades, bairrosIniciais, exibirCidade, cidadePadraoSlug }: Props) {
+export function HomeSearchForm({ types, cities, initialNeighborhoods, showCity, defaultCitySlug }: Props) {
   const router = useRouter();
-  const [pendente, iniciar] = useTransition();
-  const [estado, setEstado] = useState<EstadoBusca>(() => estadoInicial({}));
-  const cidadeEfetiva = exibirCidade ? estado.cidade : cidadePadraoSlug;
-  const { bairros, carregando } = useBairros(cidadeEfetiva, bairrosIniciais);
-  const set = (p: Partial<EstadoBusca>) => setEstado((e) => ({ ...e, ...p }));
+  const [pending, start] = useTransition();
+  const [state, setState] = useState<SearchState>(() => initialState({}));
+  const effectiveCity = showCity ? state.city : defaultCitySlug;
+  const { neighborhoods, loading } = useNeighborhoods(effectiveCity, initialNeighborhoods);
+  const set = (p: Partial<SearchState>) => setState((e) => ({ ...e, ...p }));
 
-  function buscar(e: React.FormEvent) {
+  function search(e: React.FormEvent) {
     e.preventDefault();
-    const final: Partial<BuscaFiltros> = { ...estado, pagina: 1 };
-    if (final.bairros?.length && !final.cidade) final.cidade = cidadePadraoSlug;
-    iniciarNavegacao();
-    iniciar(() => router.push(linkBusca(final)));
+    const final: Partial<SearchFilters> = { ...state, page: 1 };
+    if (final.neighborhoods?.length && !final.city) final.city = defaultCitySlug;
+    startNavigation();
+    start(() => router.push(searchLink(final)));
   }
 
   return (
-    <form onSubmit={buscar} className="card-elevated grid gap-4 p-4 sm:p-6" aria-label="Buscar imóveis">
+    <form onSubmit={search} className="card-elevated grid gap-4 p-4 sm:p-6" aria-label="Buscar imóveis">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SeletorObjetivo
-          valor={estado.objetivo}
-          onChange={(o) => set({ objetivo: o, valor_min: undefined, valor_max: undefined })}
+        <GoalSelector
+          value={state.goal}
+          onChange={(o) => set({ goal: o, min_value: undefined, max_value: undefined })}
         />
         <Link
           href="/imoveis"
@@ -64,57 +64,57 @@ export function BuscaHomeForm({ tipos, cidades, bairrosIniciais, exibirCidade, c
 
       <div
         className={
-          exibirCidade
+          showCity
             ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
             : "grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
         }
       >
-        <PropertyTypeSelect id="h-tipo" types={tipos} value={estado.tipos ?? []} onChange={(v) => set({ tipos: v })} />
-        {exibirCidade && (
-          <SelectCampo
+        <PropertyTypeSelect id="h-tipo" types={types} value={state.types ?? []} onChange={(v) => set({ types: v })} />
+        {showCity && (
+          <SelectField
             id="h-cidade"
             label="Cidade"
-            valor={estado.cidade}
-            onChange={(v) => set({ cidade: v, bairros: [] })}
-            opcoes={cidades.map((c) => ({ valor: c.slug, label: c.nome }))}
+            value={state.city}
+            onChange={(v) => set({ city: v, neighborhoods: [] })}
+            options={cities.map((c) => ({ value: c.slug, label: c.name }))}
             placeholder="Todas as cidades"
           />
         )}
-        <SelectBairros
+        <NeighborhoodsSelect
           id="h-bairro"
-          bairros={bairros}
-          valor={estado.bairros ?? []}
-          onChange={(v) => set({ bairros: v })}
-          placeholder={cidadeEfetiva ? "Todos os bairros" : "Escolha a cidade"}
-          carregando={carregando}
-          desabilitado={!cidadeEfetiva}
+          neighborhoods={neighborhoods}
+          value={state.neighborhoods ?? []}
+          onChange={(v) => set({ neighborhoods: v })}
+          placeholder={effectiveCity ? "Todos os bairros" : "Escolha a cidade"}
+          loading={loading}
+          disabled={!effectiveCity}
         />
-        <SelectCampo
+        <SelectField
           id="h-condominio"
           label="Condomínio"
-          valor={estado.condominio}
-          onChange={(v) => set({ condominio: v as EstadoBusca["condominio"] })}
-          opcoes={CONDOMINIO}
+          value={state.condo}
+          onChange={(v) => set({ condo: v as SearchState["condo"] })}
+          options={CONDO}
           placeholder="Indiferente"
         />
-        <CountChips label="Quartos" value={estado.quartos} onChange={(q) => set({ quartos: q })} />
+        <CountChips label="Quartos" value={state.bedrooms} onChange={(q) => set({ bedrooms: q })} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-        <FaixaPreco
-          objetivo={estado.objetivo}
-          maximo={10000000}
-          valorMin={estado.valor_min}
-          valorMax={estado.valor_max}
-          onChange={(min, max) => set({ valor_min: min, valor_max: max })}
-          emLinha
+        <PriceRange
+          goal={state.goal}
+          max={10000000}
+          minValue={state.min_value}
+          maxValue={state.max_value}
+          onChange={(min, max) => set({ min_value: min, max_value: max })}
+          inline
         />
         <Button
           type="submit"
-          disabled={pendente}
+          disabled={pending}
           className="bg-cta text-cta-foreground hover:bg-cta/90 h-10 w-full lg:w-auto lg:px-8"
         >
-          {pendente ? (
+          {pending ? (
             <LoaderCircle data-icon="inline-start" className="animate-spin" />
           ) : (
             <Search data-icon="inline-start" />

@@ -1,5 +1,5 @@
 /** Conteúdo de `../portaisnovo/Interno/Documentacao/XML-Exemplo.xml`, exibido em `/integracao-xml`. */
-export const XML_EXEMPLO = `<?xml version='1.0' encoding='UTF-8'?>
+export const XML_EXAMPLE = `<?xml version='1.0' encoding='UTF-8'?>
 <Carga xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' xmlns:xsd='http://www.w3.org/2001/XMLSchema'>
 <Imoveis>
   <Imovel>
@@ -97,40 +97,40 @@ export const XML_EXEMPLO = `<?xml version='1.0' encoding='UTF-8'?>
 </Imoveis>
 </Carga>`;
 
-export interface CampoXML {
-  elemento: string;
-  obrigatorio: "Sim" | "Não" | "Sim *" | "Sim **";
-  formato: string;
-  novo?: boolean;
-  filho?: boolean;
+export interface XmlField {
+  element: string;
+  required: "Sim" | "Não" | "Sim *" | "Sim **";
+  format: string;
+  isNew?: boolean;
+  child?: boolean;
 }
 
 /** Estrutura do XML (paridade com a tabela de `DocumentacaoPortal.php`). */
-export const CAMPOS_XML: CampoXML[] = [
-  { elemento: "CodigoImovel", obrigatorio: "Sim", formato: "Número inteiro. Código único do imóvel no sistema do cliente." },
-  { elemento: "TipoImovel", obrigatorio: "Sim", formato: "Máx. 150 caracteres. Use um dos valores aceitos listados abaixo." },
-  { elemento: "Cidade", obrigatorio: "Sim", formato: "Máx. 150 caracteres. Use um dos valores aceitos listados abaixo." },
-  { elemento: "Bairro", obrigatorio: "Sim", formato: "Máx. 150 caracteres. Use um dos valores aceitos listados abaixo." },
-  { elemento: "UF", obrigatorio: "Sim", formato: "Sigla do estado. Ex.: RJ" },
-  { elemento: "QtdDormitorios", obrigatorio: "Não", formato: "Número inteiro. Caso não tenha, informar 0." },
-  { elemento: "QtdBanheiros", obrigatorio: "Não", formato: "Número inteiro. Caso não tenha, informar 0." },
-  { elemento: "QtdSuites", obrigatorio: "Não", formato: "Número inteiro. Quantidade de suítes. Caso não tenha, informar 0.", novo: true },
-  { elemento: "QtdVagas", obrigatorio: "Não", formato: "Número inteiro. Caso não tenha, informar 0." },
-  { elemento: "AreaUtil", obrigatorio: "Não", formato: "Número inteiro (m²). Caso não tenha, informar 0." },
-  { elemento: "AreaTotal", obrigatorio: "Não", formato: "Número inteiro (m²). Caso não tenha, informar 0." },
-  { elemento: "PrecoVenda", obrigatorio: "Sim *", formato: "Número inteiro, sem pontos, vírgulas ou R$. Ex.: 1500000" },
-  { elemento: "PrecoLocacao", obrigatorio: "Sim *", formato: "Número inteiro, sem pontos, vírgulas ou R$. Ex.: 2000" },
-  { elemento: "PrecoLocacaoTemporada", obrigatorio: "Sim *", formato: "Número inteiro, sem pontos, vírgulas ou R$. Ex.: 40000" },
-  { elemento: "DestaquePortal", obrigatorio: "Não", formato: "0 = sem destaque (padrão), 1 = destaque, 2 = super destaque. A quantidade disponível depende do plano.", novo: true },
-  { elemento: "InfraEstruturaImovel", obrigatorio: "Não", formato: "Texto com itens separados por ponto e vírgula. Ex.: Piscina;Sauna;Churrasqueira;" },
-  { elemento: "DentroCondominio", obrigatorio: "Sim", formato: "0 ou 1 — 1 para imóvel dentro de condomínio e 0 para fora." },
-  { elemento: "InfraEstruturaCondominio", obrigatorio: "Não", formato: "Texto com itens separados por ponto e vírgula. Ex.: Portaria 24h;Piscina;" },
-  { elemento: "Taxas", obrigatorio: "Não", formato: "Lista de <Taxa>. Quando presente, TaxaValor e TaxaDescricao são obrigatórios." },
-  { elemento: "TaxaValor", obrigatorio: "Sim **", formato: "Valor da taxa, número inteiro.", filho: true },
-  { elemento: "TaxaDescricao", obrigatorio: "Sim **", formato: "Nome da taxa. Ex.: IPTU", filho: true },
-  { elemento: "TaxaObs", obrigatorio: "Não", formato: "Observação sobre a taxa.", filho: true },
-  { elemento: "Observacao", obrigatorio: "Sim", formato: "Descrição do imóvel. O conteúdo deve estar entre <![CDATA[ ... ]]>." },
-  { elemento: "Fotos", obrigatorio: "Não", formato: "Lista de <Foto>. Quando presente, URLArquivo e Principal são obrigatórios." },
-  { elemento: "URLArquivo", obrigatorio: "Sim **", formato: "Máx. 300 caracteres. URL completa da imagem. Ex.: https://www.site.com.br/Upload/foto1.jpg", filho: true },
-  { elemento: "Principal", obrigatorio: "Sim **", formato: "0 ou 1 — a foto com valor 1 será a capa do imóvel.", filho: true },
+export const XML_FIELDS: XmlField[] = [
+  { element: "CodigoImovel", required: "Sim", format: "Número inteiro. Código único do imóvel no sistema do cliente." },
+  { element: "TipoImovel", required: "Sim", format: "Máx. 150 caracteres. Use um dos valores aceitos listados abaixo." },
+  { element: "Cidade", required: "Sim", format: "Máx. 150 caracteres. Use um dos valores aceitos listados abaixo." },
+  { element: "Bairro", required: "Sim", format: "Máx. 150 caracteres. Use um dos valores aceitos listados abaixo." },
+  { element: "UF", required: "Sim", format: "Sigla do estado. Ex.: RJ" },
+  { element: "QtdDormitorios", required: "Não", format: "Número inteiro. Caso não tenha, informar 0." },
+  { element: "QtdBanheiros", required: "Não", format: "Número inteiro. Caso não tenha, informar 0." },
+  { element: "QtdSuites", required: "Não", format: "Número inteiro. Quantidade de suítes. Caso não tenha, informar 0.", isNew: true },
+  { element: "QtdVagas", required: "Não", format: "Número inteiro. Caso não tenha, informar 0." },
+  { element: "AreaUtil", required: "Não", format: "Número inteiro (m²). Caso não tenha, informar 0." },
+  { element: "AreaTotal", required: "Não", format: "Número inteiro (m²). Caso não tenha, informar 0." },
+  { element: "PrecoVenda", required: "Sim *", format: "Número inteiro, sem pontos, vírgulas ou R$. Ex.: 1500000" },
+  { element: "PrecoLocacao", required: "Sim *", format: "Número inteiro, sem pontos, vírgulas ou R$. Ex.: 2000" },
+  { element: "PrecoLocacaoTemporada", required: "Sim *", format: "Número inteiro, sem pontos, vírgulas ou R$. Ex.: 40000" },
+  { element: "DestaquePortal", required: "Não", format: "0 = sem destaque (padrão), 1 = destaque, 2 = super destaque. A quantidade disponível depende do plano.", isNew: true },
+  { element: "InfraEstruturaImovel", required: "Não", format: "Texto com itens separados por ponto e vírgula. Ex.: Piscina;Sauna;Churrasqueira;" },
+  { element: "DentroCondominio", required: "Sim", format: "0 ou 1 — 1 para imóvel dentro de condomínio e 0 para fora." },
+  { element: "InfraEstruturaCondominio", required: "Não", format: "Texto com itens separados por ponto e vírgula. Ex.: Portaria 24h;Piscina;" },
+  { element: "Taxas", required: "Não", format: "Lista de <Taxa>. Quando presente, TaxaValor e TaxaDescricao são obrigatórios." },
+  { element: "TaxaValor", required: "Sim **", format: "Valor da taxa, número inteiro.", child: true },
+  { element: "TaxaDescricao", required: "Sim **", format: "Nome da taxa. Ex.: IPTU", child: true },
+  { element: "TaxaObs", required: "Não", format: "Observação sobre a taxa.", child: true },
+  { element: "Observacao", required: "Sim", format: "Descrição do imóvel. O conteúdo deve estar entre <![CDATA[ ... ]]>." },
+  { element: "Fotos", required: "Não", format: "Lista de <Foto>. Quando presente, URLArquivo e Principal são obrigatórios." },
+  { element: "URLArquivo", required: "Sim **", format: "Máx. 300 caracteres. URL completa da imagem. Ex.: https://www.site.com.br/Upload/foto1.jpg", child: true },
+  { element: "Principal", required: "Sim **", format: "0 ou 1 — a foto com valor 1 será a capa do imóvel.", child: true },
 ];

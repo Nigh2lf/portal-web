@@ -1,5 +1,5 @@
-import { BuscaPaginaSkeleton } from "@/features/imoveis/components/busca-skeleton";
+import { SearchPageSkeleton } from "@/features/properties/components/search-skeleton";
 
-export default function LoadingBusca() {
-  return <BuscaPaginaSkeleton />;
+export default function LoadingSearch() {
+  return <SearchPageSkeleton />;
 }

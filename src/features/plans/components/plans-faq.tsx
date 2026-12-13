@@ -1,9 +1,9 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
-const perguntas = (portalNome: string) => [
+const questions = (portalName: string) => [
   {
     p: "Como funciona a cobrança?",
-    r: `Os planos são mensais, com renovação automática e sem fidelidade. Não há pagamento online: após o cadastro, a equipe do ${portalNome} entra em contato para confirmar e ativar o plano.`,
+    r: `Os planos são mensais, com renovação automática e sem fidelidade. Não há pagamento online: após o cadastro, a equipe do ${portalName} entra em contato para confirmar e ativar o plano.`,
   },
   {
     p: "Posso trocar de plano depois?",
@@ -19,7 +19,7 @@ const perguntas = (portalNome: string) => [
   },
   {
     p: "O que é o hotsite?",
-    r: `É uma página exclusiva dentro do ${portalNome} com a sua marca, seus contatos e somente os seus imóveis, com busca própria. Ideal para divulgar nas redes sociais.`,
+    r: `É uma página exclusiva dentro do ${portalName} com a sua marca, seus contatos e somente os seus imóveis, com busca própria. Ideal para divulgar nas redes sociais.`,
   },
   {
     p: "Vocês integram com o meu CRM imobiliário?",
@@ -27,10 +27,10 @@ const perguntas = (portalNome: string) => [
   },
 ];
 
-export function FaqPlanos({ portalNome }: { portalNome: string }) {
+export function PlansFaq({ portalName }: { portalName: string }) {
   return (
     <Accordion type="single" collapsible className="card-elevated px-5 sm:px-6">
-      {perguntas(portalNome).map((item, i) => (
+      {questions(portalName).map((item, i) => (
         <AccordionItem key={i} value={`faq-${i}`}>
           <AccordionTrigger className="py-4 text-base font-semibold hover:no-underline">{item.p}</AccordionTrigger>
           <AccordionContent className="pb-5 text-sm text-muted-foreground">{item.r}</AccordionContent>

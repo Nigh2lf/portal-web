@@ -2,44 +2,44 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { iniciarNavegacao } from "@/components/layout/navegacao-progresso";
+import { startNavigation } from "@/components/layout/navigation-progress";
 import { Loader2, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Cidade, ImovelTipo } from "@/lib/api/types";
-import type { FiltrosMeusImoveis } from "@/lib/api/repository";
-import { OBJETIVO_LABEL, queryDe } from "../utils";
+import type { City, PropertyType } from "@/lib/api/types";
+import type { MyPropertiesFilters } from "@/lib/api/repository";
+import { GOAL_LABEL, queryFrom } from "../utils";
 
-const TODOS = "__todos";
+const ALL = "__todos";
 
 interface Props {
-  filtros: FiltrosMeusImoveis;
-  tipos: ImovelTipo[];
-  cidades: Cidade[];
+  filters: MyPropertiesFilters;
+  types: PropertyType[];
+  cities: City[];
 }
 
-export function ImoveisFiltros({ filtros, tipos, cidades }: Props) {
+export function PropertiesFilters({ filters, types, cities }: Props) {
   const router = useRouter();
-  const [pendente, iniciar] = useTransition();
+  const [pending, start] = useTransition();
 
-  function aplicar(mudancas: Partial<Record<"busca" | "objetivo" | "status" | "tipo" | "cidade", string | undefined>>) {
-    const proximo = {
-      busca: filtros.busca,
-      objetivo: filtros.objetivo,
-      status: filtros.status,
-      tipo: filtros.tipo,
-      cidade: filtros.cidade,
-      ...mudancas,
+  function apply(changes: Partial<Record<"busca" | "objetivo" | "status" | "tipo" | "cidade", string | undefined>>) {
+    const next = {
+      busca: filters.search,
+      goal: filters.goal,
+      status: filters.status,
+      tipo: filters.type,
+      cidade: filters.city,
+      ...changes,
     };
-    iniciarNavegacao();
-    iniciar(() => router.push(`/painel/imoveis${queryDe(proximo)}`));
+    startNavigation();
+    start(() => router.push(`/painel/imoveis${queryFrom(next)}`));
   }
 
-  const valorSelect = (v: string | undefined) => v ?? TODOS;
-  const deSelect = (v: string) => (v === TODOS ? undefined : v);
-  const temFiltro = Boolean(filtros.busca || filtros.objetivo || filtros.status || filtros.tipo || filtros.cidade);
+  const selectValue = (v: string | undefined) => v ?? ALL;
+  const fromSelect = (v: string) => (v === ALL ? undefined : v);
+  const hasFilter = Boolean(filters.search || filters.goal || filters.status || filters.type || filters.city);
 
   return (
     <form
@@ -47,8 +47,8 @@ export function ImoveisFiltros({ filtros, tipos, cidades }: Props) {
       aria-label="Filtrar meus imóveis"
       onSubmit={(e) => {
         e.preventDefault();
-        const busca = String(new FormData(e.currentTarget).get("busca") ?? "").trim();
-        aplicar({ busca: busca || undefined });
+        const search = String(new FormData(e.currentTarget).get("busca") ?? "").trim();
+        apply({ busca: search || undefined });
       }}
       className="card-elevated grid gap-3 p-4 md:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] md:items-end"
     >
@@ -57,21 +57,21 @@ export function ImoveisFiltros({ filtros, tipos, cidades }: Props) {
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           {/* Não controlado: a chave reinicia o valor quando a URL muda. */}
-          <Input key={filtros.busca ?? ""} id="f-busca" name="busca" defaultValue={filtros.busca ?? ""} placeholder="Ex.: AP-102" className="pl-8" maxLength={80} />
+          <Input key={filters.search ?? ""} id="f-busca" name="busca" defaultValue={filters.search ?? ""} placeholder="Ex.: AP-102" className="pl-8" maxLength={80} />
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="f-objetivo">Objetivo</Label>
-        <Select value={valorSelect(filtros.objetivo)} onValueChange={(v) => aplicar({ objetivo: deSelect(v) })}>
+        <Select value={selectValue(filters.goal)} onValueChange={(v) => apply({ objetivo: fromSelect(v) })}>
           <SelectTrigger id="f-objetivo" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={TODOS}>Todos</SelectItem>
-            {(Object.keys(OBJETIVO_LABEL) as Array<keyof typeof OBJETIVO_LABEL>).map((o) => (
+            <SelectItem value={ALL}>Todos</SelectItem>
+            {(Object.keys(GOAL_LABEL) as Array<keyof typeof GOAL_LABEL>).map((o) => (
               <SelectItem key={o} value={o}>
-                {OBJETIVO_LABEL[o]}
+                {GOAL_LABEL[o]}
               </SelectItem>
             ))}
           </SelectContent>
@@ -80,12 +80,12 @@ export function ImoveisFiltros({ filtros, tipos, cidades }: Props) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="f-status">Status</Label>
-        <Select value={valorSelect(filtros.status)} onValueChange={(v) => aplicar({ status: deSelect(v) })}>
+        <Select value={selectValue(filters.status)} onValueChange={(v) => apply({ status: fromSelect(v) })}>
           <SelectTrigger id="f-status" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={TODOS}>Todos</SelectItem>
+            <SelectItem value={ALL}>Todos</SelectItem>
             <SelectItem value="ativo">Ativos</SelectItem>
             <SelectItem value="inativo">Inativos</SelectItem>
             <SelectItem value="rascunho">Rascunhos</SelectItem>
@@ -95,15 +95,15 @@ export function ImoveisFiltros({ filtros, tipos, cidades }: Props) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="f-tipo">Tipo</Label>
-        <Select value={valorSelect(filtros.tipo)} onValueChange={(v) => aplicar({ tipo: deSelect(v) })}>
+        <Select value={selectValue(filters.type)} onValueChange={(v) => apply({ tipo: fromSelect(v) })}>
           <SelectTrigger id="f-tipo" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={TODOS}>Todos</SelectItem>
-            {tipos.map((t) => (
+            <SelectItem value={ALL}>Todos</SelectItem>
+            {types.map((t) => (
               <SelectItem key={t.id} value={t.slug}>
-                {t.nome}
+                {t.name}
               </SelectItem>
             ))}
           </SelectContent>
@@ -112,15 +112,15 @@ export function ImoveisFiltros({ filtros, tipos, cidades }: Props) {
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="f-cidade">Cidade</Label>
-        <Select value={valorSelect(filtros.cidade)} onValueChange={(v) => aplicar({ cidade: deSelect(v) })}>
+        <Select value={selectValue(filters.city)} onValueChange={(v) => apply({ cidade: fromSelect(v) })}>
           <SelectTrigger id="f-cidade" className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={TODOS}>Todas</SelectItem>
-            {cidades.map((c) => (
+            <SelectItem value={ALL}>Todas</SelectItem>
+            {cities.map((c) => (
               <SelectItem key={c.id} value={c.slug}>
-                {c.nome}
+                {c.name}
               </SelectItem>
             ))}
           </SelectContent>
@@ -128,14 +128,14 @@ export function ImoveisFiltros({ filtros, tipos, cidades }: Props) {
       </div>
 
       <div className="flex gap-2">
-        <Button type="submit" variant="secondary" size="sm" className="h-8" disabled={pendente}>
-          {pendente ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Search data-icon="inline-start" />}
+        <Button type="submit" variant="secondary" size="sm" className="h-8" disabled={pending}>
+          {pending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Search data-icon="inline-start" />}
           Filtrar
         </Button>
-        {temFiltro && (
+        {hasFilter && (
           <Button type="button" variant="ghost" size="icon-sm" className="h-8" aria-label="Limpar filtros" onClick={() => {
-              iniciarNavegacao();
-              iniciar(() => router.push("/painel/imoveis"));
+              startNavigation();
+              start(() => router.push("/painel/imoveis"));
             }}>
             <X />
           </Button>

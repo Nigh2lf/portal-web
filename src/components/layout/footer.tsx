@@ -5,7 +5,7 @@ import type { Portal } from "@/lib/api/types";
 import { Container } from "./container";
 import { PortalSwitcher } from "./portal-switcher";
 
-const linksAdicionais = [
+const additionalLinks = [
   { label: "Dicas", href: "/dicas" },
   { label: "Blog", href: "/blog" },
   { label: "Quem somos", href: "/quem-somos" },
@@ -15,7 +15,7 @@ const linksAdicionais = [
   { label: "Integração XML", href: "/integracao-xml" },
 ];
 
-const linksAnunciante = [
+const advertiserLinks = [
   { label: "Anunciar", href: "/anunciar" },
   { label: "Planos", href: "/planos" },
   { label: "Cadastre-se", href: "/cadastro" },
@@ -23,19 +23,19 @@ const linksAnunciante = [
   { label: "Área do anunciante", href: "/painel" },
 ];
 
-export function Footer({ portal, portais }: { portal: Portal; portais: Portal[] }) {
+export function Footer({ portal, portals }: { portal: Portal; portals: Portal[] }) {
   return (
     <footer className="mt-auto border-t bg-brand text-brand-foreground">
       <Container className="grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <h2 className="text-lg font-semibold">O que somos</h2>
-          <p className="mt-3 text-sm leading-relaxed text-brand-foreground/80">{portal.o_que_somos}</p>
-          <p className="mt-4 text-sm text-brand-foreground/70">Mais de {portal.total_imoveis.toLocaleString("pt-BR")} imóveis anunciados.</p>
+          <p className="mt-3 text-sm leading-relaxed text-brand-foreground/80">{portal.about}</p>
+          <p className="mt-4 text-sm text-brand-foreground/70">Mais de {portal.total_properties.toLocaleString("pt-BR")} imóveis anunciados.</p>
         </div>
         <div>
           <h2 className="text-lg font-semibold">Links adicionais</h2>
           <ul className="mt-3 space-y-2 text-sm">
-            {linksAdicionais.map((l) => (
+            {additionalLinks.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="text-brand-foreground/80 hover:text-brand-foreground hover:underline">
                   {l.label}
@@ -47,7 +47,7 @@ export function Footer({ portal, portais }: { portal: Portal; portais: Portal[] 
         <div>
           <h2 className="text-lg font-semibold">Para anunciantes</h2>
           <ul className="mt-3 space-y-2 text-sm">
-            {linksAnunciante.map((l) => (
+            {advertiserLinks.map((l) => (
               <li key={l.href}>
                 <Link href={l.href} className="text-brand-foreground/80 hover:text-brand-foreground hover:underline">
                   {l.label}
@@ -67,11 +67,11 @@ export function Footer({ portal, portais }: { portal: Portal; portais: Portal[] 
             </li>
             <li className="flex items-start gap-2">
               <Phone className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span>{portal.telefone}</span>
+              <span>{portal.phone}</span>
             </li>
             <li className="flex items-start gap-2">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span>{portal.endereco}</span>
+              <span>{portal.address}</span>
             </li>
           </ul>
           {(portal.facebook || portal.instagram) && (
@@ -93,9 +93,9 @@ export function Footer({ portal, portais }: { portal: Portal; portais: Portal[] 
       <div className="border-t border-white/10">
         <Container className="flex flex-col items-center justify-between gap-3 py-5 text-xs text-brand-foreground/60 sm:flex-row">
           <p>
-            © {new Date().getFullYear()} {portal.nome}. Todos os direitos reservados. Desenvolvido por TrustImóvel / TrustInfo.
+            © {new Date().getFullYear()} {portal.name}. Todos os direitos reservados. Desenvolvido por TrustImóvel / TrustInfo.
           </p>
-          <PortalSwitcher atual={portal.slug} portais={portais.map((p) => ({ slug: p.slug, nome: p.nome }))} />
+          <PortalSwitcher current={portal.slug} portals={portals.map((p) => ({ slug: p.slug, name: p.name }))} />
         </Container>
       </div>
     </footer>

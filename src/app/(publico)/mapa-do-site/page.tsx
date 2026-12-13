@@ -4,34 +4,34 @@ import { BookOpen, Building2, Compass, Megaphone, Search } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { getRepository } from "@/lib/api";
-import { linkBusca } from "@/lib/busca/filtros";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { searchLink } from "@/lib/search/filters";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, { titulo: "Mapa do site", descricao: `Todas as páginas e buscas do ${portal.nome}.`, path: "/mapa-do-site" });
+  return buildMetadata(portal, { title: "Mapa do site", description: `Todas as páginas e buscas do ${portal.name}.`, path: "/mapa-do-site" });
 }
 
-interface Grupo {
+interface Group {
   id: string;
-  titulo: string;
-  icone: React.ReactNode;
+  title: string;
+  icon: React.ReactNode;
   links: Array<{ label: string; href: string }>;
-  colunas?: boolean;
+  columns?: boolean;
 }
 
-function Bloco({ g }: { g: Grupo }) {
+function Block({ g }: { g: Group }) {
   if (g.links.length === 0) return null;
   return (
     <section id={g.id} aria-labelledby={`${g.id}-titulo`} className="card-elevated p-6">
       <div className="flex items-center gap-3">
-        <span className="flex size-9 items-center justify-center rounded-lg bg-brand-soft text-brand">{g.icone}</span>
+        <span className="flex size-9 items-center justify-center rounded-lg bg-brand-soft text-brand">{g.icon}</span>
         <h2 id={`${g.id}-titulo`} className="text-lg font-semibold">
-          {g.titulo} <span className="text-sm font-normal text-muted-foreground">({g.links.length})</span>
+          {g.title} <span className="text-sm font-normal text-muted-foreground">({g.links.length})</span>
         </h2>
       </div>
-      <ul className={g.colunas ? "mt-4 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2" : "mt-4 space-y-1.5 text-sm"}>
+      <ul className={g.columns ? "mt-4 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2" : "mt-4 space-y-1.5 text-sm"}>
         {g.links.map((l) => (
           <li key={`${l.href}-${l.label}`}>
             <Link href={l.href} className="text-foreground/80 underline-offset-4 hover:text-brand hover:underline">
@@ -44,67 +44,67 @@ function Bloco({ g }: { g: Grupo }) {
   );
 }
 
-export default async function MapaDoSitePage() {
+export default async function SitemapPage() {
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
-  const [pesquisas, { imobiliarias, corretores }, posts, dicas] = await Promise.all([
-    repo.getPesquisasPopulares(portal.id, 30),
-    repo.listAnunciantes(portal.id),
+  const [searches, { imobiliarias: agencies, corretores: realtors }, posts, tips] = await Promise.all([
+    repo.getPopularSearches(portal.id, 30),
+    repo.listAdvertisers(portal.id),
     repo.listPosts(1, 50),
-    repo.listDicas(),
+    repo.listTips(),
   ]);
-  const hotsites = [...imobiliarias, ...corretores].filter((a) => a.hotsite).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const hotsites = [...agencies, ...realtors].filter((a) => a.hotsite).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
-  const grupos: Grupo[] = [
+  const groups: Group[] = [
     {
       id: "principais",
-      titulo: "Principais páginas",
-      icone: <Compass className="size-4" aria-hidden />,
+      title: "Principais páginas",
+      icon: <Compass className="size-4" aria-hidden />,
       links: [
         { label: "Página inicial", href: "/" },
         { label: "Buscar imóveis", href: "/imoveis" },
-        { label: "Comprar", href: linkBusca({ objetivo: "comprar" }) },
-        { label: "Alugar", href: linkBusca({ objetivo: "alugar" }) },
-        { label: "Temporada", href: linkBusca({ objetivo: "temporada" }) },
+        { label: "Comprar", href: searchLink({ goal: "comprar" }) },
+        { label: "Alugar", href: searchLink({ goal: "alugar" }) },
+        { label: "Temporada", href: searchLink({ goal: "temporada" }) },
         { label: "Meus favoritos", href: "/favoritos" },
-        { label: `Imobiliárias em ${portal.cidade_principal_nome}`, href: "/imobiliarias" },
+        { label: `Imobiliárias em ${portal.main_city_name}`, href: "/imobiliarias" },
         { label: "Encomende um imóvel", href: "/encomendar" },
         { label: "Encomenda às imobiliárias parceiras", href: "/encomendar/parceiro" },
         { label: "Contato", href: "/contato" },
         { label: "Quem somos", href: "/quem-somos" },
         { label: "Termos de uso", href: "/termos-de-uso" },
       ],
-      colunas: true,
+      columns: true,
     },
     {
       id: "buscas",
-      titulo: "Buscas mais procuradas",
-      icone: <Search className="size-4" aria-hidden />,
-      links: pesquisas.map((p) => ({ label: p.label, href: p.href })),
-      colunas: true,
+      title: "Buscas mais procuradas",
+      icon: <Search className="size-4" aria-hidden />,
+      links: searches.map((p) => ({ label: p.label, href: p.href })),
+      columns: true,
     },
     {
       id: "imobiliarias",
-      titulo: "Imobiliárias e corretores com hotsite",
-      icone: <Building2 className="size-4" aria-hidden />,
-      links: hotsites.map((a) => ({ label: a.nome, href: `/imobiliarias/${a.slug}` })),
-      colunas: true,
+      title: "Imobiliárias e corretores com hotsite",
+      icon: <Building2 className="size-4" aria-hidden />,
+      links: hotsites.map((a) => ({ label: a.name, href: `/imobiliarias/${a.slug}` })),
+      columns: true,
     },
     {
       id: "conteudo",
-      titulo: "Conteúdo",
-      icone: <BookOpen className="size-4" aria-hidden />,
+      title: "Conteúdo",
+      icon: <BookOpen className="size-4" aria-hidden />,
       links: [
         { label: "Dicas", href: "/dicas" },
-        ...dicas.slice(0, 10).map((d) => ({ label: `Dica: ${d.titulo}`, href: "/dicas" })),
+        ...tips.slice(0, 10).map((d) => ({ label: `Dica: ${d.title}`, href: "/dicas" })),
         { label: "Blog", href: "/blog" },
-        ...posts.resultados.map((p) => ({ label: p.titulo, href: `/blog/${p.slug}` })),
+        ...posts.results.map((p) => ({ label: p.title, href: `/blog/${p.slug}` })),
       ],
-      colunas: true,
+      columns: true,
     },
     {
       id: "anunciante",
-      titulo: "Para anunciantes",
-      icone: <Megaphone className="size-4" aria-hidden />,
+      title: "Para anunciantes",
+      icon: <Megaphone className="size-4" aria-hidden />,
       links: [
         { label: "Anunciar / Área do anunciante", href: "/anunciar" },
         { label: "Planos", href: "/planos" },
@@ -119,20 +119,20 @@ export default async function MapaDoSitePage() {
 
   return (
     <>
-      <PageHeader titulo="Mapa do site" subtitulo={`Todas as páginas, buscas e conteúdos do ${portal.nome}.`} crumbs={[{ nome: "Mapa do site" }]} compacto />
+      <PageHeader title="Mapa do site" subtitle={`Todas as páginas, buscas e conteúdos do ${portal.name}.`} crumbs={[{ name: "Mapa do site" }]} compact />
       <Container className="py-10 sm:py-14">
         <nav aria-label="Seções" className="mb-8 flex flex-wrap gap-2 text-sm">
-          {grupos
+          {groups
             .filter((g) => g.links.length)
             .map((g) => (
               <a key={g.id} href={`#${g.id}`} className="rounded-full border bg-card px-3 py-1 hover:border-brand hover:text-brand">
-                {g.titulo}
+                {g.title}
               </a>
             ))}
         </nav>
         <div className="grid gap-6 lg:grid-cols-2">
-          {grupos.map((g) => (
-            <Bloco key={g.id} g={g} />
+          {groups.map((g) => (
+            <Block key={g.id} g={g} />
           ))}
         </div>
       </Container>

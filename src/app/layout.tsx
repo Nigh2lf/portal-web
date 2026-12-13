@@ -2,11 +2,11 @@ import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { GoogleAnalytics } from "@/components/layout/google-analytics";
-import { NavegacaoProgresso } from "@/components/layout/navegacao-progresso";
+import { NavigationProgress } from "@/components/layout/navigation-progress";
 import { SiteConfigProvider } from "@/components/layout/site-config";
 import { Toaster } from "@/components/ui/sonner";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { buildMetadata } from "@/lib/seo/metadata";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-sans", subsets: ["latin"], display: "swap" });
@@ -14,10 +14,10 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-heading", subsets: ["latin
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  const i = portal.icones;
+  const i = portal.icons;
   return {
-    ...montarMetadata(portal),
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? `https://${portal.dominio}`),
+    ...buildMetadata(portal),
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? `https://${portal.domain}`),
     icons: i
       ? {
           icon: [
@@ -34,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export async function generateViewport(): Promise<Viewport> {
   const portal = await getPortal();
-  return { themeColor: portal.cor_primaria, width: "device-width", initialScale: 1 };
+  return { themeColor: portal.primary_color, width: "device-width", initialScale: 1 };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -50,7 +50,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <SiteConfigProvider value={siteConfig}>
           {/* useSearchParams exige Suspense; a barra não tem fallback. */}
           <Suspense>
-            <NavegacaoProgresso />
+            <NavigationProgress />
           </Suspense>
           {children}
           <Toaster richColors position="top-center" />

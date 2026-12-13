@@ -1,61 +1,61 @@
-import type { Dica, Post, Publicidade } from "@/lib/api/types";
+import type { Tip, Post, Advertisement } from "@/lib/api/types";
 import { slugify } from "@/lib/utils/format";
-import { dataAtras, fotoUrl, uuidFake } from "../random";
-import { PORTAIS } from "./portais";
+import { dateAgo, photoUrl, uuidFake } from "../random";
+import { PORTALS } from "./portals";
 
-const postsSemente: Array<{ titulo: string; resumo: string; autor: string; dias: number }> = [
+const seedPosts: Array<{ title: string; summary: string; author: string; days: number }> = [
   {
-    titulo: "Como avaliar o preço de um imóvel na região serrana",
-    resumo: "Entenda os fatores que mais pesam no valor de casas e apartamentos em Petrópolis, Teresópolis e Nova Friburgo.",
-    autor: "Equipe Portal",
-    dias: 6,
+    title: "Como avaliar o preço de um imóvel na região serrana",
+    summary: "Entenda os fatores que mais pesam no valor de casas e apartamentos em Petrópolis, Teresópolis e Nova Friburgo.",
+    author: "Equipe Portal",
+    days: 6,
   },
   {
-    titulo: "Documentos necessários para comprar um imóvel",
-    resumo: "Checklist completo do que o comprador e o vendedor precisam apresentar para fechar negócio com segurança.",
-    autor: "Equipe Portal",
-    dias: 19,
+    title: "Documentos necessários para comprar um imóvel",
+    summary: "Checklist completo do que o comprador e o vendedor precisam apresentar para fechar negócio com segurança.",
+    author: "Equipe Portal",
+    days: 19,
   },
   {
-    titulo: "Itaipava ou Centro: onde morar em Petrópolis?",
-    resumo: "Comparamos custo de vida, mobilidade, lazer e oferta de imóveis nos dois bairros mais procurados.",
-    autor: "Redação",
-    dias: 33,
+    title: "Itaipava ou Centro: onde morar em Petrópolis?",
+    summary: "Comparamos custo de vida, mobilidade, lazer e oferta de imóveis nos dois bairros mais procurados.",
+    author: "Redação",
+    days: 33,
   },
   {
-    titulo: "Aluguel de temporada: o que o proprietário precisa saber",
-    resumo: "Regras, impostos, contratos e dicas para anunciar bem um imóvel de temporada na serra.",
-    autor: "Redação",
-    dias: 47,
+    title: "Aluguel de temporada: o que o proprietário precisa saber",
+    summary: "Regras, impostos, contratos e dicas para anunciar bem um imóvel de temporada na serra.",
+    author: "Redação",
+    days: 47,
   },
   {
-    titulo: "Financiamento imobiliário em 2026: taxas e simulações",
-    resumo: "Panorama das principais linhas de crédito e como escolher a melhor para o seu perfil.",
-    autor: "Equipe Portal",
-    dias: 61,
+    title: "Financiamento imobiliário em 2026: taxas e simulações",
+    summary: "Panorama das principais linhas de crédito e como escolher a melhor para o seu perfil.",
+    author: "Equipe Portal",
+    days: 61,
   },
   {
-    titulo: "5 erros comuns ao fotografar um imóvel para anúncio",
-    resumo: "Fotos ruins afastam compradores. Veja o que evitar e como valorizar cada ambiente.",
-    autor: "Redação",
-    dias: 80,
+    title: "5 erros comuns ao fotografar um imóvel para anúncio",
+    summary: "Fotos ruins afastam compradores. Veja o que evitar e como valorizar cada ambiente.",
+    author: "Redação",
+    days: 80,
   },
   {
-    titulo: "Sítios e chácaras: cuidados antes de comprar",
-    resumo: "Água, acesso, documentação rural e regularização ambiental: tudo o que verificar.",
-    autor: "Equipe Portal",
-    dias: 95,
+    title: "Sítios e chácaras: cuidados antes de comprar",
+    summary: "Água, acesso, documentação rural e regularização ambiental: tudo o que verificar.",
+    author: "Equipe Portal",
+    days: 95,
   },
   {
-    titulo: "Como funciona a integração XML com o portal",
-    resumo: "Imobiliárias podem enviar seus anúncios automaticamente. Explicamos o passo a passo.",
-    autor: "Equipe Portal",
-    dias: 120,
+    title: "Como funciona a integração XML com o portal",
+    summary: "Imobiliárias podem enviar seus anúncios automaticamente. Explicamos o passo a passo.",
+    author: "Equipe Portal",
+    days: 120,
   },
 ];
 
-const corpo = (titulo: string, resumo: string) => `
-<p>${resumo}</p>
+const body = (title: string, summary: string) => `
+<p>${summary}</p>
 <h2>Por que isso importa</h2>
 <p>Comprar, vender ou alugar um imóvel é uma das decisões financeiras mais importantes da vida. Neste artigo reunimos orientações práticas para você tomar essa decisão com mais segurança.</p>
 <h3>1. Pesquise a região</h3>
@@ -65,21 +65,21 @@ const corpo = (titulo: string, resumo: string) => `
 <h3>3. Conte com um profissional</h3>
 <p>Corretores e imobiliárias com CRECI ativo conhecem o mercado local e podem evitar dores de cabeça com documentação.</p>
 <h2>Conclusão</h2>
-<p><strong>${titulo}</strong> é um tema que merece atenção. Continue acompanhando o blog para mais conteúdo sobre o mercado imobiliário da região.</p>
+<p><strong>${title}</strong> é um tema que merece atenção. Continue acompanhando o blog para mais conteúdo sobre o mercado imobiliário da região.</p>
 `;
 
-export const POSTS: Post[] = postsSemente.map((p, i) => ({
+export const POSTS: Post[] = seedPosts.map((p, i) => ({
   id: uuidFake("post", i + 1),
-  slug: slugify(p.titulo),
-  titulo: p.titulo,
-  resumo: p.resumo,
-  conteudo_html: corpo(p.titulo, p.resumo),
-  autor: p.autor,
-  imagem_url: fotoUrl(`blog-${i + 1}`, 1200, 630),
-  publicado_em: dataAtras(p.dias),
+  slug: slugify(p.title),
+  title: p.title,
+  summary: p.summary,
+  content_html: body(p.title, p.summary),
+  author: p.author,
+  image_url: photoUrl(`blog-${i + 1}`, 1200, 630),
+  published_at: dateAgo(p.days),
 }));
 
-const dicasSemente: Array<[string, string]> = [
+const seedTips: Array<[string, string]> = [
   ["Como anunciar bem o meu imóvel?", "<p>Capriche nas fotos (ambientes iluminados e organizados), escreva uma descrição completa com metragem, quartos, vagas e diferenciais, e mantenha o preço alinhado ao mercado. Anúncios com mais de 8 fotos recebem até 3 vezes mais contatos.</p>"],
   ["O que verificar antes de comprar?", "<p>Certidão de ônus reais atualizada, matrícula do imóvel, IPTU em dia, situação do condomínio e, em casas, a regularidade da construção junto à prefeitura.</p>"],
   ["Quais são os custos além do preço do imóvel?", "<p>ITBI (em geral 2% a 3%), escritura, registro no cartório, eventuais honorários de corretagem e, se houver financiamento, a avaliação do banco.</p>"],
@@ -92,48 +92,48 @@ const dicasSemente: Array<[string, string]> = [
   ["Como denunciar um anúncio irregular?", "<p>Use o formulário de contato informando o código do imóvel. Nossa equipe analisa e remove anúncios que violem os termos de uso.</p>"],
 ];
 
-export const DICAS: Dica[] = dicasSemente.map(([titulo, descricao_html], i) => ({
+export const TIPS: Tip[] = seedTips.map(([title, description_html], i) => ({
   id: String(i + 1),
-  titulo,
-  descricao_html,
-  ativo: true,
+  title,
+  description_html,
+  active: true,
 }));
 
-export const PUBLICIDADES: Publicidade[] = PORTAIS.flatMap((portal, i) => [
+export const ADVERTISEMENTS: Advertisement[] = PORTALS.flatMap((portal, i) => [
   {
     id: uuidFake("pub", i * 10 + 1),
     portal_id: portal.id,
-    nome: "Feirão de Imóveis da Serra",
-    imagem_url: fotoUrl(`pub-popup-${portal.slug}`, 800, 400),
+    name: "Feirão de Imóveis da Serra",
+    image_url: photoUrl(`pub-popup-${portal.slug}`, 800, 400),
     link: "/planos",
-    nova_aba: false,
-    categoria: "popup_home" as const,
-    inicio: dataAtras(10),
-    fim: dataAtras(-60),
-    ativo: true,
+    new_tab: false,
+    category: "popup_home" as const,
+    start: dateAgo(10),
+    end: dateAgo(-60),
+    active: true,
   },
   {
     id: uuidFake("pub", i * 10 + 2),
     portal_id: portal.id,
-    nome: "Anuncie seu imóvel no portal",
-    imagem_url: fotoUrl(`pub-home-${portal.slug}`, 1140, 120),
+    name: "Anuncie seu imóvel no portal",
+    image_url: photoUrl(`pub-home-${portal.slug}`, 1140, 120),
     link: "/anunciar",
-    nova_aba: false,
-    categoria: "banner_home" as const,
-    inicio: dataAtras(10),
-    fim: dataAtras(-60),
-    ativo: true,
+    new_tab: false,
+    category: "banner_home" as const,
+    start: dateAgo(10),
+    end: dateAgo(-60),
+    active: true,
   },
   {
     id: uuidFake("pub", i * 10 + 3),
     portal_id: portal.id,
-    nome: "Crédito imobiliário",
-    imagem_url: fotoUrl(`pub-lista-${portal.slug}`, 1140, 120),
+    name: "Crédito imobiliário",
+    image_url: photoUrl(`pub-lista-${portal.slug}`, 1140, 120),
     link: "https://example.com/credito",
-    nova_aba: true,
-    categoria: "banner_lista" as const,
-    inicio: dataAtras(10),
-    fim: dataAtras(-60),
-    ativo: true,
+    new_tab: true,
+    category: "banner_lista" as const,
+    start: dateAgo(10),
+    end: dateAgo(-60),
+    active: true,
   },
 ]);

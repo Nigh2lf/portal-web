@@ -3,43 +3,43 @@
  * (`types.ts`, em português). Mantém as páginas iguais entre mock e API.
  */
 
-import { OBJETIVOS, linkBusca } from "@/lib/busca/filtros";
-import { tipoAnuncioDaApi, tipoAnuncioParaApi, type TipoAnuncioApi } from "@/lib/tipo-anuncio";
-import type { FiltrosMeusImoveis } from "./repository";
+import { GOALS, searchLink } from "@/lib/search/filters";
+import { adTypeFromApi, adTypeToApi, type ApiAdType } from "@/lib/ad-type";
+import type { MyPropertiesFilters } from "./repository";
 import type {
-  Anunciante,
-  AnuncianteResumo,
-  Bairro,
-  BuscaFiltros,
-  Cidade,
-  ContatoPayload,
-  Dica,
-  Encomenda,
-  EncomendaPayload,
-  EstatisticaMensal,
-  EstatisticaPeriodo,
-  Imovel,
-  ImovelFoto,
-  ImovelPayload,
-  ImovelResumo,
-  ImovelTaxa,
-  ImovelTipo,
-  Infraestrutura,
+  Advertiser,
+  AdvertiserSummary,
+  Neighborhood,
+  SearchFilters,
+  City,
+  ContactPayload,
+  Tip,
+  PropertyRequest,
+  PropertyRequestPayload,
+  MonthlyStatistic,
+  PeriodStatistic,
+  Property,
+  PropertyPhoto,
+  PropertyPayload,
+  PropertySummary,
+  PropertyFee,
+  PropertyType,
+  Amenity,
   LeadSitePayload,
-  Mensagem,
-  Objetivo,
-  Paginado,
-  PerfilPayload,
-  PesquisaPopular,
-  Plano,
+  Message,
+  Goal,
+  Paginated,
+  ProfilePayload,
+  PopularSearch,
+  Plan,
   Portal,
   Post,
-  PreferenciaContato,
-  Publicidade,
-  RelatorioImportacao,
-  TabelaPublicidade,
-  TipoAnunciante,
-  UsoPlano,
+  ContactPreference,
+  Advertisement,
+  ImportReport,
+  AdvertisingPriceTable,
+  AdvertiserType,
+  PlanUsage,
 } from "./types";
 
 export interface ApiCity {
@@ -105,7 +105,7 @@ export interface ApiPropertyCard {
   reference_code: string;
   slug: string;
   title: string;
-  ad_type: TipoAnuncioApi;
+  ad_type: ApiAdType;
   property_type_name: string;
   property_type_slug: string;
   city_name: string;
@@ -161,9 +161,9 @@ export interface ApiAd {
   ends_at: string;
 }
 
-const PURPOSE_TO_OBJETIVO: Record<ApiTopSearch["purpose"], Objetivo> = { SALE: "comprar", RENT: "alugar", SEASONAL: "temporada" };
+const PURPOSE_TO_GOAL: Record<ApiTopSearch["purpose"], Goal> = { SALE: "comprar", RENT: "alugar", SEASONAL: "temporada" };
 
-function numero(v: string | number | null | undefined): number | null {
+function number(v: string | number | null | undefined): number | null {
   if (v === null || v === undefined || v === "") return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
@@ -171,20 +171,20 @@ function numero(v: string | number | null | undefined): number | null {
 
 const LOGO_PLACEHOLDER = "/portais/placeholder-logo.svg";
 
-export function mapCidade(c: ApiCity): Cidade {
-  return { id: c.id, nome: c.name, uf: c.state_code, slug: c.slug };
+export function mapCity(c: ApiCity): City {
+  return { id: c.id, name: c.name, uf: c.state_code, slug: c.slug };
 }
 
-export function mapBairro(b: ApiNeighborhood): Bairro {
-  return { id: b.id, cidade_id: b.city, nome: b.name, slug: b.slug, total_imoveis: b.total ?? 0 };
+export function mapNeighborhood(b: ApiNeighborhood): Neighborhood {
+  return { id: b.id, city_id: b.city, name: b.name, slug: b.slug, total_properties: b.total ?? 0 };
 }
 
-export function mapTipo(t: ApiPropertyType): ImovelTipo {
-  return { id: t.id, nome: t.name, slug: t.slug };
+export function mapType(t: ApiPropertyType): PropertyType {
+  return { id: t.id, name: t.name, slug: t.slug };
 }
 
-export function mapInfra(f: ApiFeature): Infraestrutura {
-  return { id: f.id, nome: f.name, escopo: f.scope === "PROPERTY" ? "imovel" : "condominio" };
+export function mapAmenity(f: ApiFeature): Amenity {
+  return { id: f.id, name: f.name, scope: f.scope === "PROPERTY" ? "imovel" : "condominio" };
 }
 
 export function mapPortal(p: ApiPortal): Portal {
@@ -192,104 +192,104 @@ export function mapPortal(p: ApiPortal): Portal {
   return {
     id: p.id,
     slug: p.slug,
-    nome: p.name,
-    dominio: p.domain,
-    dominios: [p.domain, ...(p.extra_domains ?? [])],
-    cidade_principal_id: p.main_city.id,
-    cidade_principal_nome: p.main_city.name,
-    cidade_principal_uf: p.main_city.state_code,
-    cidades_ids: p.cities.map((c) => c.id),
-    portais_combinados_ids: p.combined_portals,
-    exibir_cidade: p.show_city_filter,
-    telefone: p.phone,
+    name: p.name,
+    domain: p.domain,
+    domains: [p.domain, ...(p.extra_domains ?? [])],
+    main_city_id: p.main_city.id,
+    main_city_name: p.main_city.name,
+    main_city_uf: p.main_city.state_code,
+    city_ids: p.cities.map((c) => c.id),
+    combined_portal_ids: p.combined_portals,
+    show_city: p.show_city_filter,
+    phone: p.phone,
     whatsapp: p.whatsapp,
-    endereco: p.address,
+    address: p.address,
     email: p.email,
-    titulo_padrao: p.seo_title || p.name,
-    descricao_padrao: p.seo_description || p.name,
-    keywords_padrao: p.seo_keywords,
-    o_que_somos: p.about_text,
+    default_title: p.seo_title || p.name,
+    default_description: p.seo_description || p.name,
+    default_keywords: p.seo_keywords,
+    about: p.about_text,
     facebook: p.facebook_url || null,
     instagram: p.instagram_url || null,
     ga4_id: p.ga4_measurement_id || null,
     recaptcha_site_key: p.recaptcha_site_key || null,
     logo_url: p.logo_url ?? LOGO_PLACEHOLDER,
-    logo_largura: 503,
-    logo_altura: 132,
+    logo_width: 503,
+    logo_height: 132,
     og_image_url: p.og_image_url ?? p.logo_url ?? LOGO_PLACEHOLDER,
-    icones: null,
-    slug_imobiliarias: p.realtors_page_slug,
+    icons: null,
+    agencies_slug: p.realtors_page_slug,
     menu: menu.length ? menu : [{ label: "Início", href: "/" }, { label: "Imóveis", href: "/imoveis" }],
-    cor_primaria: p.primary_color || "#204860",
-    cor_secundaria: p.secondary_color || "#0078a8",
-    total_imoveis: p.total_properties,
+    primary_color: p.primary_color || "#204860",
+    secondary_color: p.secondary_color || "#0078a8",
+    total_properties: p.total_properties,
   };
 }
 
-export function mapImovelResumo(c: ApiPropertyCard): ImovelResumo {
+export function mapPropertySummary(c: ApiPropertyCard): PropertySummary {
   return {
     id: c.id,
-    codigo: c.reference_code,
+    code: c.reference_code,
     slug: c.slug,
-    titulo: c.title,
-    anunciante_id: "",
-    tipo_anuncio: tipoAnuncioDaApi(c.ad_type),
-    tipo_nome: c.property_type_name,
-    cidade_nome: c.city_name,
-    bairro_nome: c.neighborhood_name ?? "",
+    title: c.title,
+    advertiser_id: "",
+    ad_type: adTypeFromApi(c.ad_type),
+    type_name: c.property_type_name,
+    city_name: c.city_name,
+    neighborhood_name: c.neighborhood_name ?? "",
     uf: c.state_code,
-    quartos: c.bedrooms,
+    bedrooms: c.bedrooms,
     suites: c.suites,
-    banheiros: c.bathrooms,
-    vagas: c.parking_spaces,
-    area_construida: numero(c.built_area),
-    area_total: numero(c.total_area),
-    preco_venda: numero(c.sale_price),
-    preco_locacao: numero(c.rent_price),
-    preco_temporada: numero(c.seasonal_rent_price),
-    foto_principal_url: c.cover_photo_url,
-    infraestrutura: c.features ?? [],
-    atualizado_em: c.updated_at,
-    descricao_resumo: c.description_excerpt,
-    anunciante_nome: c.advertiser_name,
-    anunciante_logo_url: c.advertiser_logo_url,
-    anunciante_slug: c.advertiser_slug,
-    total_fotos: c.photos_count,
+    bathrooms: c.bathrooms,
+    parking_spaces: c.parking_spaces,
+    built_area: number(c.built_area),
+    area_total: number(c.total_area),
+    sale_price: number(c.sale_price),
+    rent_price: number(c.rent_price),
+    seasonal_price: number(c.seasonal_rent_price),
+    main_photo_url: c.cover_photo_url,
+    amenities: c.features ?? [],
+    updated_at: c.updated_at,
+    description_summary: c.description_excerpt,
+    advertiser_name: c.advertiser_name,
+    advertiser_logo_url: c.advertiser_logo_url,
+    advertiser_slug: c.advertiser_slug,
+    total_photos: c.photos_count,
   };
 }
 
-export function mapPesquisaPopular(t: ApiTopSearch): PesquisaPopular {
-  const objetivo = PURPOSE_TO_OBJETIVO[t.purpose] ?? "comprar";
-  const obj = OBJETIVOS.find((o) => o.valor === objetivo)!;
+export function mapPopularSearch(t: ApiTopSearch): PopularSearch {
+  const goal = PURPOSE_TO_GOAL[t.purpose] ?? "comprar";
+  const obj = GOALS.find((o) => o.value === goal)!;
   return {
-    label: `${t.property_type.name} ${obj.labelTitulo} em ${t.neighborhood.name}, ${t.city.name} - ${t.city.state_code}`,
-    href: linkBusca({ objetivo, tipos: [t.property_type.slug], cidade: t.city.slug, bairros: [t.neighborhood.slug] }),
+    label: `${t.property_type.name} ${obj.titleLabel} em ${t.neighborhood.name}, ${t.city.name} - ${t.city.state_code}`,
+    href: searchLink({ goal, types: [t.property_type.slug], city: t.city.slug, neighborhoods: [t.neighborhood.slug] }),
     total: t.total,
   };
 }
 
-export function mapBairroMaisAnunciado(t: ApiTopNeighborhood, cidadeId: string): { bairro: Bairro; cidade: Cidade; href: string } {
+export function mapMostListedNeighborhood(t: ApiTopNeighborhood, cityId: string): { neighborhood: Neighborhood; city: City; href: string } {
   return {
-    bairro: { id: t.neighborhood.id, cidade_id: cidadeId, nome: t.neighborhood.name, slug: t.neighborhood.slug, total_imoveis: t.total },
-    cidade: { id: cidadeId, nome: t.city.name, uf: t.city.state_code, slug: t.city.slug },
-    href: linkBusca({ cidade: t.city.slug, bairros: [t.neighborhood.slug] }),
+    neighborhood: { id: t.neighborhood.id, city_id: cityId, name: t.neighborhood.name, slug: t.neighborhood.slug, total_properties: t.total },
+    city: { id: cityId, name: t.city.name, uf: t.city.state_code, slug: t.city.slug },
+    href: searchLink({ city: t.city.slug, neighborhoods: [t.neighborhood.slug] }),
   };
 }
 
-export function mapPublicidade(a: ApiAd, portalId: string): Publicidade {
-  const categoria: Publicidade["categoria"] =
+export function mapAdvertisement(a: ApiAd, portalId: string): Advertisement {
+  const category: Advertisement["category"] =
     a.placement_kind === "POPUP" ? "popup_home" : a.placement_page === "SEARCH" ? "banner_lista" : a.placement_page === "PROPERTY" ? "banner_detalhe" : "banner_home";
   return {
     id: a.id,
     portal_id: portalId,
-    nome: a.name,
-    imagem_url: a.image_url ?? "",
+    name: a.name,
+    image_url: a.image_url ?? "",
     link: a.link_url,
-    nova_aba: a.open_in_new_tab,
-    categoria,
-    inicio: a.starts_at,
-    fim: a.ends_at,
-    ativo: true,
+    new_tab: a.open_in_new_tab,
+    category,
+    start: a.starts_at,
+    end: a.ends_at,
+    active: true,
   };
 }
 
@@ -338,7 +338,7 @@ export interface ApiPropertyDetail {
   reference_code: string;
   slug: string;
   title: string;
-  ad_type: TipoAnuncioApi;
+  ad_type: ApiAdType;
   property_type: { id: string; name: string; slug: string };
   city: { id: string; name: string; slug: string; state_code: string };
   neighborhood: { id: string; name: string; slug: string } | null;
@@ -371,113 +371,113 @@ export interface ApiRelatedLink {
   neighborhood: ApiRef | null;
 }
 
-const TYPE_TO_TIPO: Record<ApiAdvertiser["type"], TipoAnunciante> = { OWNER: "proprietario", BROKER: "corretor", AGENCY: "imobiliaria" };
+const TYPE_FROM_API: Record<ApiAdvertiser["type"], AdvertiserType> = { OWNER: "proprietario", BROKER: "corretor", AGENCY: "imobiliaria" };
 const PERIOD_LABEL: Record<string, string> = { MONTHLY: "mensal", YEARLY: "anual", ONE_TIME: "única" };
 
-export function mapAnuncianteResumo(a: ApiAdvertiser): AnuncianteResumo {
+export function mapAdvertiserSummary(a: ApiAdvertiser): AdvertiserSummary {
   return {
     id: a.id,
     slug: a.slug,
-    tipo: TYPE_TO_TIPO[a.type] ?? "imobiliaria",
-    nome: a.name,
+    type: TYPE_FROM_API[a.type] ?? "imobiliaria",
+    name: a.name,
     logo_url: a.logo_url,
     creci: a.creci || null,
-    telefone: a.phone,
-    telefone2: a.phone_secondary || null,
+    phone: a.phone,
+    phone2: a.phone_secondary || null,
     whatsapp: a.whatsapp || null,
-    endereco: a.address || null,
+    address: a.address || null,
     email: a.email,
     site: a.website || null,
     hotsite: a.has_hotsite,
-    total_imoveis: a.total_properties,
-    totais_por_objetivo: { comprar: a.total_sale, alugar: a.total_rent, temporada: a.total_seasonal },
+    total_properties: a.total_properties,
+    totals_by_goal: { comprar: a.total_sale, alugar: a.total_rent, temporada: a.total_seasonal },
   };
 }
 
 export type ApiPhoto = ApiPropertyDetail["photos"][number];
 
 /** Foto da API: `url` é a foto cheia, `mini_url` a miniatura (ou a própria foto, se não houver). */
-export function mapPhoto(f: ApiPhoto): ImovelFoto {
-  return { id: f.id, url: f.url ?? f.thumbnail_url ?? "", mini_url: f.thumbnail_url ?? f.url ?? "", ordem: f.sort_order, principal: f.is_cover };
+export function mapPhoto(f: ApiPhoto): PropertyPhoto {
+  return { id: f.id, url: f.url ?? f.thumbnail_url ?? "", mini_url: f.thumbnail_url ?? f.url ?? "", order: f.sort_order, main: f.is_cover };
 }
 
-export function mapImovel(p: ApiPropertyDetail, portalId: string): Imovel {
-  const fotos = [...p.photos]
+export function mapProperty(p: ApiPropertyDetail, portalId: string): Property {
+  const photos = [...p.photos]
     .sort((a, b) => a.sort_order - b.sort_order)
     .map(mapPhoto);
-  const capa = fotos.find((f) => f.principal) ?? fotos[0];
+  const cover = photos.find((f) => f.main) ?? photos[0];
   return {
     id: p.id,
-    codigo: p.reference_code,
+    code: p.reference_code,
     slug: p.slug,
-    titulo: p.title,
-    anunciante_id: p.advertiser.id,
+    title: p.title,
+    advertiser_id: p.advertiser.id,
     portal_id: portalId,
-    ativo: true,
-    tipo_anuncio: tipoAnuncioDaApi(p.ad_type),
+    active: true,
+    ad_type: adTypeFromApi(p.ad_type),
     status: "publicado",
-    tipo_id: p.property_type.id,
-    tipo_nome: p.property_type.name,
-    cidade_id: p.city.id,
-    cidade_nome: p.city.name,
-    bairro_id: p.neighborhood?.id ?? "",
-    bairro_nome: p.neighborhood?.name ?? p.neighborhood_name ?? "",
+    type_id: p.property_type.id,
+    type_name: p.property_type.name,
+    city_id: p.city.id,
+    city_name: p.city.name,
+    neighborhood_id: p.neighborhood?.id ?? "",
+    neighborhood_name: p.neighborhood?.name ?? p.neighborhood_name ?? "",
     uf: p.state_code,
-    quartos: p.bedrooms,
+    bedrooms: p.bedrooms,
     suites: p.suites,
-    banheiros: p.bathrooms,
-    vagas: p.parking_spaces,
-    area_construida: numero(p.built_area),
-    area_total: numero(p.total_area),
-    descricao: p.description,
-    infraestrutura: p.features,
-    infra_condominio: p.condominium_features,
-    dentro_condominio: p.is_in_condominium,
-    taxas: p.fees.map((f) => ({ descricao: f.description, valor: numero(f.amount) ?? 0, observacao: [PERIOD_LABEL[f.period], f.notes].filter(Boolean).join(" · ") || null })),
-    preco_venda: numero(p.sale_price),
-    preco_locacao: numero(p.rent_price),
-    preco_temporada: numero(p.seasonal_rent_price),
-    fotos,
-    foto_principal_url: capa?.mini_url ?? null,
-    visualizacoes: 0,
-    criado_em: p.created_at,
-    atualizado_em: p.updated_at,
+    bathrooms: p.bathrooms,
+    parking_spaces: p.parking_spaces,
+    built_area: number(p.built_area),
+    area_total: number(p.total_area),
+    description: p.description,
+    amenities: p.features,
+    condo_amenities: p.condominium_features,
+    in_condo: p.is_in_condominium,
+    fees: p.fees.map((f) => ({ description: f.description, value: number(f.amount) ?? 0, note: [PERIOD_LABEL[f.period], f.notes].filter(Boolean).join(" · ") || null })),
+    sale_price: number(p.sale_price),
+    rent_price: number(p.rent_price),
+    seasonal_price: number(p.seasonal_rent_price),
+    photos,
+    main_photo_url: cover?.mini_url ?? null,
+    views: 0,
+    created_at: p.created_at,
+    updated_at: p.updated_at,
   };
 }
 
-export function mapLinkRelacionado(l: ApiRelatedLink): PesquisaPopular {
-  const objetivo = PURPOSE_TO_OBJETIVO[l.purpose] ?? "comprar";
-  const obj = OBJETIVOS.find((o) => o.valor === objetivo)!;
+export function mapRelatedLink(l: ApiRelatedLink): PopularSearch {
+  const goal = PURPOSE_TO_GOAL[l.purpose] ?? "comprar";
+  const obj = GOALS.find((o) => o.value === goal)!;
   const local = l.neighborhood ? l.neighborhood.name : l.city.name;
   return {
     label: `${obj.label} ${l.property_type.name} em ${local}`,
-    href: linkBusca({ objetivo, tipos: [l.property_type.slug], cidade: l.city.slug, bairros: l.neighborhood ? [l.neighborhood.slug] : undefined }),
+    href: searchLink({ goal, types: [l.property_type.slug], city: l.city.slug, neighborhoods: l.neighborhood ? [l.neighborhood.slug] : undefined }),
     total: 0,
   };
 }
 
-const OBJETIVO_TO_PURPOSE: Record<Objetivo, "SALE" | "RENT" | "SEASONAL"> = { comprar: "SALE", alugar: "RENT", temporada: "SEASONAL" };
-const ORDENACAO_TO_ORDERING: Record<string, string> = { recentes: "recent", menor_preco: "price_asc", maior_preco: "price_desc" };
+const GOAL_TO_PURPOSE: Record<Goal, "SALE" | "RENT" | "SEASONAL"> = { comprar: "SALE", alugar: "RENT", temporada: "SEASONAL" };
+const SORTING_TO_ORDERING: Record<string, string> = { recentes: "recent", menor_preco: "price_asc", maior_preco: "price_desc" };
 
-export function filtrosParaApi(f: BuscaFiltros, anuncianteSlug?: string) {
+export function filtersToApi(f: SearchFilters, advertiserSlug?: string) {
   const q = new URLSearchParams();
-  q.set("purpose", OBJETIVO_TO_PURPOSE[f.objetivo]);
-  if (f.tipos?.length) q.set("property_type", f.tipos.join(","));
-  if (f.cidade) q.set("city", f.cidade);
-  if (f.bairros?.length) q.set("neighborhood", f.bairros.join(","));
-  if (f.condominio) q.set("condominium", f.condominio === "dentro" ? "inside" : "outside");
-  if (f.quartos?.length) q.set("bedrooms", f.quartos.join(","));
-  if (f.vagas?.length) q.set("parking", f.vagas.join(","));
-  if (f.valor_min) q.set("price_min", String(f.valor_min));
-  if (f.valor_max) q.set("price_max", String(f.valor_max));
+  q.set("purpose", GOAL_TO_PURPOSE[f.goal]);
+  if (f.types?.length) q.set("property_type", f.types.join(","));
+  if (f.city) q.set("city", f.city);
+  if (f.neighborhoods?.length) q.set("neighborhood", f.neighborhoods.join(","));
+  if (f.condo) q.set("condominium", f.condo === "dentro" ? "inside" : "outside");
+  if (f.bedrooms?.length) q.set("bedrooms", f.bedrooms.join(","));
+  if (f.parking_spaces?.length) q.set("parking", f.parking_spaces.join(","));
+  if (f.min_value) q.set("price_min", String(f.min_value));
+  if (f.max_value) q.set("price_max", String(f.max_value));
   if (f.area_min) q.set("area_min", String(f.area_min));
   if (f.area_max) q.set("area_max", String(f.area_max));
-  if (f.codigo) q.set("code", f.codigo);
-  const anunciante = anuncianteSlug ?? f.anunciante;
-  if (anunciante) q.set("advertiser", anunciante);
-  q.set("ordering", ORDENACAO_TO_ORDERING[f.ordenacao] ?? "recent");
-  q.set("page", String(f.pagina));
-  q.set("page_size", String(f.por_pagina));
+  if (f.code) q.set("code", f.code);
+  const advertiser = advertiserSlug ?? f.advertiser;
+  if (advertiser) q.set("advertiser", advertiser);
+  q.set("ordering", SORTING_TO_ORDERING[f.sorting] ?? "recent");
+  q.set("page", String(f.page));
+  q.set("page_size", String(f.per_page));
   return q.toString();
 }
 
@@ -485,7 +485,7 @@ export function filtrosParaApi(f: BuscaFiltros, anuncianteSlug?: string) {
 // Conteúdo (blog, dicas), planos, tabela de publicidade e formulários públicos
 // ---------------------------------------------------------------------------
 
-export interface ApiPaginado<T> {
+export interface ApiPaginated<T> {
   count: number;
   total_pages: number;
   page: number;
@@ -539,115 +539,115 @@ export interface ApiAdPlacement {
   notes: string;
 }
 
-const HERO_PADRAO = "/portais/hero-padrao.jpg";
+const DEFAULT_HERO = "/portais/hero-padrao.jpg";
 const PLACEMENT_PAGE_LABEL: Record<ApiAdPlacement["page"], string> = { HOME: "Home", SEARCH: "Lista de imóveis", PROPERTY: "Detalhe do imóvel" };
 const PLACEMENT_KIND_LABEL: Record<ApiAdPlacement["kind"], string> = { POPUP: "Pop-up", HORIZONTAL: "Banner horizontal", SIDEBAR: "Banner lateral" };
-const RECURSO_TO_FUNDING: Record<NonNullable<EncomendaPayload["recurso"]>, string> = { financiamento: "FINANCING", a_vista: "CASH", fgts: "FGTS", permuta: "EXCHANGE" };
+const RESOURCE_TO_FUNDING: Record<NonNullable<PropertyRequestPayload["resource"]>, string> = { financiamento: "FINANCING", a_vista: "CASH", fgts: "FGTS", permuta: "EXCHANGE" };
 
-export function mapPaginado<T, U>(r: ApiPaginado<T>, map: (item: T) => U): Paginado<U> {
-  return { resultados: r.results.map(map), total: r.count, pagina: r.page, por_pagina: r.page_size, total_paginas: r.total_pages };
+export function mapPaginated<T, U>(r: ApiPaginated<T>, map: (item: T) => U): Paginated<U> {
+  return { results: r.results.map(map), total: r.count, page: r.page, per_page: r.page_size, total_pages: r.total_pages };
 }
 
 export function mapPost(p: ApiPostCard | ApiPostDetail): Post {
   return {
     id: p.id,
     slug: p.slug,
-    titulo: p.title,
-    resumo: p.excerpt,
-    conteudo_html: "body" in p ? p.body : "",
-    autor: p.author_name,
-    imagem_url: p.cover_image_url ?? HERO_PADRAO,
-    publicado_em: p.published_at ?? "",
+    title: p.title,
+    summary: p.excerpt,
+    content_html: "body" in p ? p.body : "",
+    author: p.author_name,
+    image_url: p.cover_image_url ?? DEFAULT_HERO,
+    published_at: p.published_at ?? "",
   };
 }
 
-export function mapDica(t: ApiTip): Dica {
-  return { id: t.id, titulo: t.title, descricao_html: t.body, ativo: true };
+export function mapTip(t: ApiTip): Tip {
+  return { id: t.id, title: t.title, description_html: t.body, active: true };
 }
 
 /** Bloco `plan` da área do anunciante (`/advertiser/me/`): sem os campos de vitrine. */
-export type ApiPlanResumo = Omit<ApiPlan, "is_recommended" | "is_owner_only" | "sort_order"> & Partial<Pick<ApiPlan, "is_recommended" | "is_owner_only" | "sort_order">>;
+export type ApiPlanSummary = Omit<ApiPlan, "is_recommended" | "is_owner_only" | "sort_order"> & Partial<Pick<ApiPlan, "is_recommended" | "is_owner_only" | "sort_order">>;
 
-export function mapPlano(p: ApiPlanResumo): Plano {
+export function mapPlan(p: ApiPlanSummary): Plan {
   return {
     id: p.id,
     slug: p.slug,
-    nome: p.name,
-    preco_mensal: numero(p.monthly_price),
-    imoveis: p.property_limit,
-    fotos: p.photo_limit,
-    destaques: p.featured_limit,
-    pagina_imobiliaria: p.has_realtor_page,
-    encomenda: p.receives_property_requests,
+    name: p.name,
+    monthly_price: number(p.monthly_price),
+    properties: p.property_limit,
+    photos: p.photo_limit,
+    featured: p.featured_limit,
+    agency_page: p.has_realtor_page,
+    property_request: p.receives_property_requests,
     hotsite: p.has_hotsite,
-    recomendado: p.is_recommended ?? false,
-    exclusivo_proprietario: p.is_owner_only ?? false,
+    recommended: p.is_recommended ?? false,
+    owner_only: p.is_owner_only ?? false,
   };
 }
 
-export function mapTabelaPublicidade(a: ApiAdPlacement): TabelaPublicidade {
+export function mapAdvertisingPriceTable(a: ApiAdPlacement): AdvertisingPriceTable {
   return {
-    codigo: a.code,
-    pagina: PLACEMENT_PAGE_LABEL[a.page] ?? a.page,
-    tipo: PLACEMENT_KIND_LABEL[a.kind] ?? a.kind,
-    tamanho: `${a.width}x${a.height}`,
-    observacao: a.notes ?? "",
-    preco_mensal: Number(a.monthly_price) || 0,
+    code: a.code,
+    page: PLACEMENT_PAGE_LABEL[a.page] ?? a.page,
+    type: PLACEMENT_KIND_LABEL[a.kind] ?? a.kind,
+    size: `${a.width}x${a.height}`,
+    note: a.notes ?? "",
+    monthly_price: Number(a.monthly_price) || 0,
   };
 }
 
 /** Corpo de `POST .../contact-messages/`. */
-export function contatoParaApi(p: ContatoPayload) {
-  return { name: p.nome, email: p.email, phone: p.telefone, subject: p.assunto, message: p.mensagem, recaptcha_token: p.recaptcha_token };
+export function contactToApi(p: ContactPayload) {
+  return { name: p.name, email: p.email, phone: p.phone, subject: p.subject, message: p.message, recaptcha_token: p.recaptcha_token };
 }
 
 /** Corpo de `POST .../property-requests/`. */
-export function encomendaParaApi(p: EncomendaPayload) {
+export function propertyRequestToApi(p: PropertyRequestPayload) {
   return {
-    name: p.nome,
+    name: p.name,
     email: p.email,
-    phone: p.telefone,
-    purpose: OBJETIVO_TO_PURPOSE[p.objetivo],
-    property_type: p.tipo_id || null,
-    city: p.cidade_id || null,
-    neighborhood: p.bairro_id || null,
-    min_price: p.valor_min,
-    max_price: p.valor_max,
-    is_in_condominium: p.dentro_condominio,
-    funding: p.recurso ? RECURSO_TO_FUNDING[p.recurso] : "",
-    message: p.mensagem,
-    is_partner_broadcast: p.parceiro,
+    phone: p.phone,
+    purpose: GOAL_TO_PURPOSE[p.goal],
+    property_type: p.type_id || null,
+    city: p.city_id || null,
+    neighborhood: p.neighborhood_id || null,
+    min_price: p.min_value,
+    max_price: p.max_value,
+    is_in_condominium: p.in_condo,
+    funding: p.resource ? RESOURCE_TO_FUNDING[p.resource] : "",
+    message: p.message,
+    is_partner_broadcast: p.partner,
   };
 }
 
 /** Corpo de `POST .../advertiser-leads/`. */
 export function leadSiteParaApi(p: LeadSitePayload) {
-  return { name: p.nome, email: p.email, phone: p.telefone, company: p.imobiliaria, message: p.mensagem ?? "", recaptcha_token: p.recaptcha_token };
+  return { name: p.name, email: p.email, phone: p.phone, company: p.agency, message: p.message ?? "", recaptcha_token: p.recaptcha_token };
 }
 
 /** Nomes de campo da API → nomes dos formulários (pt-BR), para exibir erros 400 no campo certo. */
-export const CAMPOS_CONTATO: Record<string, string> = { name: "nome", email: "email", phone: "telefone", subject: "assunto", message: "mensagem" };
-export const CAMPOS_ENCOMENDA: Record<string, string> = {
-  name: "nome",
+export const CONTACT_FIELDS: Record<string, string> = { name: "name", email: "email", phone: "phone", subject: "subject", message: "message" };
+export const PROPERTY_REQUEST_FIELDS: Record<string, string> = {
+  name: "name",
   email: "email",
-  phone: "telefone",
-  purpose: "objetivo",
-  property_type: "tipo_id",
-  city: "cidade_id",
-  neighborhood: "bairro_id",
-  min_price: "valor_min",
-  max_price: "valor_max",
-  is_in_condominium: "condominio",
-  funding: "recurso",
-  message: "mensagem",
-  is_partner_broadcast: "parceiro",
+  phone: "phone",
+  purpose: "goal",
+  property_type: "type_id",
+  city: "city_id",
+  neighborhood: "neighborhood_id",
+  min_price: "min_value",
+  max_price: "max_value",
+  is_in_condominium: "condo",
+  funding: "resource",
+  message: "message",
+  is_partner_broadcast: "partner",
 };
-export const CAMPOS_LEAD_SITE: Record<string, string> = { name: "nome", email: "email", phone: "telefone", company: "imobiliaria", message: "mensagem" };
+export const SITE_LEAD_FIELDS: Record<string, string> = { name: "name", email: "email", phone: "phone", company: "agency", message: "message" };
 
-export function traduzirErros(erros: Record<string, string[]> | null | undefined, campos: Record<string, string>) {
-  if (!erros) return undefined;
+export function translateErrors(errors: Record<string, string[]> | null | undefined, fields: Record<string, string>) {
+  if (!errors) return undefined;
   const out: Record<string, string[]> = {};
-  for (const [k, v] of Object.entries(erros)) out[campos[k] ?? k] = v;
+  for (const [k, v] of Object.entries(errors)) out[fields[k] ?? k] = v;
   return out;
 }
 
@@ -663,7 +663,7 @@ export interface ApiMe {
   email: string;
   type: "OWNER" | "BROKER" | "AGENCY";
   portal_slug: string;
-  plan: ApiPlanResumo | null;
+  plan: ApiPlanSummary | null;
   has_automatic_import: boolean;
   has_hotsite: boolean;
   is_published: boolean;
@@ -678,12 +678,12 @@ export interface ApiMe {
   created_at: string;
 }
 export interface ApiPlanUsage {
-  plan: ApiPlanResumo;
+  plan: ApiPlanSummary;
   properties_used: number;
   featured_used: number;
   photo_limit: number;
 }
-export interface ApiPhotoPainel {
+export interface ApiPanelPhoto {
   id: string;
   url: string | null;
   thumbnail_url: string | null;
@@ -691,7 +691,7 @@ export interface ApiPhotoPainel {
   is_cover: boolean;
   is_hosted: boolean;
 }
-export interface ApiFeePainel {
+export interface ApiPanelFee {
   id: string;
   description: string;
   amount: string | number;
@@ -699,14 +699,14 @@ export interface ApiFeePainel {
   notes: string;
 }
 /** Objeto completo de `/advertiser/properties/` (listagem, detalhe e escrita). */
-export interface ApiPropertyPainel {
+export interface ApiPanelProperty {
   id: string;
   reference_code: string;
   slug: string;
   title: string;
   status: "DRAFT" | "PUBLISHED";
   is_active: boolean;
-  ad_type: TipoAnuncioApi;
+  ad_type: ApiAdType;
   property_type: { id: string; name: string; slug: string };
   city: { id: string; name: string; slug: string; state_code: string };
   neighborhood: { id: string; name: string; slug: string } | null;
@@ -722,11 +722,11 @@ export interface ApiPropertyPainel {
   features: string[];
   feature_names: string[];
   condominium_feature_names: string[];
-  fees: ApiFeePainel[];
+  fees: ApiPanelFee[];
   sale_price: string | number | null;
   rent_price: string | number | null;
   seasonal_rent_price: string | number | null;
-  photos: ApiPhotoPainel[];
+  photos: ApiPanelPhoto[];
   cover_photo_url: string | null;
   views_count: number;
   created_at: string;
@@ -793,292 +793,292 @@ export interface ApiImportReport {
   errors: Array<{ date: string; message: string }>;
 }
 
-const FUNDING_TO_RECURSO: Record<string, Encomenda["recurso"]> = { FINANCING: "financiamento", CASH: "a_vista", FGTS: "fgts", EXCHANGE: "permuta" };
-const PREFERENCE_TO_PREFERENCIA: Record<string, PreferenciaContato> = { WHATSAPP: "whatsapp", PHONE: "telefone", EMAIL: "email" };
-const STATUS_TO_API: Record<NonNullable<FiltrosMeusImoveis["status"]>, string> = { ativo: "active", inativo: "inactive", rascunho: "draft" };
+const FUNDING_TO_RESOURCE: Record<string, PropertyRequest["resource"]> = { FINANCING: "financiamento", CASH: "a_vista", FGTS: "fgts", EXCHANGE: "permuta" };
+const PREFERENCE_FROM_API: Record<string, ContactPreference> = { WHATSAPP: "whatsapp", PHONE: "telefone", EMAIL: "email" };
+const STATUS_TO_API: Record<NonNullable<MyPropertiesFilters["status"]>, string> = { ativo: "active", inativo: "inactive", rascunho: "draft" };
 
-export function mapAnunciante(me: ApiMe): Anunciante {
+export function mapAdvertiser(me: ApiMe): Advertiser {
   return {
     id: me.advertiser_id,
     slug: "",
-    tipo: TYPE_TO_TIPO[me.type] ?? "imobiliaria",
-    nome: me.name,
-    documento: me.document,
+    type: TYPE_FROM_API[me.type] ?? "imobiliaria",
+    name: me.name,
+    document: me.document,
     email: me.email,
-    telefone: me.phone,
-    telefone2: me.phone_secondary || null,
+    phone: me.phone,
+    phone2: me.phone_secondary || null,
     whatsapp: me.whatsapp || null,
     logo_url: null,
     creci: me.creci || null,
-    contato: me.contact_name || null,
+    contact: me.contact_name || null,
     site: me.website || null,
-    endereco: me.address || null,
-    plano_id: me.plan?.id ?? "",
+    address: me.address || null,
+    plan_id: me.plan?.id ?? "",
     portal_id: "",
-    ativo: true,
+    active: true,
     hotsite: me.has_hotsite,
-    pagina_imobiliaria: me.plan?.has_realtor_page ?? false,
-    recebe_encomenda: me.plan?.receives_property_requests ?? false,
+    agency_page: me.plan?.has_realtor_page ?? false,
+    receives_requests: me.plan?.receives_property_requests ?? false,
     url_xml: me.has_automatic_import ? "xml" : null,
-    cadastrado_em: me.created_at,
+    registered_at: me.created_at,
   };
 }
 
-export function mapUsoPlano(u: ApiPlanUsage): UsoPlano {
-  return { plano: mapPlano(u.plan), imoveis_usados: u.properties_used, destaques_usados: u.featured_used };
+export function mapPlanUsage(u: ApiPlanUsage): PlanUsage {
+  return { plan: mapPlan(u.plan), properties_used: u.properties_used, featured_used: u.featured_used };
 }
 
 /** Imóvel da área do anunciante. `infraestrutura`/`infra_condominio` ficam com os nomes (como no site público). */
-export function mapImovelPainel(p: ApiPropertyPainel, anuncianteId = ""): Imovel {
-  const fotos = [...p.photos]
+export function mapPanelProperty(p: ApiPanelProperty, advertiserId = ""): Property {
+  const photos = [...p.photos]
     .sort((a, b) => a.sort_order - b.sort_order)
     .map(mapPhoto);
   return {
     id: p.id,
-    codigo: p.reference_code,
+    code: p.reference_code,
     slug: p.slug,
-    titulo: p.title,
-    anunciante_id: anuncianteId,
+    title: p.title,
+    advertiser_id: advertiserId,
     portal_id: "",
-    ativo: p.is_active,
-    tipo_anuncio: tipoAnuncioDaApi(p.ad_type),
+    active: p.is_active,
+    ad_type: adTypeFromApi(p.ad_type),
     status: p.status === "DRAFT" ? "rascunho" : "publicado",
-    tipo_id: p.property_type.id,
-    tipo_nome: p.property_type.name,
-    cidade_id: p.city.id,
-    cidade_nome: p.city.name,
-    bairro_id: p.neighborhood?.id ?? "",
-    bairro_nome: p.neighborhood?.name ?? p.custom_neighborhood_name ?? "",
+    type_id: p.property_type.id,
+    type_name: p.property_type.name,
+    city_id: p.city.id,
+    city_name: p.city.name,
+    neighborhood_id: p.neighborhood?.id ?? "",
+    neighborhood_name: p.neighborhood?.name ?? p.custom_neighborhood_name ?? "",
     uf: p.city.state_code,
-    quartos: p.bedrooms,
+    bedrooms: p.bedrooms,
     suites: p.suites,
-    banheiros: p.bathrooms,
-    vagas: p.parking_spaces,
-    area_construida: numero(p.built_area),
-    area_total: numero(p.total_area),
-    descricao: p.description,
-    infraestrutura: p.feature_names ?? [],
-    infra_condominio: p.condominium_feature_names ?? [],
-    dentro_condominio: p.is_in_condominium,
-    // `observacao` começa pela periodicidade ("anual"/"mensal") para `imovelParaForm` recuperar o período.
-    taxas: p.fees.map((f) => ({ descricao: f.description, valor: numero(f.amount) ?? 0, observacao: [PERIOD_LABEL[f.period], f.notes].filter(Boolean).join(" · ") || null })),
-    preco_venda: numero(p.sale_price),
-    preco_locacao: numero(p.rent_price),
-    preco_temporada: numero(p.seasonal_rent_price),
-    fotos,
-    foto_principal_url: p.cover_photo_url ?? fotos.find((f) => f.principal)?.mini_url ?? fotos[0]?.mini_url ?? null,
-    visualizacoes: p.views_count ?? 0,
-    criado_em: p.created_at,
-    atualizado_em: p.updated_at,
+    bathrooms: p.bathrooms,
+    parking_spaces: p.parking_spaces,
+    built_area: number(p.built_area),
+    area_total: number(p.total_area),
+    description: p.description,
+    amenities: p.feature_names ?? [],
+    condo_amenities: p.condominium_feature_names ?? [],
+    in_condo: p.is_in_condominium,
+    // `observacao` começa pela periodicidade ("anual"/"mensal") para `propertyToForm` recuperar o período.
+    fees: p.fees.map((f) => ({ description: f.description, value: number(f.amount) ?? 0, note: [PERIOD_LABEL[f.period], f.notes].filter(Boolean).join(" · ") || null })),
+    sale_price: number(p.sale_price),
+    rent_price: number(p.rent_price),
+    seasonal_price: number(p.seasonal_rent_price),
+    photos,
+    main_photo_url: p.cover_photo_url ?? photos.find((f) => f.main)?.mini_url ?? photos[0]?.mini_url ?? null,
+    views: p.views_count ?? 0,
+    created_at: p.created_at,
+    updated_at: p.updated_at,
   };
 }
 
-export function mapMensagem(m: ApiInquiry): Mensagem {
+export function mapMessage(m: ApiInquiry): Message {
   return {
     id: m.id,
-    anunciante_id: "",
-    imovel_id: m.property,
-    imovel_codigo: m.property_reference_code || null,
-    imovel_titulo: m.property_title || null,
+    advertiser_id: "",
+    property_id: m.property,
+    property_code: m.property_reference_code || null,
+    property_title: m.property_title || null,
     portal_id: "",
-    nome: m.name,
+    name: m.name,
     email: m.email,
-    telefone: m.phone,
-    mensagem: m.message,
-    preferencias: (m.contact_preferences ?? []).map((p) => PREFERENCE_TO_PREFERENCIA[p]).filter((p): p is PreferenciaContato => Boolean(p)),
-    origem: m.is_mobile ? "mobile" : "imovel",
-    criado_em: m.created_at,
+    phone: m.phone,
+    message: m.message,
+    preferences: (m.contact_preferences ?? []).map((p) => PREFERENCE_FROM_API[p]).filter((p): p is ContactPreference => Boolean(p)),
+    origin: m.is_mobile ? "mobile" : "imovel",
+    created_at: m.created_at,
   };
 }
 
 /** A API devolve só os nomes de tipo/cidade/bairro; os ids ficam vazios e os nomes vão nos campos `*_nome`. */
-export function mapEncomenda(e: ApiPropertyRequest): Encomenda {
+export function mapPropertyRequest(e: ApiPropertyRequest): PropertyRequest {
   return {
     id: e.id,
     portal_id: "",
-    nome: e.name,
+    name: e.name,
     email: e.email,
-    telefone: e.phone,
-    objetivo: PURPOSE_TO_OBJETIVO[e.purpose] ?? "comprar",
-    tipo_id: null,
-    cidade_id: null,
-    bairro_id: null,
-    tipo_nome: e.property_type_name || null,
-    cidade_nome: e.city_name || null,
-    bairro_nome: e.neighborhood_name || null,
-    valor_min: numero(e.min_price),
-    valor_max: numero(e.max_price),
-    dentro_condominio: e.is_in_condominium ?? null,
-    recurso: e.funding ? (FUNDING_TO_RECURSO[e.funding] ?? null) : null,
-    mensagem: e.message,
-    parceiro: true,
-    criado_em: e.created_at,
+    phone: e.phone,
+    goal: PURPOSE_TO_GOAL[e.purpose] ?? "comprar",
+    type_id: null,
+    city_id: null,
+    neighborhood_id: null,
+    type_name: e.property_type_name || null,
+    city_name: e.city_name || null,
+    neighborhood_name: e.neighborhood_name || null,
+    min_value: number(e.min_price),
+    max_value: number(e.max_price),
+    in_condo: e.is_in_condominium ?? null,
+    resource: e.funding ? (FUNDING_TO_RESOURCE[e.funding] ?? null) : null,
+    message: e.message,
+    partner: true,
+    created_at: e.created_at,
   };
 }
 
-export function mapEstatisticaMensal(m: ApiMonthlyStat): EstatisticaMensal {
+export function mapMonthlyStatistic(m: ApiMonthlyStat): MonthlyStatistic {
   return {
-    ano_mes: m.year_month,
-    imoveis: m.properties,
-    visualizacoes: m.views,
-    cliques_telefone: m.phone_clicks,
-    cliques_whatsapp: m.whatsapp_clicks,
-    mensagens: m.inquiries,
-    encomendas: m.property_requests,
+    year_month: m.year_month,
+    properties: m.properties,
+    views: m.views,
+    phone_clicks: m.phone_clicks,
+    whatsapp_clicks: m.whatsapp_clicks,
+    messages: m.inquiries,
+    property_requests: m.property_requests,
   };
 }
 
-export function mapEstatisticaPeriodo(r: ApiPeriodStat, anuncianteId = ""): EstatisticaPeriodo {
+export function mapPeriodStatistic(r: ApiPeriodStat, advertiserId = ""): PeriodStatistic {
   return {
-    anunciante_id: anuncianteId,
-    inicio: r.start,
-    fim: r.end,
-    imoveis: r.properties,
-    visualizacoes: r.views,
-    cliques_telefone: r.phone_clicks,
-    cliques_whatsapp: r.whatsapp_clicks,
-    mensagens: r.inquiries,
-    encomendas: r.property_requests,
+    advertiser_id: advertiserId,
+    start: r.start,
+    end: r.end,
+    properties: r.properties,
+    views: r.views,
+    phone_clicks: r.phone_clicks,
+    whatsapp_clicks: r.whatsapp_clicks,
+    messages: r.inquiries,
+    property_requests: r.property_requests,
     total_leads: r.total_leads,
     // Cliques sem imóvel (contato do hotsite) vêm com `property: null`: ficam só nos totais.
-    por_imovel: r.by_property
+    by_property: r.by_property
       .filter((p): p is typeof p & { property: string } => Boolean(p.property))
-      .map((p) => ({ imovel_id: p.property, codigo: p.reference_code, titulo: p.title, visualizacoes: p.views, cliques_telefone: p.phone_clicks, cliques_whatsapp: p.whatsapp_clicks, mensagens: p.inquiries })),
+      .map((p) => ({ property_id: p.property, code: p.reference_code, title: p.title, views: p.views, phone_clicks: p.phone_clicks, whatsapp_clicks: p.whatsapp_clicks, messages: p.inquiries })),
   };
 }
 
-export function mapRelatorioImportacao(r: ApiImportReport, anuncianteId = ""): RelatorioImportacao {
+export function mapImportReport(r: ApiImportReport, advertiserId = ""): ImportReport {
   return {
-    anunciante_id: anuncianteId,
+    advertiser_id: advertiserId,
     url_xml: r.xml_url,
-    ultima_importacao: r.last_imported_at,
+    last_import: r.last_imported_at,
     total_xml: r.total,
-    validos: r.valid,
-    invalidos: r.invalid.map((i) => ({ codigo: i.reference_code, motivo: i.reason })),
-    erros: r.errors.map((e) => ({ data: e.date, mensagem: e.message })),
+    valid: r.valid,
+    invalid: r.invalid.map((i) => ({ code: i.reference_code, reason: i.reason })),
+    errors: r.errors.map((e) => ({ data: e.date, message: e.message })),
   };
 }
 
 /** Query de `GET /advertiser/properties/`. */
-export function filtrosMeusImoveisParaApi(f: FiltrosMeusImoveis) {
+export function myPropertiesFiltersToApi(f: MyPropertiesFilters) {
   const q = new URLSearchParams();
-  if (f.busca) q.set("search", f.busca);
-  if (f.objetivo) q.set("purpose", OBJETIVO_TO_PURPOSE[f.objetivo]);
-  if (f.tipo) q.set("property_type", f.tipo);
-  if (f.cidade) q.set("city", f.cidade);
-  if (f.bairro) q.set("neighborhood", f.bairro);
+  if (f.search) q.set("search", f.search);
+  if (f.goal) q.set("purpose", GOAL_TO_PURPOSE[f.goal]);
+  if (f.type) q.set("property_type", f.type);
+  if (f.city) q.set("city", f.city);
+  if (f.neighborhood) q.set("neighborhood", f.neighborhood);
   if (f.status) q.set("status", STATUS_TO_API[f.status]);
-  q.set("page", String(f.pagina));
-  q.set("page_size", String(f.por_pagina));
+  q.set("page", String(f.page));
+  q.set("page_size", String(f.per_page));
   return q.toString();
 }
 
 /** Corpo de `PATCH /advertiser/me/`. */
-export function perfilParaApi(p: PerfilPayload) {
+export function profileToApi(p: ProfilePayload) {
   return {
-    name: p.nome,
+    name: p.name,
     email: p.email,
-    phone: p.telefone,
-    phone_secondary: p.telefone2 ?? "",
+    phone: p.phone,
+    phone_secondary: p.phone2 ?? "",
     whatsapp: p.whatsapp ?? "",
-    contact_name: p.contato ?? "",
+    contact_name: p.contact ?? "",
     website: p.site ?? "",
-    address: p.endereco ?? "",
+    address: p.address ?? "",
     creci: p.creci ?? "",
   };
 }
 
 /** Período da taxa: lê a periodicidade gravada em `observacao` ("anual"/"mensal"); sem ela, IPTU é anual e o resto mensal. */
-function periodoDaTaxa(t: ImovelTaxa): ApiFeePainel["period"] {
-  const obs = (t.observacao ?? "").toLowerCase();
-  if (obs.startsWith("anu")) return "YEARLY";
-  if (obs.startsWith("men")) return "MONTHLY";
-  if (obs.startsWith("ún") || obs.startsWith("un")) return "ONE_TIME";
-  return /iptu/i.test(t.descricao) ? "YEARLY" : "MONTHLY";
+function feePeriod(t: PropertyFee): ApiPanelFee["period"] {
+  const note = (t.note ?? "").toLowerCase();
+  if (note.startsWith("anu")) return "YEARLY";
+  if (note.startsWith("men")) return "MONTHLY";
+  if (note.startsWith("ún") || note.startsWith("un")) return "ONE_TIME";
+  return /iptu/i.test(t.description) ? "YEARLY" : "MONTHLY";
 }
 
-/** Observação sem o rótulo de periodicidade que `mapImovelPainel` acrescenta. */
-function notasDaTaxa(t: ImovelTaxa) {
-  const obs = (t.observacao ?? "").trim();
-  if (!obs) return "";
-  const rotulos = Object.values(PERIOD_LABEL);
-  if (rotulos.includes(obs.toLowerCase())) return "";
-  const [primeiro, ...resto] = obs.split(" · ");
-  return rotulos.includes((primeiro ?? "").toLowerCase()) ? resto.join(" · ") : obs;
+/** Observação sem o rótulo de periodicidade que `mapPanelProperty` acrescenta. */
+function feeNotes(t: PropertyFee) {
+  const note = (t.note ?? "").trim();
+  if (!note) return "";
+  const labels = Object.values(PERIOD_LABEL);
+  if (labels.includes(note.toLowerCase())) return "";
+  const [first, ...rest] = note.split(" · ");
+  return labels.includes((first ?? "").toLowerCase()) ? rest.join(" · ") : note;
 }
 
 /**
  * Corpo de `POST/PATCH /advertiser/properties/`. `infraestrutura`/`infra_condominio`
  * podem trazer ids (formulário) ou nomes (imóvel já mapeado); ambos viram UUID pelo catálogo.
  */
-export function imovelParaApi(p: ImovelPayload, catalogo: Infraestrutura[]) {
-  const porId = new Map(catalogo.map((i) => [i.id, i.id]));
-  const porNome = new Map(catalogo.map((i) => [i.nome.trim().toLowerCase(), i.id]));
-  const features = Array.from(new Set([...p.infraestrutura, ...p.infra_condominio].map((x) => porId.get(x) ?? porNome.get(x.trim().toLowerCase())).filter((x): x is string => Boolean(x))));
+export function propertyToApi(p: PropertyPayload, catalog: Amenity[]) {
+  const byId = new Map(catalog.map((i) => [i.id, i.id]));
+  const byName = new Map(catalog.map((i) => [i.name.trim().toLowerCase(), i.id]));
+  const features = Array.from(new Set([...p.amenities, ...p.condo_amenities].map((x) => byId.get(x) ?? byName.get(x.trim().toLowerCase())).filter((x): x is string => Boolean(x))));
   return {
-    reference_code: p.codigo,
-    is_active: p.ativo,
-    ad_type: tipoAnuncioParaApi(p.tipo_anuncio),
-    property_type: p.tipo_id,
-    city: p.cidade_id,
-    neighborhood: p.bairro_id || null,
+    reference_code: p.code,
+    is_active: p.active,
+    ad_type: adTypeToApi(p.ad_type),
+    property_type: p.type_id,
+    city: p.city_id,
+    neighborhood: p.neighborhood_id || null,
     custom_neighborhood_name: "",
-    is_in_condominium: p.dentro_condominio,
-    bedrooms: p.quartos,
+    is_in_condominium: p.in_condo,
+    bedrooms: p.bedrooms,
     suites: p.suites,
-    bathrooms: p.banheiros,
-    parking_spaces: p.vagas,
-    built_area: p.area_construida,
+    bathrooms: p.bathrooms,
+    parking_spaces: p.parking_spaces,
+    built_area: p.built_area,
     total_area: p.area_total,
-    sale_price: p.preco_venda,
-    rent_price: p.preco_locacao,
-    seasonal_rent_price: p.preco_temporada,
-    fees: p.taxas.map((t) => ({ description: t.descricao, amount: t.valor, period: periodoDaTaxa(t), notes: notasDaTaxa(t) })),
-    description: p.descricao,
+    sale_price: p.sale_price,
+    rent_price: p.rent_price,
+    seasonal_rent_price: p.seasonal_price,
+    fees: p.fees.map((t) => ({ description: t.description, amount: t.value, period: feePeriod(t), notes: feeNotes(t) })),
+    description: p.description,
     features,
   };
 }
 
 /** Converte a data URL (`data:image/jpeg;base64,...`) enviada pelo painel em arquivo para o multipart. */
-export function arquivoDeDataUrl(dataUrl: string, nomeBase: string): File {
+export function fileFromDataUrl(dataUrl: string, baseName: string): File {
   const m = /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]*)$/i.exec(dataUrl);
   if (!m) throw new Error("Imagem em formato inválido.");
-  const tipo = m[1]!.toLowerCase();
-  const ext = tipo === "image/jpeg" || tipo === "image/jpg" ? "jpg" : tipo.split("/")[1] ?? "img";
+  const type = m[1]!.toLowerCase();
+  const ext = type === "image/jpeg" || type === "image/jpg" ? "jpg" : type.split("/")[1] ?? "img";
   const buf = Buffer.from(m[2]!, "base64");
-  return new File([new Uint8Array(buf)], `${nomeBase}.${ext}`, { type: tipo });
+  return new File([new Uint8Array(buf)], `${baseName}.${ext}`, { type });
 }
 
-export const CAMPOS_PERFIL: Record<string, string> = {
-  name: "nome",
+export const PROFILE_FIELDS: Record<string, string> = {
+  name: "name",
   email: "email",
-  phone: "telefone",
-  phone_secondary: "telefone2",
+  phone: "phone",
+  phone_secondary: "phone2",
   whatsapp: "whatsapp",
-  contact_name: "contato",
+  contact_name: "contact",
   website: "site",
-  address: "endereco",
+  address: "address",
   creci: "creci",
 };
-export const CAMPOS_IMOVEL: Record<string, string> = {
-  reference_code: "codigo",
-  is_active: "ativo",
-  ad_type: "tipo_anuncio",
-  property_type: "tipo_id",
-  city: "cidade_id",
-  neighborhood: "bairro_id",
-  custom_neighborhood_name: "bairro_id",
-  is_in_condominium: "dentro_condominio",
-  bedrooms: "quartos",
+export const PROPERTY_FIELDS: Record<string, string> = {
+  reference_code: "code",
+  is_active: "active",
+  ad_type: "ad_type",
+  property_type: "type_id",
+  city: "city_id",
+  neighborhood: "neighborhood_id",
+  custom_neighborhood_name: "neighborhood_id",
+  is_in_condominium: "in_condo",
+  bedrooms: "bedrooms",
   suites: "suites",
-  bathrooms: "banheiros",
-  parking_spaces: "vagas",
-  built_area: "area_construida",
+  bathrooms: "bathrooms",
+  parking_spaces: "parking_spaces",
+  built_area: "built_area",
   total_area: "area_total",
-  sale_price: "preco_venda",
-  rent_price: "preco_locacao",
-  seasonal_rent_price: "preco_temporada",
-  fees: "iptu_valor",
-  description: "descricao",
-  features: "infraestrutura",
+  sale_price: "sale_price",
+  rent_price: "rent_price",
+  seasonal_rent_price: "seasonal_price",
+  fees: "iptu_value",
+  description: "description",
+  features: "amenities",
 };

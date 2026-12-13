@@ -1,6 +1,6 @@
 import { Container } from "@/components/layout/container";
 import { Skeleton } from "@/components/ui/skeleton";
-import { BuscaCorpoSkeleton } from "@/features/imoveis/components/busca-skeleton";
+import { SearchBodySkeleton } from "@/features/properties/components/search-skeleton";
 
 export default function LoadingHotsite() {
   return (
@@ -21,7 +21,7 @@ export default function LoadingHotsite() {
       </section>
       <Container className="py-6 sm:py-8">
         <Skeleton className="mb-5 h-8 w-72 max-w-full" />
-        <BuscaCorpoSkeleton />
+        <SearchBodySkeleton />
       </Container>
     </div>
   );

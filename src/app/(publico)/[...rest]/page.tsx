@@ -9,7 +9,7 @@ export default async function CatchAllPage({ params }: PageProps<"/[...rest]">) 
   const { rest } = await params;
   if (rest.length === 1) {
     const portal = await getPortal();
-    if (rest[0]!.toLowerCase() === portal.slug_imobiliarias.toLowerCase()) redirect("/imobiliarias");
+    if (rest[0]!.toLowerCase() === portal.agencies_slug.toLowerCase()) redirect("/imobiliarias");
   }
   notFound();
 }

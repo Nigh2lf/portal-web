@@ -1,7 +1,7 @@
 import { Container } from "@/components/layout/container";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function LoadingImovel() {
+export default function LoadingProperty() {
   return (
     <div aria-busy="true" aria-label="Carregando imóvel">
     <Container className="py-5 sm:py-8">

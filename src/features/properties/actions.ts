@@ -1,27 +1,27 @@
 "use server";
 
 import { getRepository } from "@/lib/api";
-import type { Bairro } from "@/lib/api/types";
+import type { Neighborhood } from "@/lib/api/types";
 import { getPortal } from "@/lib/tenant/get-portal";
 
 /**
  * Bairros com imóveis de uma cidade (substitui `AjaxAtualizarBairro.php`).
- * Com `anuncianteId`, restringe aos bairros em que o anunciante tem imóveis
+ * Com `advertiserId`, restringe aos bairros em que o anunciante tem imóveis
  * (busca do hotsite).
  */
-export async function listarBairros(cidadeSlug: string, anuncianteId?: string): Promise<Bairro[]> {
-  if (!cidadeSlug) return [];
+export async function fetchNeighborhoods(citySlug: string, advertiserId?: string): Promise<Neighborhood[]> {
+  if (!citySlug) return [];
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
-  return repo.listBairros({ cidadeSlug, portalId: portal.id, anuncianteId, comImoveis: true });
+  return repo.listNeighborhoods({ citySlug, portalId: portal.id, advertiserId, withProperties: true });
 }
 
 /** Registra clique em "Ver telefone" / WhatsApp (substitui `AjaxIncrementoTelefone.php`). */
-export async function registrarClique(input: {
-  imovelId?: string;
-  anuncianteId: string;
-  tipo: "telefone" | "whatsapp";
+export async function recordClick(input: {
+  propertyId?: string;
+  advertiserId: string;
+  type: "telefone" | "whatsapp";
 }): Promise<void> {
-  if (!input.anuncianteId) return;
+  if (!input.advertiserId) return;
   const repo = await getRepository();
-  await repo.registrarClique(input);
+  await repo.recordClick(input);
 }

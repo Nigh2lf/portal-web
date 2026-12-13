@@ -5,8 +5,8 @@ import { Check, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
-export function CopiarCodigo({ texto }: { texto: string }) {
-  const [copiado, setCopiado] = useState(false);
+export function CopyCode({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
   return (
     <Button
       type="button"
@@ -14,16 +14,16 @@ export function CopiarCodigo({ texto }: { texto: string }) {
       variant="secondary"
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(texto);
-          setCopiado(true);
-          setTimeout(() => setCopiado(false), 2000);
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
         } catch {
           toast.error("Não foi possível copiar.");
         }
       }}
     >
-      {copiado ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
-      {copiado ? "Copiado" : "Copiar"}
+      {copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}
+      {copied ? "Copiado" : "Copiar"}
     </Button>
   );
 }

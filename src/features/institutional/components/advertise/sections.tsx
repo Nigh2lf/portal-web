@@ -2,18 +2,18 @@ import Link from "next/link";
 import { BarChart3, Building2, Check, Globe2, Mail, RefreshCw, Search, Sparkles, Target, Users } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import type { AnuncianteResumo, Plano, Portal } from "@/lib/api/types";
-import { formatarNumero } from "@/lib/utils/format";
-import { LogoAnunciante } from "@/features/anunciantes/components/logo-anunciante";
-import { PlanoCard } from "@/features/planos/components/plano-card";
+import type { AdvertiserSummary, Plan, Portal } from "@/lib/api/types";
+import { formatNumber } from "@/lib/utils/format";
+import { AdvertiserLogo } from "@/features/advertisers/components/advertiser-logo";
+import { PlanCard } from "@/features/plans/components/plan-card";
 
 // ------------------------------------------------------------------ Pitch
 
-export function PitchB2B({ portal, anunciantes }: { portal: Portal; anunciantes: AnuncianteResumo[] }) {
-  const numeros = [
-    { valor: "+18.000", label: "buscas por mês" },
-    { valor: `+${formatarNumero(portal.total_imoveis)}`, label: "imóveis anunciados" },
-    { valor: "+150", label: "imobiliárias e corretores" },
+export function PitchB2B({ portal, advertisers }: { portal: Portal; advertisers: AdvertiserSummary[] }) {
+  const numbers = [
+    { value: "+18.000", label: "buscas por mês" },
+    { value: `+${formatNumber(portal.total_properties)}`, label: "imóveis anunciados" },
+    { value: "+150", label: "imobiliárias e corretores" },
   ];
   const bullets = [
     "Público que já está procurando imóvel na região",
@@ -27,10 +27,10 @@ export function PitchB2B({ portal, anunciantes }: { portal: Portal; anunciantes:
         Para imobiliárias e corretores
       </span>
       <h1 className="mt-4 text-4xl font-extrabold leading-[1.1] text-brand sm:text-5xl">
-        A melhor divulgação de imóveis em {portal.cidade_principal_nome}
+        A melhor divulgação de imóveis em {portal.main_city_name}
       </h1>
       <p className="mt-4 max-w-xl text-lg text-muted-foreground">
-        Milhares de pessoas pesquisam imóveis no {portal.nome} todos os meses. Coloque a sua carteira na frente de quem está decidindo comprar ou alugar.
+        Milhares de pessoas pesquisam imóveis no {portal.name} todos os meses. Coloque a sua carteira na frente de quem está decidindo comprar ou alugar.
       </p>
       <ul className="mt-6 space-y-2.5">
         {bullets.map((b) => (
@@ -43,20 +43,20 @@ export function PitchB2B({ portal, anunciantes }: { portal: Portal; anunciantes:
         ))}
       </ul>
       <dl className="mt-8 grid grid-cols-3 gap-4">
-        {numeros.map((n) => (
+        {numbers.map((n) => (
           <div key={n.label} className="rounded-xl border bg-card/60 p-4">
             <dt className="order-2 text-xs text-muted-foreground">{n.label}</dt>
-            <dd className="font-heading text-2xl font-extrabold text-brand sm:text-3xl">{n.valor}</dd>
+            <dd className="font-heading text-2xl font-extrabold text-brand sm:text-3xl">{n.value}</dd>
           </div>
         ))}
       </dl>
-      {anunciantes.length > 0 && (
+      {advertisers.length > 0 && (
         <div className="mt-8">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quem já anuncia</p>
           <ul className="mt-3 flex flex-wrap items-center gap-3">
-            {anunciantes.slice(0, 8).map((a) => (
-              <li key={a.id} title={a.nome}>
-                <LogoAnunciante nome={a.nome} logoUrl={a.logo_url} tamanho={48} className="rounded-lg" />
+            {advertisers.slice(0, 8).map((a) => (
+              <li key={a.id} title={a.name}>
+                <AdvertiserLogo name={a.name} logoUrl={a.logo_url} size={48} className="rounded-lg" />
               </li>
             ))}
           </ul>
@@ -68,30 +68,30 @@ export function PitchB2B({ portal, anunciantes }: { portal: Portal; anunciantes:
 
 // ------------------------------------------------------------- Benefícios
 
-const beneficios = [
-  { icone: Search, titulo: "+18.000 buscas/mês", texto: "Milhares de pesquisas sobre imóveis na região todos os meses." },
-  { icone: Building2, titulo: "Milhares de anúncios", texto: "Um portal completo, com oferta real de imóveis e imobiliárias." },
-  { icone: BarChart3, titulo: "Relatórios de leads", texto: "Receba todo mês a performance dos seus anúncios por e-mail." },
-  { icone: RefreshCw, titulo: "Anúncios automáticos", texto: "Integramos com diversos CRMs imobiliários via XML. Zero retrabalho." },
-  { icone: Mail, titulo: "Encomendas de imóveis", texto: "Receba pedidos detalhados de quem procura direto no seu e-mail." },
-  { icone: Target, titulo: "Planos para cada tamanho", texto: "De 20 a milhares de anúncios: escolha o plano certo para a sua carteira." },
-  { icone: Users, titulo: "Público engajado", texto: "Sem curiosos: nossa audiência está realmente decidindo comprar ou alugar." },
-  { icone: Globe2, titulo: "Seu hotsite no portal", texto: "Uma página só sua, com a sua marca, dentro do portal." },
+const benefits = [
+  { icon: Search, title: "+18.000 buscas/mês", text: "Milhares de pesquisas sobre imóveis na região todos os meses." },
+  { icon: Building2, title: "Milhares de anúncios", text: "Um portal completo, com oferta real de imóveis e imobiliárias." },
+  { icon: BarChart3, title: "Relatórios de leads", text: "Receba todo mês a performance dos seus anúncios por e-mail." },
+  { icon: RefreshCw, title: "Anúncios automáticos", text: "Integramos com diversos CRMs imobiliários via XML. Zero retrabalho." },
+  { icon: Mail, title: "Encomendas de imóveis", text: "Receba pedidos detalhados de quem procura direto no seu e-mail." },
+  { icon: Target, title: "Planos para cada tamanho", text: "De 20 a milhares de anúncios: escolha o plano certo para a sua carteira." },
+  { icon: Users, title: "Público engajado", text: "Sem curiosos: nossa audiência está realmente decidindo comprar ou alugar." },
+  { icon: Globe2, title: "Seu hotsite no portal", text: "Uma página só sua, com a sua marca, dentro do portal." },
 ];
 
-export function Beneficios() {
+export function Benefits() {
   return (
     <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-      {beneficios.map((b, i) => (
-        <li key={b.titulo} className="card-elevated card-elevated-hover p-5">
+      {benefits.map((b, i) => (
+        <li key={b.title} className="card-elevated card-elevated-hover p-5">
           <div className="flex items-center justify-between">
             <span className="flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand">
-              <b.icone className="size-5" aria-hidden />
+              <b.icon className="size-5" aria-hidden />
             </span>
             <span className="font-heading text-sm font-bold text-muted-foreground/60">{String(i + 1).padStart(2, "0")}</span>
           </div>
-          <h3 className="mt-4 font-semibold">{b.titulo}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{b.texto}</p>
+          <h3 className="mt-4 font-semibold">{b.title}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{b.text}</p>
         </li>
       ))}
     </ul>
@@ -100,13 +100,13 @@ export function Beneficios() {
 
 // ------------------------------------------------------------------ Planos
 
-export function PreviewPlanos({ planos }: { planos: Plano[] }) {
+export function PlansPreview({ plans }: { plans: Plan[] }) {
   return (
     <div>
       <ul className="grid gap-6 pt-3 md:grid-cols-3">
-        {planos.map((p) => (
+        {plans.map((p) => (
           <li key={p.id}>
-            <PlanoCard plano={p} compacto />
+            <PlanCard plan={p} compact />
           </li>
         ))}
       </ul>
@@ -122,13 +122,13 @@ export function PreviewPlanos({ planos }: { planos: Plano[] }) {
 // -------------------------------------------------------------------- FAQ
 
 const faq = (portal: Portal) => [
-  { p: "Como funciona a cobrança?", r: `Planos mensais, sem fidelidade. Não há pagamento online: a equipe do ${portal.nome} confirma o plano com você após o cadastro.` },
+  { p: "Como funciona a cobrança?", r: `Planos mensais, sem fidelidade. Não há pagamento online: a equipe do ${portal.name} confirma o plano com você após o cadastro.` },
   { p: "Em quanto tempo meus imóveis aparecem?", r: "Imediatamente após publicar no painel. Com integração XML, a primeira carga é feita em até 24 horas." },
-  { p: "Posso anunciar imóveis de outras cidades?", r: `O portal é focado em ${portal.cidade_principal_nome} e região. Imóveis fora da área de cobertura não são exibidos.` },
+  { p: "Posso anunciar imóveis de outras cidades?", r: `O portal é focado em ${portal.main_city_name} e região. Imóveis fora da área de cobertura não são exibidos.` },
   { p: "Quais CRMs vocês integram?", r: "Qualquer sistema que gere um XML no padrão do portal. Veja a documentação em Integração XML ou fale com a nossa equipe." },
 ];
 
-export function FaqAnunciar({ portal }: { portal: Portal }) {
+export function AdvertiseFaq({ portal }: { portal: Portal }) {
   return (
     <Accordion type="single" collapsible className="card-elevated px-5 sm:px-6">
       {faq(portal).map((item, i) => (

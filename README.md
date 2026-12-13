@@ -39,7 +39,7 @@ Páginas **nunca** importam de `src/mocks`. Tudo passa por `getRepository()`
 - reCAPTCHA v3: a chave pública vem do cadastro do portal (`recaptcha_site_key`) ou de
   `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`. Os cinco formulários públicos (contato, encomenda,
   fale com o anunciante, quero anunciar, cadastro) mandam o token; as ações
-  (`RECAPTCHA_ACTIONS` em `features/contato/use-recaptcha.ts`) precisam bater com as da API.
+  (`RECAPTCHA_ACTIONS` em `features/contact/use-recaptcha.ts`) precisam bater com as da API.
 - GA4: carregado no layout raiz quando o portal tem `ga4_measurement_id`, só no build de
   produção (`components/layout/google-analytics.tsx`). Envio de lead dispara
   `generate_lead`; a chegada ao painel depois do cadastro, `sign_up` (`src/lib/analytics.ts`).
@@ -71,8 +71,8 @@ src/
 ├── lib/
 │   ├── api/             # types.ts (contrato), repository.ts, index.ts, http-repository.ts
 │   ├── auth/            # sessão (cookie)
-│   ├── busca/           # parse/serialize de filtros da busca
-│   ├── favoritos/       # cookie de favoritos
+│   ├── search/          # parse/serialize de filtros da busca
+│   ├── favorites/       # cookie de favoritos
 │   ├── seo/             # metadata e JSON-LD
 │   ├── tenant/          # getPortal()
 │   └── utils/           # formatação
@@ -84,7 +84,7 @@ src/
 ## Convenções
 
 - Server Components por padrão; `"use client"` só para interatividade.
-- Mutations por server actions em `features/*/actions.ts`, retornando `ResultadoAcao`.
+- Mutations por server actions em `features/*/actions.ts`, retornando `ActionResult`.
 - Formulários com react-hook-form + zod; feedback com `sonner`.
 - Campos da API em `snake_case` (não converter). Ids em string. Datas ISO.
 - Texto em pt-BR. Sem comentários óbvios.

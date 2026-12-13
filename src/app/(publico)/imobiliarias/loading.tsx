@@ -2,7 +2,7 @@ import { Container } from "@/components/layout/container";
 import { CardsSkeleton, PageHeaderSkeleton } from "@/components/layout/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export default function LoadingImobiliarias() {
+export default function LoadingAgencies() {
   return (
     <div aria-busy="true" aria-label="Carregando imobiliárias">
       <PageHeaderSkeleton />
@@ -13,7 +13,7 @@ export default function LoadingImobiliarias() {
               <Skeleton className="h-7 w-48" />
               <Skeleton className="h-4 w-80 max-w-full" />
             </div>
-            <CardsSkeleton quantidade={6} altura="h-44" />
+            <CardsSkeleton quantity={6} height="h-44" />
           </section>
         ))}
       </Container>

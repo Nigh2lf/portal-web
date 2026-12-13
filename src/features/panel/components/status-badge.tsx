@@ -1,10 +1,10 @@
 import { CircleCheck, CircleDashed, CirclePause, Crown, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Imovel, TipoAnuncio } from "@/lib/api/types";
-import { statusDoImovel } from "../utils";
+import type { Property, AdType } from "@/lib/api/types";
+import { propertyStatus } from "../utils";
 
-export function StatusBadge({ imovel }: { imovel: Pick<Imovel, "ativo" | "status"> }) {
-  const status = statusDoImovel(imovel);
+export function StatusBadge({ property }: { property: Pick<Property, "active" | "status"> }) {
+  const status = propertyStatus(property);
   if (status === "ativo")
     return (
       <Badge className="bg-success/15 text-success border-success/20">
@@ -24,8 +24,8 @@ export function StatusBadge({ imovel }: { imovel: Pick<Imovel, "ativo" | "status
   );
 }
 
-export function DestaqueBadge({ tipo = "destaque" }: { tipo?: TipoAnuncio }) {
-  if (tipo === "superdestaque") {
+export function FeaturedBadge({ type: type = "destaque" }: { type?: AdType }) {
+  if (type === "superdestaque") {
     return (
       <Badge className="bg-brand text-brand-foreground">
         <Crown aria-hidden className="fill-current" /> Superdestaque

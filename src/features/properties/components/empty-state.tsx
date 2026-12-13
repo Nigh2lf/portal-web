@@ -1,32 +1,32 @@
 import Link from "next/link";
 import { SearchX } from "lucide-react";
-import type { BuscaFiltros, Objetivo, PesquisaPopular } from "@/lib/api/types";
+import type { SearchFilters, Goal, PopularSearch } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
-import { OBJETIVOS, linkBusca } from "@/lib/busca/filtros";
+import { GOALS, searchLink } from "@/lib/search/filters";
 
 interface Props {
-  filtros: BuscaFiltros;
-  contadores?: Record<Objetivo, number>;
-  sugestoes?: PesquisaPopular[];
+  filters: SearchFilters;
+  counters?: Record<Goal, number>;
+  suggestions?: PopularSearch[];
   base?: string;
-  titulo?: string;
-  descricao?: string;
+  title?: string;
+  description?: string;
 }
 
 /** Nenhum resultado: sugere relaxar filtros ou trocar de objetivo. */
-export function EstadoVazio({ filtros, contadores, sugestoes = [], base = "/imoveis", titulo = "Nenhum imóvel encontrado", descricao }: Props) {
-  const alternativas: Array<{ label: string; href: string }> = [];
-  if (filtros.bairros?.length) alternativas.push({ label: "Buscar em toda a cidade", href: linkBusca({ ...filtros, bairros: undefined, pagina: 1 }, base) });
-  if (filtros.tipos?.length) alternativas.push({ label: "Todos os tipos de imóvel", href: linkBusca({ ...filtros, tipos: undefined, pagina: 1 }, base) });
-  if (filtros.valor_min || filtros.valor_max) alternativas.push({ label: "Qualquer faixa de preço", href: linkBusca({ ...filtros, valor_min: undefined, valor_max: undefined, pagina: 1 }, base) });
-  if (filtros.area_min || filtros.area_max) alternativas.push({ label: "Qualquer área", href: linkBusca({ ...filtros, area_min: undefined, area_max: undefined, pagina: 1 }, base) });
-  if (filtros.quartos?.length || filtros.vagas?.length || filtros.condominio) {
-    alternativas.push({ label: "Sem filtros de quartos, vagas e condomínio", href: linkBusca({ ...filtros, quartos: undefined, vagas: undefined, condominio: undefined, pagina: 1 }, base) });
+export function EmptyState({ filters, counters, suggestions = [], base = "/imoveis", title: title = "Nenhum imóvel encontrado", description }: Props) {
+  const alternatives: Array<{ label: string; href: string }> = [];
+  if (filters.neighborhoods?.length) alternatives.push({ label: "Buscar em toda a cidade", href: searchLink({ ...filters, neighborhoods: undefined, page: 1 }, base) });
+  if (filters.types?.length) alternatives.push({ label: "Todos os tipos de imóvel", href: searchLink({ ...filters, types: undefined, page: 1 }, base) });
+  if (filters.min_value || filters.max_value) alternatives.push({ label: "Qualquer faixa de preço", href: searchLink({ ...filters, min_value: undefined, max_value: undefined, page: 1 }, base) });
+  if (filters.area_min || filters.area_max) alternatives.push({ label: "Qualquer área", href: searchLink({ ...filters, area_min: undefined, area_max: undefined, page: 1 }, base) });
+  if (filters.bedrooms?.length || filters.parking_spaces?.length || filters.condo) {
+    alternatives.push({ label: "Sem filtros de quartos, vagas e condomínio", href: searchLink({ ...filters, bedrooms: undefined, parking_spaces: undefined, condo: undefined, page: 1 }, base) });
   }
-  if (filtros.codigo) alternativas.push({ label: "Ignorar o código", href: linkBusca({ ...filtros, codigo: undefined, pagina: 1 }, base) });
-  for (const o of OBJETIVOS) {
-    if (o.valor !== filtros.objetivo && (contadores?.[o.valor] ?? 0) > 0) {
-      alternativas.push({ label: `Ver imóveis ${o.labelTitulo} (${contadores![o.valor]})`, href: linkBusca({ ...filtros, objetivo: o.valor, valor_min: undefined, valor_max: undefined, pagina: 1 }, base) });
+  if (filters.code) alternatives.push({ label: "Ignorar o código", href: searchLink({ ...filters, code: undefined, page: 1 }, base) });
+  for (const o of GOALS) {
+    if (o.value !== filters.goal && (counters?.[o.value] ?? 0) > 0) {
+      alternatives.push({ label: `Ver imóveis ${o.titleLabel} (${counters![o.value]})`, href: searchLink({ ...filters, goal: o.value, min_value: undefined, max_value: undefined, page: 1 }, base) });
     }
   }
 
@@ -36,23 +36,23 @@ export function EstadoVazio({ filtros, contadores, sugestoes = [], base = "/imov
         <SearchX className="size-8" aria-hidden />
       </span>
       <div className="max-w-md">
-        <h2 className="font-heading text-xl font-semibold">{titulo}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{descricao ?? "Não há imóveis com essa combinação de filtros. Experimente ampliar a busca com uma das sugestões abaixo."}</p>
+        <h2 className="font-heading text-xl font-semibold">{title}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{description ?? "Não há imóveis com essa combinação de filtros. Experimente ampliar a busca com uma das sugestões abaixo."}</p>
       </div>
-      {alternativas.length > 0 && (
+      {alternatives.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2">
-          {alternativas.map((a) => (
+          {alternatives.map((a) => (
             <Button key={a.href} asChild variant="outline" size="sm">
               <Link href={a.href}>{a.label}</Link>
             </Button>
           ))}
         </div>
       )}
-      {sugestoes.length > 0 && (
+      {suggestions.length > 0 && (
         <div className="w-full max-w-2xl border-t pt-5">
           <p className="mb-3 text-sm font-medium">Buscas mais procuradas</p>
           <div className="flex flex-wrap justify-center gap-2">
-            {sugestoes.slice(0, 8).map((s) => (
+            {suggestions.slice(0, 8).map((s) => (
               <Link key={s.href} href={s.href} className="rounded-full bg-muted px-3 py-1.5 text-xs text-foreground/80 transition-colors hover:bg-brand-soft hover:text-brand">
                 {s.label}
               </Link>

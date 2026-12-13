@@ -5,34 +5,34 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   id: string;
-  rotulo: string;
-  erro?: string;
-  dica?: string;
-  obrigatorio?: boolean;
+  label: string;
+  error?: string;
+  tip?: string;
+  required?: boolean;
   className?: string;
   children: React.ReactNode;
 }
 
 /** Rótulo + controle + mensagem de erro/dica, no padrão dos formulários do painel. */
-export function Campo({ id, rotulo, erro, dica, obrigatorio, className, children }: Props) {
+export function Field({ id, label, error, tip, required, className, children }: Props) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <Label htmlFor={id}>
-        {rotulo}
-        {obrigatorio && (
+        {label}
+        {required && (
           <span className="text-destructive" aria-hidden>
             *
           </span>
         )}
       </Label>
       {children}
-      {erro ? (
+      {error ? (
         <p id={`${id}-erro`} role="alert" className="text-xs text-destructive">
-          {erro}
+          {error}
         </p>
-      ) : dica ? (
+      ) : tip ? (
         <p id={`${id}-dica`} className="text-xs text-muted-foreground">
-          {dica}
+          {tip}
         </p>
       ) : null}
     </div>
@@ -40,10 +40,10 @@ export function Campo({ id, rotulo, erro, dica, obrigatorio, className, children
 }
 
 /** Props de acessibilidade do controle a partir do estado do campo. */
-export function a11yCampo(id: string, erro?: string, dica?: string) {
+export function a11yField(id: string, error?: string, tip?: string) {
   return {
     id,
-    "aria-invalid": erro ? true : undefined,
-    "aria-describedby": erro ? `${id}-erro` : dica ? `${id}-dica` : undefined,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? `${id}-erro` : tip ? `${id}-dica` : undefined,
   } as const;
 }

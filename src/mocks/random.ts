@@ -1,5 +1,5 @@
 /** PRNG determinístico (mulberry32) para gerar mocks estáveis entre reloads. */
-export function criarRandom(seed: number) {
+export function createRandom(seed: number) {
   let a = seed >>> 0;
   const next = () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -14,38 +14,38 @@ export function criarRandom(seed: number) {
     pick: <T>(arr: readonly T[]): T => arr[Math.floor(next() * arr.length)]!,
     chance: (p: number) => next() < p,
     sample: <T>(arr: readonly T[], n: number): T[] => {
-      const copia = [...arr];
+      const copy = [...arr];
       const out: T[] = [];
-      while (out.length < n && copia.length) {
-        out.push(copia.splice(Math.floor(next() * copia.length), 1)[0]!);
+      while (out.length < n && copy.length) {
+        out.push(copy.splice(Math.floor(next() * copy.length), 1)[0]!);
       }
       return out;
     },
     shuffle: <T>(arr: readonly T[]): T[] => {
-      const copia = [...arr];
-      for (let i = copia.length - 1; i > 0; i--) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
         const j = Math.floor(next() * (i + 1));
-        [copia[i], copia[j]] = [copia[j]!, copia[i]!];
+        [copy[i], copy[j]] = [copy[j]!, copy[i]!];
       }
-      return copia;
+      return copy;
     },
   };
 }
 
-export type Random = ReturnType<typeof criarRandom>;
+export type Random = ReturnType<typeof createRandom>;
 
-export function uuidFake(prefixo: string, n: number) {
+export function uuidFake(prefix: string, n: number) {
   const hex = n.toString(16).padStart(12, "0");
-  const p = prefixo.padEnd(8, "0").slice(0, 8);
+  const p = prefix.padEnd(8, "0").slice(0, 8);
   return `${p}-0000-4000-8000-${hex}`;
 }
 
-export function dataAtras(dias: number, base = new Date("2026-10-03T12:00:00-03:00")) {
+export function dateAgo(days: number, base = new Date("2026-10-03T12:00:00-03:00")) {
   const d = new Date(base);
-  d.setDate(d.getDate() - dias);
+  d.setDate(d.getDate() - days);
   return d.toISOString();
 }
 
-export function fotoUrl(seed: string, w = 1200, h = 800) {
+export function photoUrl(seed: string, w = 1200, h = 800) {
   return `https://picsum.photos/seed/${seed}/${w}/${h}`;
 }

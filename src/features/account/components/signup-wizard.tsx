@@ -10,106 +10,106 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import type { Plano, TipoAnunciante } from "@/lib/api/types";
+import type { Plan, AdvertiserType } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { Campo } from "@/features/contato/components/campo";
-import { aplicarErros, mensagemErro } from "@/features/contato/lib/form";
-import { mascaraCNPJ, mascaraCPF, mascaraTelefone } from "@/features/contato/lib/mascaras";
-import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contato/use-recaptcha";
-import { precoPlano, RECURSOS_PLANO } from "@/features/planos/lib/recursos";
-import { cadastrar } from "../actions";
-import { CAMPOS_ETAPA, TIPOS_ANUNCIANTE, cadastroSchema, cadastroValoresIniciais, type CadastroForm as Valores } from "../schemas";
+import { Field } from "@/features/contact/components/field";
+import { applyErrors, errorMessage } from "@/features/contact/lib/form";
+import { maskCNPJ, maskCPF, maskPhone } from "@/features/contact/lib/masks";
+import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contact/use-recaptcha";
+import { planPrice, PLAN_RESOURCES } from "@/features/plans/lib/resources";
+import { signUp } from "../actions";
+import { STEP_FIELDS, ADVERTISER_TYPES, signupSchema, signupInitialValues, type SignupForm as Valores } from "../schemas";
 
 interface Props {
-  planos: Plano[];
-  planoInicialSlug?: string;
+  plans: Plan[];
+  initialPlanSlug?: string;
 }
 
-type Etapa = 1 | 2 | 3;
+type Step = 1 | 2 | 3;
 
-const ETAPAS: Array<{ n: Etapa; titulo: string }> = [
-  { n: 1, titulo: "Perfil" },
-  { n: 2, titulo: "Plano" },
-  { n: 3, titulo: "Seus dados" },
+const STEPS: Array<{ n: Step; title: string }> = [
+  { n: 1, title: "Perfil" },
+  { n: 2, title: "Plano" },
+  { n: 3, title: "Seus dados" },
 ];
 
-const ICONES: Record<TipoAnunciante, typeof Home> = { proprietario: Home, corretor: UserRound, imobiliaria: Building2 };
+const ICONS: Record<AdvertiserType, typeof Home> = { proprietario: Home, corretor: UserRound, imobiliaria: Building2 };
 
-export function CadastroWizard({ planos, planoInicialSlug }: Props) {
-  const planoGratis = planos.find((p) => p.exclusivo_proprietario);
-  const planosPagos = planos.filter((p) => !p.exclusivo_proprietario);
-  const planoInicial = planosPagos.find((p) => p.slug === planoInicialSlug);
+export function SignupWizard({ plans, initialPlanSlug }: Props) {
+  const freePlan = plans.find((p) => p.owner_only);
+  const paidPlans = plans.filter((p) => !p.owner_only);
+  const initialPlan = paidPlans.find((p) => p.slug === initialPlanSlug);
 
-  const [etapa, setEtapa] = useState<Etapa>(planoInicial ? 3 : 1);
-  const [enviando, startTransition] = useTransition();
-  const [erroGeral, setErroGeral] = useState<string | null>(null);
-  const { obterToken } = useRecaptcha();
+  const [step, setStep] = useState<Step>(initialPlan ? 3 : 1);
+  const [sending, startTransition] = useTransition();
+  const [generalError, setGeneralError] = useState<string | null>(null);
+  const { getToken } = useRecaptcha();
 
   const form = useForm<Valores>({
-    resolver: zodResolver(cadastroSchema),
+    resolver: zodResolver(signupSchema),
     mode: "onTouched",
     defaultValues: {
-      ...cadastroValoresIniciais,
-      tipo: planoInicial ? "imobiliaria" : "proprietario",
-      plano_id: planoInicial?.id ?? "",
+      ...signupInitialValues,
+      type: initialPlan ? "imobiliaria" : "proprietario",
+      plan_id: initialPlan?.id ?? "",
     },
   });
   const { register, control, handleSubmit, setError, setValue, trigger, formState: { errors } } = form;
-  const tipo = useWatch({ control, name: "tipo" });
-  const planoId = useWatch({ control, name: "plano_id" });
-  const proprietario = tipo === "proprietario";
+  const type = useWatch({ control, name: "type" });
+  const planId = useWatch({ control, name: "plan_id" });
+  const owner = type === "proprietario";
 
   // Proprietário sempre usa o plano gratuito; demais perfis não podem usá-lo.
   useEffect(() => {
-    if (proprietario && planoGratis) setValue("plano_id", planoGratis.id, { shouldValidate: false });
-    else if (!proprietario && planoGratis && planoId === planoGratis.id) setValue("plano_id", "", { shouldValidate: false });
-  }, [proprietario, planoGratis, planoId, setValue]);
+    if (owner && freePlan) setValue("plan_id", freePlan.id, { shouldValidate: false });
+    else if (!owner && freePlan && planId === freePlan.id) setValue("plan_id", "", { shouldValidate: false });
+  }, [owner, freePlan, planId, setValue]);
 
   // Troca de perfil limpa o documento (CPF <-> CNPJ).
   useEffect(() => {
-    setValue("documento", "");
-  }, [tipo, setValue]);
+    setValue("document", "");
+  }, [type, setValue]);
 
-  async function avancar() {
-    const ok = await trigger(CAMPOS_ETAPA[etapa]);
+  async function advance() {
+    const ok = await trigger(STEP_FIELDS[step]);
     if (!ok) return;
-    setEtapa((e) => (e < 3 ? ((e + 1) as Etapa) : e));
+    setStep((e) => (e < 3 ? ((e + 1) as Step) : e));
   }
 
-  const onSubmit = handleSubmit((valores) => {
-    setErroGeral(null);
+  const onSubmit = handleSubmit((values) => {
+    setGeneralError(null);
     startTransition(async () => {
-      const recaptcha_token = await obterToken(RECAPTCHA_ACTIONS.register);
-      const r = await cadastrar({ ...valores, recaptcha_token });
+      const recaptcha_token = await getToken(RECAPTCHA_ACTIONS.register);
+      const r = await signUp({ ...values, recaptcha_token });
       // Em sucesso o action redireciona; só chegamos aqui em erro.
       if (!r.ok) {
-        aplicarErros(r, setError);
-        const msg = mensagemErro(r, "Revise os campos destacados.");
-        setErroGeral(msg);
+        applyErrors(r, setError);
+        const msg = errorMessage(r, "Revise os campos destacados.");
+        setGeneralError(msg);
         toast.error(msg);
-        if (r.erros?.plano_id) setEtapa(2);
-        else if (r.erros?.tipo) setEtapa(1);
+        if (r.errors?.plan_id) setStep(2);
+        else if (r.errors?.type) setStep(1);
       }
     });
   });
 
-  const planoEscolhido = planos.find((p) => p.id === planoId);
-  const planoPago = Boolean(planoEscolhido?.preco_mensal);
+  const chosenPlan = plans.find((p) => p.id === planId);
+  const paidPlan = Boolean(chosenPlan?.monthly_price);
 
   return (
     <div className="card-elevated p-6 sm:p-8">
       <ol className="mb-8 grid grid-cols-3 gap-2" aria-label="Etapas do cadastro">
-        {ETAPAS.map((e) => {
-          const concluida = e.n < etapa;
-          const atual = e.n === etapa;
+        {STEPS.map((e) => {
+          const completed = e.n < step;
+          const current = e.n === step;
           return (
             <li key={e.n} className="flex flex-col gap-2">
-              <div className={cn("h-1.5 rounded-full", concluida || atual ? "bg-brand" : "bg-muted")} />
+              <div className={cn("h-1.5 rounded-full", completed || current ? "bg-brand" : "bg-muted")} />
               <div className="flex items-center gap-2 text-xs sm:text-sm">
-                <span className={cn("flex size-5 items-center justify-center rounded-full text-[11px] font-bold", concluida ? "bg-brand text-brand-foreground" : atual ? "bg-brand-soft text-brand ring-1 ring-brand" : "bg-muted text-muted-foreground")}>
-                  {concluida ? <Check className="size-3" aria-hidden /> : e.n}
+                <span className={cn("flex size-5 items-center justify-center rounded-full text-[11px] font-bold", completed ? "bg-brand text-brand-foreground" : current ? "bg-brand-soft text-brand ring-1 ring-brand" : "bg-muted text-muted-foreground")}>
+                  {completed ? <Check className="size-3" aria-hidden /> : e.n}
                 </span>
-                <span className={cn("font-medium", atual ? "text-foreground" : "text-muted-foreground")}>{e.titulo}</span>
+                <span className={cn("font-medium", current ? "text-foreground" : "text-muted-foreground")}>{e.title}</span>
               </div>
             </li>
           );
@@ -118,7 +118,7 @@ export function CadastroWizard({ planos, planoInicialSlug }: Props) {
 
       <form onSubmit={onSubmit} noValidate>
         {/* ------------------------------------------------------- Etapa 1 */}
-        {etapa === 1 && (
+        {step === 1 && (
           <section aria-labelledby="etapa-perfil">
             <h2 id="etapa-perfil" className="text-xl font-bold">
               Quem é você?
@@ -126,61 +126,61 @@ export function CadastroWizard({ planos, planoInicialSlug }: Props) {
             <p className="mt-1 text-sm text-muted-foreground">O perfil define o documento, o plano e os recursos disponíveis.</p>
             <Controller
               control={control}
-              name="tipo"
+              name="type"
               render={({ field }) => (
                 <div role="radiogroup" aria-label="Perfil" className="mt-6 grid gap-3 sm:grid-cols-3">
-                  {TIPOS_ANUNCIANTE.map((t) => {
-                    const Icone = ICONES[t.valor];
-                    const ativo = field.value === t.valor;
+                  {ADVERTISER_TYPES.map((t) => {
+                    const Icon = ICONS[t.value];
+                    const active = field.value === t.value;
                     return (
                       <button
-                        key={t.valor}
+                        key={t.value}
                         type="button"
                         role="radio"
-                        aria-checked={ativo}
-                        onClick={() => field.onChange(t.valor)}
+                        aria-checked={active}
+                        onClick={() => field.onChange(t.value)}
                         className={cn(
                           "flex flex-col items-start gap-3 rounded-xl border p-5 text-left transition-all hover:border-brand/50 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                          ativo && "border-brand bg-brand-soft/60 ring-1 ring-brand",
+                          active && "border-brand bg-brand-soft/60 ring-1 ring-brand",
                         )}
                       >
-                        <span className={cn("flex size-10 items-center justify-center rounded-lg", ativo ? "bg-brand text-brand-foreground" : "bg-muted text-brand")}>
-                          <Icone className="size-5" aria-hidden />
+                        <span className={cn("flex size-10 items-center justify-center rounded-lg", active ? "bg-brand text-brand-foreground" : "bg-muted text-brand")}>
+                          <Icon className="size-5" aria-hidden />
                         </span>
                         <span>
-                          <span className="block font-semibold">{t.titulo}</span>
-                          <span className="mt-1 block text-sm text-muted-foreground">{t.descricao}</span>
+                          <span className="block font-semibold">{t.title}</span>
+                          <span className="mt-1 block text-sm text-muted-foreground">{t.description}</span>
                         </span>
-                        <span className="mt-auto text-xs font-medium text-muted-foreground">Documento: {t.documento}</span>
+                        <span className="mt-auto text-xs font-medium text-muted-foreground">Documento: {t.document}</span>
                       </button>
                     );
                   })}
                 </div>
               )}
             />
-            {errors.tipo && <p className="mt-2 text-xs text-destructive">{errors.tipo.message}</p>}
+            {errors.type && <p className="mt-2 text-xs text-destructive">{errors.type.message}</p>}
           </section>
         )}
 
         {/* ------------------------------------------------------- Etapa 2 */}
-        {etapa === 2 && (
+        {step === 2 && (
           <section aria-labelledby="etapa-plano">
             <h2 id="etapa-plano" className="text-xl font-bold">
-              {proprietario ? "Seu plano" : "Escolha o plano"}
+              {owner ? "Seu plano" : "Escolha o plano"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {proprietario ? "Proprietários anunciam gratuitamente." : "Você pode trocar de plano a qualquer momento. Não há pagamento online: a ativação é confirmada pela nossa equipe."}
+              {owner ? "Proprietários anunciam gratuitamente." : "Você pode trocar de plano a qualquer momento. Não há pagamento online: a ativação é confirmada pela nossa equipe."}
             </p>
 
-            {proprietario && planoGratis ? (
+            {owner && freePlan ? (
               <div className="mt-6 flex flex-col gap-4 rounded-xl border border-brand bg-brand-soft/50 p-5 sm:flex-row sm:items-center">
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand text-brand-foreground">
                   <Check className="size-6" aria-hidden />
                 </span>
                 <div className="flex-1">
-                  <p className="font-semibold">{planoGratis.nome}</p>
+                  <p className="font-semibold">{freePlan.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {planoGratis.imoveis} {planoGratis.imoveis === 1 ? "anúncio" : "anúncios"} · até {planoGratis.fotos} fotos por anúncio · contato direto com interessados
+                    {freePlan.properties} {freePlan.properties === 1 ? "anúncio" : "anúncios"} · até {freePlan.photos} fotos por anúncio · contato direto com interessados
                   </p>
                 </div>
                 <span className="font-heading text-2xl font-bold text-brand">Grátis</span>
@@ -188,36 +188,36 @@ export function CadastroWizard({ planos, planoInicialSlug }: Props) {
             ) : (
               <Controller
                 control={control}
-                name="plano_id"
+                name="plan_id"
                 render={({ field }) => (
                   <div role="radiogroup" aria-label="Plano" className="mt-6 grid gap-3 sm:grid-cols-2">
-                    {planosPagos.map((p) => {
-                      const ativo = field.value === p.id;
-                      const preco = precoPlano(p);
+                    {paidPlans.map((p) => {
+                      const active = field.value === p.id;
+                      const price = planPrice(p);
                       return (
                         <button
                           key={p.id}
                           type="button"
                           role="radio"
-                          aria-checked={ativo}
+                          aria-checked={active}
                           onClick={() => field.onChange(p.id)}
                           className={cn(
                             "relative flex flex-col gap-3 rounded-xl border p-5 text-left transition-all hover:border-brand/50 hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                            ativo && "border-brand bg-brand-soft/60 ring-1 ring-brand",
+                            active && "border-brand bg-brand-soft/60 ring-1 ring-brand",
                           )}
                         >
-                          {p.recomendado && <span className="absolute top-3 right-3 rounded-full bg-highlight px-2 py-0.5 text-[11px] font-semibold">Mais escolhido</span>}
-                          <span className="font-semibold">{p.nome}</span>
+                          {p.recommended && <span className="absolute top-3 right-3 rounded-full bg-highlight px-2 py-0.5 text-[11px] font-semibold">Mais escolhido</span>}
+                          <span className="font-semibold">{p.name}</span>
                           <span className="flex items-baseline gap-1">
-                            <span className="font-heading text-2xl font-bold text-brand">{preco.principal}</span>
-                            <span className="text-xs text-muted-foreground">{preco.sufixo}</span>
+                            <span className="font-heading text-2xl font-bold text-brand">{price.principal}</span>
+                            <span className="text-xs text-muted-foreground">{price.suffix}</span>
                           </span>
                           <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                            {RECURSOS_PLANO.map((r) => {
-                              const v = r.valor(p);
+                            {PLAN_RESOURCES.map((r) => {
+                              const v = r.value(p);
                               if (v === false) return null;
                               return (
-                                <li key={r.chave} className="flex items-center gap-1">
+                                <li key={r.key} className="flex items-center gap-1">
                                   <Check className="size-3 text-success" aria-hidden />
                                   {typeof v === "string" ? `${v} ${r.label.toLowerCase()}` : r.label}
                                 </li>
@@ -231,95 +231,95 @@ export function CadastroWizard({ planos, planoInicialSlug }: Props) {
                 )}
               />
             )}
-            {errors.plano_id && <p className="mt-2 text-xs text-destructive">{errors.plano_id.message}</p>}
+            {errors.plan_id && <p className="mt-2 text-xs text-destructive">{errors.plan_id.message}</p>}
           </section>
         )}
 
         {/* ------------------------------------------------------- Etapa 3 */}
-        {etapa === 3 && (
+        {step === 3 && (
           <section aria-labelledby="etapa-dados" className="space-y-6">
             <div>
               <h2 id="etapa-dados" className="text-xl font-bold">
                 Seus dados
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Perfil <strong className="text-foreground">{TIPOS_ANUNCIANTE.find((t) => t.valor === tipo)?.titulo}</strong>
-                {planoEscolhido && (
+                Perfil <strong className="text-foreground">{ADVERTISER_TYPES.find((t) => t.value === type)?.title}</strong>
+                {chosenPlan && (
                   <>
                     {" "}
-                    · Plano <strong className="text-foreground">{planoEscolhido.nome}</strong>
+                    · Plano <strong className="text-foreground">{chosenPlan.name}</strong>
                   </>
                 )}{" "}
-                <button type="button" onClick={() => setEtapa(1)} className="text-brand underline-offset-4 hover:underline">
+                <button type="button" onClick={() => setStep(1)} className="text-brand underline-offset-4 hover:underline">
                   alterar
                 </button>
               </p>
             </div>
 
-            {erroGeral && (
+            {generalError && (
               <Alert variant="destructive">
-                <AlertDescription>{erroGeral}</AlertDescription>
+                <AlertDescription>{generalError}</AlertDescription>
               </Alert>
             )}
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo label={proprietario ? "Nome completo" : tipo === "imobiliaria" ? "Nome da imobiliária" : "Nome completo"} htmlFor="cad-nome" obrigatorio erro={errors.nome?.message} className="sm:col-span-2">
-                <Input id="cad-nome" className="h-10" autoComplete={tipo === "imobiliaria" ? "organization" : "name"} aria-invalid={!!errors.nome} {...register("nome")} />
-              </Campo>
-              <Campo label={tipo === "imobiliaria" ? "CNPJ" : "CPF"} htmlFor="cad-documento" obrigatorio erro={errors.documento?.message}>
+              <Field label={owner ? "Nome completo" : type === "imobiliaria" ? "Nome da imobiliária" : "Nome completo"} htmlFor="cad-nome" required error={errors.name?.message} className="sm:col-span-2">
+                <Input id="cad-nome" className="h-10" autoComplete={type === "imobiliaria" ? "organization" : "name"} aria-invalid={!!errors.name} {...register("name")} />
+              </Field>
+              <Field label={type === "imobiliaria" ? "CNPJ" : "CPF"} htmlFor="cad-documento" required error={errors.document?.message}>
                 <Input
                   id="cad-documento"
                   inputMode="numeric"
                   className="h-10"
-                  placeholder={tipo === "imobiliaria" ? "00.000.000/0000-00" : "000.000.000-00"}
-                  aria-invalid={!!errors.documento}
-                  {...register("documento", { onChange: (e) => setValue("documento", tipo === "imobiliaria" ? mascaraCNPJ(e.target.value) : mascaraCPF(e.target.value)) })}
+                  placeholder={type === "imobiliaria" ? "00.000.000/0000-00" : "000.000.000-00"}
+                  aria-invalid={!!errors.document}
+                  {...register("document", { onChange: (e) => setValue("document", type === "imobiliaria" ? maskCNPJ(e.target.value) : maskCPF(e.target.value)) })}
                 />
-              </Campo>
-              <Campo label="E-mail" htmlFor="cad-email" obrigatorio erro={errors.email?.message} dica="Será seu login no painel.">
+              </Field>
+              <Field label="E-mail" htmlFor="cad-email" required error={errors.email?.message} tip="Será seu login no painel.">
                 <Input id="cad-email" type="email" className="h-10" autoComplete="email" aria-invalid={!!errors.email} {...register("email")} />
-              </Campo>
-              <Campo label="Senha" htmlFor="cad-senha" obrigatorio erro={errors.senha?.message} dica="Mínimo de 6 caracteres.">
-                <Input id="cad-senha" type="password" className="h-10" autoComplete="new-password" aria-invalid={!!errors.senha} {...register("senha")} />
-              </Campo>
-              <Campo label="Confirmar senha" htmlFor="cad-senha2" obrigatorio erro={errors.confirmar_senha?.message}>
-                <Input id="cad-senha2" type="password" className="h-10" autoComplete="new-password" aria-invalid={!!errors.confirmar_senha} {...register("confirmar_senha")} />
-              </Campo>
-              <Campo label="Telefone 1" htmlFor="cad-tel1" obrigatorio erro={errors.telefone?.message}>
-                <Input id="cad-tel1" type="tel" inputMode="tel" className="h-10" placeholder="(24) 99999-9999" autoComplete="tel" aria-invalid={!!errors.telefone} {...register("telefone", { onChange: (e) => setValue("telefone", mascaraTelefone(e.target.value)) })} />
-              </Campo>
-              <Campo label="Telefone 2 / WhatsApp" htmlFor="cad-tel2" erro={errors.telefone2?.message}>
-                <Input id="cad-tel2" type="tel" inputMode="tel" className="h-10" placeholder="(24) 99999-9999" aria-invalid={!!errors.telefone2} {...register("telefone2", { onChange: (e) => setValue("telefone2", mascaraTelefone(e.target.value)) })} />
-              </Campo>
+              </Field>
+              <Field label="Senha" htmlFor="cad-senha" required error={errors.password?.message} tip="Mínimo de 6 caracteres.">
+                <Input id="cad-senha" type="password" className="h-10" autoComplete="new-password" aria-invalid={!!errors.password} {...register("password")} />
+              </Field>
+              <Field label="Confirmar senha" htmlFor="cad-senha2" required error={errors.confirm_password?.message}>
+                <Input id="cad-senha2" type="password" className="h-10" autoComplete="new-password" aria-invalid={!!errors.confirm_password} {...register("confirm_password")} />
+              </Field>
+              <Field label="Telefone 1" htmlFor="cad-tel1" required error={errors.phone?.message}>
+                <Input id="cad-tel1" type="tel" inputMode="tel" className="h-10" placeholder="(24) 99999-9999" autoComplete="tel" aria-invalid={!!errors.phone} {...register("phone", { onChange: (e) => setValue("phone", maskPhone(e.target.value)) })} />
+              </Field>
+              <Field label="Telefone 2 / WhatsApp" htmlFor="cad-tel2" error={errors.phone2?.message}>
+                <Input id="cad-tel2" type="tel" inputMode="tel" className="h-10" placeholder="(24) 99999-9999" aria-invalid={!!errors.phone2} {...register("phone2", { onChange: (e) => setValue("phone2", maskPhone(e.target.value)) })} />
+              </Field>
 
-              {!proprietario && (
+              {!owner && (
                 <>
-                  <Campo label="Pessoa de contato" htmlFor="cad-contato" erro={errors.contato?.message}>
-                    <Input id="cad-contato" className="h-10" {...register("contato")} />
-                  </Campo>
-                  <Campo label="CRECI" htmlFor="cad-creci" obrigatorio erro={errors.creci?.message}>
+                  <Field label="Pessoa de contato" htmlFor="cad-contato" error={errors.contact?.message}>
+                    <Input id="cad-contato" className="h-10" {...register("contact")} />
+                  </Field>
+                  <Field label="CRECI" htmlFor="cad-creci" required error={errors.creci?.message}>
                     <Input id="cad-creci" className="h-10" placeholder="Ex.: J-1234 ou 12345" aria-invalid={!!errors.creci} {...register("creci")} />
-                  </Campo>
-                  <Campo label="Site" htmlFor="cad-site" erro={errors.site?.message}>
+                  </Field>
+                  <Field label="Site" htmlFor="cad-site" error={errors.site?.message}>
                     <Input id="cad-site" type="url" inputMode="url" className="h-10" placeholder="https://" autoComplete="url" {...register("site")} />
-                  </Campo>
-                  <Campo label="Cupom de desconto" htmlFor="cad-cupom" erro={errors.cupom?.message}>
-                    <Input id="cad-cupom" className="h-10" {...register("cupom")} />
-                  </Campo>
-                  <Campo label="Endereço" htmlFor="cad-endereco" erro={errors.endereco?.message} className="sm:col-span-2">
-                    <Input id="cad-endereco" className="h-10" autoComplete="street-address" {...register("endereco")} />
-                  </Campo>
+                  </Field>
+                  <Field label="Cupom de desconto" htmlFor="cad-cupom" error={errors.coupon?.message}>
+                    <Input id="cad-cupom" className="h-10" {...register("coupon")} />
+                  </Field>
+                  <Field label="Endereço" htmlFor="cad-endereco" error={errors.address?.message} className="sm:col-span-2">
+                    <Input id="cad-endereco" className="h-10" autoComplete="street-address" {...register("address")} />
+                  </Field>
                 </>
               )}
             </div>
 
             <Controller
               control={control}
-              name="aceite_termos"
+              name="accepted_terms"
               render={({ field }) => (
                 <div className="flex flex-col gap-1.5">
                   <label className="flex items-start gap-3 text-sm">
-                    <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} className="mt-0.5" aria-invalid={!!errors.aceite_termos} />
+                    <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} className="mt-0.5" aria-invalid={!!errors.accepted_terms} />
                     <span>
                       Li e aceito os{" "}
                       <Link href="/termos-de-uso" target="_blank" className="font-medium text-brand underline-offset-4 hover:underline">
@@ -328,15 +328,15 @@ export function CadastroWizard({ planos, planoInicialSlug }: Props) {
                       .
                     </span>
                   </label>
-                  {errors.aceite_termos && <p className="text-xs font-medium text-destructive">{errors.aceite_termos.message}</p>}
+                  {errors.accepted_terms && <p className="text-xs font-medium text-destructive">{errors.accepted_terms.message}</p>}
                 </div>
               )}
             />
 
-            {planoPago && (
+            {paidPlan && (
               <p className="flex items-start gap-2 rounded-lg bg-brand-soft/60 p-3 text-sm text-foreground/80">
                 <Info className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />
-                Seu cadastro é criado agora; o plano {planoEscolhido?.nome} será ativado após confirmação da nossa equipe. Enquanto isso você já pode preparar seus anúncios.
+                Seu cadastro é criado agora; o plano {chosenPlan?.name} será ativado após confirmação da nossa equipe. Enquanto isso você já pode preparar seus anúncios.
               </p>
             )}
           </section>
@@ -344,8 +344,8 @@ export function CadastroWizard({ planos, planoInicialSlug }: Props) {
 
         {/* --------------------------------------------------------- Ações */}
         <div className="mt-8 flex items-center justify-between gap-3 border-t pt-6">
-          {etapa > 1 ? (
-            <Button type="button" variant="ghost" onClick={() => setEtapa((e) => (e - 1) as Etapa)} disabled={enviando}>
+          {step > 1 ? (
+            <Button type="button" variant="ghost" onClick={() => setStep((e) => (e - 1) as Step)} disabled={sending}>
               <ArrowLeft data-icon="inline-start" />
               Voltar
             </Button>
@@ -357,15 +357,15 @@ export function CadastroWizard({ planos, planoInicialSlug }: Props) {
               </Link>
             </p>
           )}
-          {etapa < 3 ? (
-            <Button type="button" size="lg" onClick={avancar}>
+          {step < 3 ? (
+            <Button type="button" size="lg" onClick={advance}>
               Continuar
               <ArrowRight data-icon="inline-end" />
             </Button>
           ) : (
-            <Button type="submit" size="lg" disabled={enviando} className="bg-cta text-cta-foreground hover:bg-cta/90">
-              {enviando ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Check data-icon="inline-start" />}
-              {enviando ? "Criando conta..." : "Criar minha conta"}
+            <Button type="submit" size="lg" disabled={sending} className="bg-cta text-cta-foreground hover:bg-cta/90">
+              {sending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Check data-icon="inline-start" />}
+              {sending ? "Criando conta..." : "Criar minha conta"}
             </Button>
           )}
         </div>

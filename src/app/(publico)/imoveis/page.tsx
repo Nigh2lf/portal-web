@@ -3,65 +3,65 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/layout/page-header";
 import { Container } from "@/components/layout/container";
-import { BuscaPaginaSkeleton } from "@/features/imoveis/components/busca-skeleton";
-import { ResultadoBusca } from "@/features/imoveis/components/resultado-busca";
-import { buscarImoveis, carregarBusca, resolverIdsLegado } from "@/features/imoveis/server/busca";
+import { SearchPageSkeleton } from "@/features/properties/components/search-skeleton";
+import { SearchResults } from "@/features/properties/components/search-results";
+import { searchProperties, loadSearch, resolveLegacyIds } from "@/features/properties/server/search";
 import { getRepository } from "@/lib/api";
-import type { BuscaFiltros, Portal } from "@/lib/api/types";
-import { linkBusca, parseFiltros } from "@/lib/busca/filtros";
-import { lerFavoritos } from "@/lib/favoritos/cookie";
-import { lerVisao } from "@/features/imoveis/visao";
+import type { SearchFilters, Portal } from "@/lib/api/types";
+import { searchLink, parseFilters } from "@/lib/search/filters";
+import { readFavorites } from "@/lib/favorites/cookie";
+import { readView } from "@/features/properties/view";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 
 export async function generateMetadata({ searchParams }: PageProps<"/imoveis">): Promise<Metadata> {
   const [sp, portal] = await Promise.all([searchParams, getPortal()]);
-  const filtros = parseFiltros(sp);
-  const resultado = await buscarImoveis(portal.id, filtros);
-  const titulo = filtros.pagina > 1 ? `${resultado.titulo} - Página ${filtros.pagina}` : resultado.titulo;
-  return montarMetadata(portal, {
-    titulo,
-    descricao: resultado.descricao_seo,
-    path: linkBusca(filtros),
-    imagem: resultado.resultados[0]?.foto_principal_url ?? undefined,
-    noindex: Boolean(filtros.codigo || filtros.anunciante),
+  const filters = parseFilters(sp);
+  const result = await searchProperties(portal.id, filters);
+  const title = filters.page > 1 ? `${result.title} - Página ${filters.page}` : result.title;
+  return buildMetadata(portal, {
+    title,
+    description: result.seo_description,
+    path: searchLink(filters),
+    image: result.results[0]?.main_photo_url ?? undefined,
+    noindex: Boolean(filters.code || filters.advertiser),
   });
 }
 
 /**
  * A página em si só resolve o portal e os filtros (rápido). A consulta à API fica
- * em `CorpoBusca`, dentro de um Suspense com `key` dos filtros: assim o skeleton
+ * em `SearchBody`, dentro de um Suspense com `key` dos filtros: assim o skeleton
  * aparece também quando só a query string muda (abas, ordenação, paginação),
  * caso em que o `loading.tsx` não é exibido pelo App Router.
  */
-export default async function BuscaPage({ searchParams }: PageProps<"/imoveis">) {
+export default async function SearchPage({ searchParams }: PageProps<"/imoveis">) {
   const [sp, portal] = await Promise.all([searchParams, getPortal()]);
-  const filtros = parseFiltros(sp);
+  const filters = parseFilters(sp);
 
-  const urlLimpa = await resolverIdsLegado(sp, portal.id, filtros);
-  if (urlLimpa) redirect(urlLimpa);
+  const cleanUrl = await resolveLegacyIds(sp, portal.id, filters);
+  if (cleanUrl) redirect(cleanUrl);
 
   return (
-    <Suspense key={JSON.stringify(filtros)} fallback={<BuscaPaginaSkeleton />}>
-      <CorpoBusca portal={portal} filtros={filtros} />
+    <Suspense key={JSON.stringify(filters)} fallback={<SearchPageSkeleton />}>
+      <SearchBody portal={portal} filters={filters} />
     </Suspense>
   );
 }
 
-async function CorpoBusca({ portal, filtros }: { portal: Portal; filtros: BuscaFiltros }) {
-  const [repo, favoritos, visao] = await Promise.all([getRepository(), lerFavoritos(), lerVisao()]);
-  const [dados, banner] = await Promise.all([carregarBusca(portal, filtros), repo.getPublicidade(portal.id, "banner_lista")]);
-  const sugestoes = dados.resultado.total === 0 ? await repo.getPesquisasPopulares(portal.id, 8) : [];
+async function SearchBody({ portal, filters }: { portal: Portal; filters: SearchFilters }) {
+  const [repo, favorites, view] = await Promise.all([getRepository(), readFavorites(), readView()]);
+  const [data, banner] = await Promise.all([loadSearch(portal, filters), repo.getAdvertisement(portal.id, "banner_lista")]);
+  const suggestions = data.result.total === 0 ? await repo.getPopularSearches(portal.id, 8) : [];
 
-  const crumbs = [{ nome: "Imóveis", href: "/imoveis" }, { nome: dados.resultado.titulo }];
+  const crumbs = [{ name: "Imóveis", href: "/imoveis" }, { name: data.result.title }];
 
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd(portal, [{ nome: "Início", href: "/" }, { nome: "Imóveis", href: "/imoveis" }, { nome: dados.resultado.titulo, href: linkBusca(filtros) }])} />
-      <PageHeader titulo={dados.resultado.titulo} subtitulo={`Imóveis anunciados no ${portal.nome}. Filtre por bairro, tipo, quartos e faixa de preço.`} crumbs={crumbs} compacto />
+      <JsonLd data={breadcrumbJsonLd(portal, [{ name: "Início", href: "/" }, { name: "Imóveis", href: "/imoveis" }, { name: data.result.title, href: searchLink(filters) }])} />
+      <PageHeader title={data.result.title} subtitle={`Imóveis anunciados no ${portal.name}. Filtre por bairro, tipo, quartos e faixa de preço.`} crumbs={crumbs} compact />
       <Container className="py-6 sm:py-8">
-        <ResultadoBusca portal={portal} filtros={filtros} dados={dados} favoritos={favoritos} banner={banner} sugestoes={sugestoes} visao={visao} />
+        <SearchResults portal={portal} filters={filters} data={data} favorites={favorites} banner={banner} suggestions={suggestions} view={view} />
       </Container>
     </>
   );

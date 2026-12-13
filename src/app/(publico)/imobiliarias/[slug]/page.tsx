@@ -3,55 +3,55 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
-import type { AnuncianteResumo, BuscaFiltros, Portal } from "@/lib/api/types";
+import type { AdvertiserSummary, SearchFilters, Portal } from "@/lib/api/types";
 import { Container } from "@/components/layout/container";
-import { AnuncianteBox } from "@/features/imoveis/components/anunciante-box";
-import { BuscaCorpoSkeleton } from "@/features/imoveis/components/busca-skeleton";
-import { ResultadoBusca } from "@/features/imoveis/components/resultado-busca";
-import { carregarBusca } from "@/features/imoveis/server/busca";
+import { AdvertiserBox } from "@/features/properties/components/advertiser-box";
+import { SearchBodySkeleton } from "@/features/properties/components/search-skeleton";
+import { SearchResults } from "@/features/properties/components/search-results";
+import { loadSearch } from "@/features/properties/server/search";
 import { getRepository } from "@/lib/api";
-import { OBJETIVOS, linkBusca, parseFiltros } from "@/lib/busca/filtros";
-import { lerFavoritos } from "@/lib/favoritos/cookie";
-import { lerVisao } from "@/features/imoveis/visao";
+import { GOALS, searchLink, parseFilters } from "@/lib/search/filters";
+import { readFavorites } from "@/lib/favorites/cookie";
+import { readView } from "@/features/properties/view";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { formatarNumero, plural } from "@/lib/utils/format";
+import { formatNumber, plural } from "@/lib/utils/format";
 
 type Props = PageProps<"/imobiliarias/[slug]">;
 
 async function resolver(props: Props) {
   const [{ slug }, sp, portal, repo] = await Promise.all([props.params, props.searchParams, getPortal(), getRepository()]);
-  const anunciante = await repo.getAnunciantePublico(portal.id, slug);
-  return { slug, sp, portal, repo, anunciante };
+  const advertiser = await repo.getPublicAdvertiser(portal.id, slug);
+  return { slug, sp, portal, repo, anunciante: advertiser };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { slug, portal, anunciante } = await resolver(props);
-  if (!anunciante) return montarMetadata(portal, { titulo: "Anunciante não encontrado", noindex: true });
-  const tipo = anunciante.tipo === "imobiliaria" ? "Imobiliária" : anunciante.tipo === "corretor" ? "Corretor" : "Anunciante";
-  return montarMetadata(portal, {
-    titulo: `${anunciante.nome} - Imóveis à venda e para alugar`,
-    descricao: `${tipo} ${anunciante.nome}${anunciante.creci ? ` (CRECI ${anunciante.creci})` : ""}${anunciante.endereco ? `, ${anunciante.endereco}` : ""}. ${anunciante.total_imoveis} imóveis anunciados no ${portal.nome}.`,
+  const { slug, portal, anunciante: advertiser } = await resolver(props);
+  if (!advertiser) return buildMetadata(portal, { title: "Anunciante não encontrado", noindex: true });
+  const type = advertiser.type === "imobiliaria" ? "Imobiliária" : advertiser.type === "corretor" ? "Corretor" : "Anunciante";
+  return buildMetadata(portal, {
+    title: `${advertiser.name} - Imóveis à venda e para alugar`,
+    description: `${type} ${advertiser.name}${advertiser.creci ? ` (CRECI ${advertiser.creci})` : ""}${advertiser.address ? `, ${advertiser.address}` : ""}. ${advertiser.total_properties} imóveis anunciados no ${portal.name}.`,
     path: `/imobiliarias/${slug}`,
-    imagem: anunciante.logo_url,
+    image: advertiser.logo_url,
   });
 }
 
 export default async function HotsitePage(props: Props) {
-  const { slug, sp, portal, anunciante } = await resolver(props);
-  if (!anunciante) notFound();
+  const { slug, sp, portal, anunciante: advertiser } = await resolver(props);
+  if (!advertiser) notFound();
 
   const base = `/imobiliarias/${slug}`;
   // Na UI o anunciante está no caminho; só a chamada ao repositório recebe o filtro.
-  const filtrosUI: BuscaFiltros = { ...parseFiltros(sp), anunciante: undefined };
+  const filtersUI: SearchFilters = { ...parseFilters(sp), advertiser: undefined };
 
-  const diretorio = `/${portal.slug_imobiliarias}`;
-  const rotuloTipo = anunciante.tipo === "imobiliaria" ? "Imobiliária" : anunciante.tipo === "corretor" ? "Corretor" : "Anunciante";
+  const directory = `/${portal.agencies_slug}`;
+  const typeLabel = advertiser.type === "imobiliaria" ? "Imobiliária" : advertiser.type === "corretor" ? "Corretor" : "Anunciante";
 
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd(portal, [{ nome: "Início", href: "/" }, { nome: "Imobiliárias", href: diretorio }, { nome: anunciante.nome, href: base }])} />
+      <JsonLd data={breadcrumbJsonLd(portal, [{ name: "Início", href: "/" }, { name: "Imobiliárias", href: directory }, { name: advertiser.name, href: base }])} />
 
       <section className="border-b bg-gradient-to-br from-brand-soft/80 via-background to-background">
         <Container className="py-6 sm:py-8">
@@ -64,14 +64,14 @@ export default async function HotsitePage(props: Props) {
               </li>
               <li className="flex items-center gap-1">
                 <ChevronRight className="size-3.5" aria-hidden />
-                <Link href={diretorio} className="hover:text-foreground">
+                <Link href={directory} className="hover:text-foreground">
                   Imobiliárias
                 </Link>
               </li>
               <li className="flex items-center gap-1">
                 <ChevronRight className="size-3.5" aria-hidden />
                 <span className="text-foreground" aria-current="page">
-                  {anunciante.nome}
+                  {advertiser.name}
                 </span>
               </li>
             </ol>
@@ -80,26 +80,26 @@ export default async function HotsitePage(props: Props) {
           <div className="card-elevated grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
             <div>
               <h1 className="sr-only">
-                {rotuloTipo} {anunciante.nome}
+                {typeLabel} {advertiser.name}
               </h1>
-              <AnuncianteBox anunciante={anunciante} portalNome={portal.nome} completo linkHotsite={false} className="sm:max-w-md" />
+              <AdvertiserBox advertiser={advertiser} portalName={portal.name} complete linkHotsite={false} className="sm:max-w-md" />
             </div>
             <dl className="grid grid-cols-3 gap-3 lg:w-80">
-              {OBJETIVOS.map((o) => {
-                const total = anunciante.totais_por_objetivo[o.valor];
+              {GOALS.map((o) => {
+                const total = advertiser.totals_by_goal[o.value];
                 return (
-                  <div key={o.valor} className="rounded-xl bg-muted/60 px-3 py-3 text-center">
+                  <div key={o.value} className="rounded-xl bg-muted/60 px-3 py-3 text-center">
                     <dt className="text-xs font-medium text-muted-foreground">{o.label}</dt>
                     <dd className="mt-1 font-heading text-2xl font-bold text-brand tabular-nums">
-                      <Link href={linkBusca({ objetivo: o.valor }, base)} className="hover:underline">
-                        {formatarNumero(total)}
+                      <Link href={searchLink({ goal: o.value }, base)} className="hover:underline">
+                        {formatNumber(total)}
                       </Link>
                     </dd>
                   </div>
                 );
               })}
               <div className="col-span-3 text-center text-xs text-muted-foreground">
-                {formatarNumero(anunciante.total_imoveis)} {plural(anunciante.total_imoveis, "imóvel anunciado", "imóveis anunciados")} no {portal.nome}
+                {formatNumber(advertiser.total_properties)} {plural(advertiser.total_properties, "imóvel anunciado", "imóveis anunciados")} no {portal.name}
               </div>
             </dl>
           </div>
@@ -107,10 +107,10 @@ export default async function HotsitePage(props: Props) {
       </section>
 
       <Container className="py-6 sm:py-8">
-        <h2 className="mb-5 text-2xl font-bold text-brand">Imóveis de {anunciante.nome}</h2>
+        <h2 className="mb-5 text-2xl font-bold text-brand">Imóveis de {advertiser.name}</h2>
         {/* `key` nos filtros: o skeleton aparece também quando só a query string muda. */}
-        <Suspense key={JSON.stringify(filtrosUI)} fallback={<BuscaCorpoSkeleton />}>
-          <ResultadosHotsite portal={portal} anunciante={anunciante} filtros={filtrosUI} base={base} />
+        <Suspense key={JSON.stringify(filtersUI)} fallback={<SearchBodySkeleton />}>
+          <HotsiteResults portal={portal} advertiser={advertiser} filters={filtersUI} base={base} />
         </Suspense>
       </Container>
     </>
@@ -118,9 +118,9 @@ export default async function HotsitePage(props: Props) {
 }
 
 /** Parte lenta (busca na API), separada para a página responder antes dela. */
-async function ResultadosHotsite({ portal, anunciante, filtros, base }: { portal: Portal; anunciante: AnuncianteResumo; filtros: BuscaFiltros; base: string }) {
-  const [repo, favoritos, visao] = await Promise.all([getRepository(), lerFavoritos(), lerVisao()]);
-  const filtrosRepo: BuscaFiltros = { ...filtros, anunciante: anunciante.slug };
-  const [dados, banner] = await Promise.all([carregarBusca(portal, filtrosRepo, { anuncianteId: anunciante.id }), repo.getPublicidade(portal.id, "banner_lista")]);
-  return <ResultadoBusca portal={portal} filtros={filtros} dados={dados} favoritos={favoritos} banner={banner} base={base} anuncianteId={anunciante.id} visao={visao} />;
+async function HotsiteResults({ portal, advertiser, filters, base }: { portal: Portal; advertiser: AdvertiserSummary; filters: SearchFilters; base: string }) {
+  const [repo, favorites, view] = await Promise.all([getRepository(), readFavorites(), readView()]);
+  const filtersRepo: SearchFilters = { ...filters, advertiser: advertiser.slug };
+  const [data, banner] = await Promise.all([loadSearch(portal, filtersRepo, { advertiserId: advertiser.id }), repo.getAdvertisement(portal.id, "banner_lista")]);
+  return <SearchResults portal={portal} filters={filters} data={data} favorites={favorites} banner={banner} base={base} advertiserId={advertiser.id} view={view} />;
 }

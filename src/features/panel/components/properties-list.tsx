@@ -1,22 +1,22 @@
 import Link from "next/link";
 import { Eye } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { Imovel } from "@/lib/api/types";
-import { formatarData, formatarMoeda, formatarNumero } from "@/lib/utils/format";
-import { FotoImovel } from "./foto-imovel";
-import { ImovelAcoes } from "./imovel-acoes";
-import { DestaqueBadge, StatusBadge } from "./status-badge";
+import type { Property } from "@/lib/api/types";
+import { formatDate, formatCurrency, formatNumber } from "@/lib/utils/format";
+import { PropertyImage } from "./property-image";
+import { PropertyActions } from "./property-actions";
+import { FeaturedBadge, StatusBadge } from "./status-badge";
 
-function Precos({ i }: { i: Imovel }) {
-  const itens = [
-    i.preco_venda ? { r: "Venda", v: formatarMoeda(i.preco_venda) } : null,
-    i.preco_locacao ? { r: "Aluguel", v: `${formatarMoeda(i.preco_locacao)}/mês` } : null,
-    i.preco_temporada ? { r: "Temporada", v: `${formatarMoeda(i.preco_temporada)}/dia` } : null,
+function Prices({ i }: { i: Property }) {
+  const items = [
+    i.sale_price ? { r: "Venda", v: formatCurrency(i.sale_price) } : null,
+    i.rent_price ? { r: "Aluguel", v: `${formatCurrency(i.rent_price)}/mês` } : null,
+    i.seasonal_price ? { r: "Temporada", v: `${formatCurrency(i.seasonal_price)}/dia` } : null,
   ].filter((x): x is { r: string; v: string } => Boolean(x));
-  if (itens.length === 0) return <span className="text-muted-foreground">Sob consulta</span>;
+  if (items.length === 0) return <span className="text-muted-foreground">Sob consulta</span>;
   return (
     <ul className="flex flex-col gap-0.5 text-sm">
-      {itens.map((p) => (
+      {items.map((p) => (
         <li key={p.r} className="whitespace-nowrap">
           <span className="text-xs text-muted-foreground">{p.r}: </span>
           <span className="font-medium tabular-nums">{p.v}</span>
@@ -26,7 +26,7 @@ function Precos({ i }: { i: Imovel }) {
   );
 }
 
-export function ImoveisLista({ imoveis }: { imoveis: Imovel[] }) {
+export function PropertiesList({ properties }: { properties: Property[] }) {
   return (
     <>
       {/* Tabela (md+) */}
@@ -46,36 +46,36 @@ export function ImoveisLista({ imoveis }: { imoveis: Imovel[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {imoveis.map((i) => (
+            {properties.map((i) => (
               <TableRow key={i.id}>
                 <TableCell>
-                  <Link href={`/painel/imoveis/${i.id}/fotos`} aria-label={`Fotos do imóvel ${i.codigo}`}>
-                    <FotoImovel src={i.foto_principal_url} alt="" className="h-14 w-20 rounded-md" sizes="80px" />
+                  <Link href={`/painel/imoveis/${i.id}/fotos`} aria-label={`Fotos do imóvel ${i.code}`}>
+                    <PropertyImage src={i.main_photo_url} alt="" className="h-14 w-20 rounded-md" sizes="80px" />
                   </Link>
                 </TableCell>
                 <TableCell className="max-w-xs whitespace-normal">
                   <Link href={`/painel/imoveis/${i.id}/editar`} className="font-medium hover:text-brand hover:underline">
-                    {i.titulo}
+                    {i.title}
                   </Link>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    Cód. <span className="font-medium text-foreground">{i.codigo}</span> · {i.tipo_nome} · {i.fotos.length} {i.fotos.length === 1 ? "foto" : "fotos"}
+                    Cód. <span className="font-medium text-foreground">{i.code}</span> · {i.type_name} · {i.photos.length} {i.photos.length === 1 ? "foto" : "fotos"}
                   </p>
                 </TableCell>
                 <TableCell>
-                  <Precos i={i} />
+                  <Prices i={i} />
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
-                    <StatusBadge imovel={i} />
-                    {i.tipo_anuncio !== "normal" && <DestaqueBadge tipo={i.tipo_anuncio} />}
+                    <StatusBadge property={i} />
+                    {i.ad_type !== "normal" && <FeaturedBadge type={i.ad_type} />}
                   </div>
                 </TableCell>
-                <TableCell className="text-right tabular-nums">{formatarNumero(i.visualizacoes)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatNumber(i.views)}</TableCell>
                 <TableCell className="text-muted-foreground">
-                  <time dateTime={i.atualizado_em}>{formatarData(i.atualizado_em)}</time>
+                  <time dateTime={i.updated_at}>{formatDate(i.updated_at)}</time>
                 </TableCell>
                 <TableCell className="text-right">
-                  <ImovelAcoes imovel={i} />
+                  <PropertyActions property={i} />
                 </TableCell>
               </TableRow>
             ))}
@@ -85,29 +85,29 @@ export function ImoveisLista({ imoveis }: { imoveis: Imovel[] }) {
 
       {/* Cards (mobile) */}
       <ul className="flex flex-col gap-3 md:hidden">
-        {imoveis.map((i) => (
+        {properties.map((i) => (
           <li key={i.id} className="card-elevated flex gap-3 p-3">
-            <Link href={`/painel/imoveis/${i.id}/fotos`} aria-label={`Fotos do imóvel ${i.codigo}`} className="shrink-0">
-              <FotoImovel src={i.foto_principal_url} alt="" className="h-20 w-24 rounded-md" sizes="96px" />
+            <Link href={`/painel/imoveis/${i.id}/fotos`} aria-label={`Fotos do imóvel ${i.code}`} className="shrink-0">
+              <PropertyImage src={i.main_photo_url} alt="" className="h-20 w-24 rounded-md" sizes="96px" />
             </Link>
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs text-muted-foreground">Cód. {i.codigo}</p>
+                  <p className="text-xs text-muted-foreground">Cód. {i.code}</p>
                   <Link href={`/painel/imoveis/${i.id}/editar`} className="line-clamp-2 text-sm font-medium hover:text-brand">
-                    {i.titulo}
+                    {i.title}
                   </Link>
                 </div>
-                <ImovelAcoes imovel={i} />
+                <PropertyActions property={i} />
               </div>
               <div className="mt-1.5">
-                <Precos i={i} />
+                <Prices i={i} />
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                <StatusBadge imovel={i} />
-                {i.tipo_anuncio !== "normal" && <DestaqueBadge tipo={i.tipo_anuncio} />}
+                <StatusBadge property={i} />
+                {i.ad_type !== "normal" && <FeaturedBadge type={i.ad_type} />}
                 <span className="ml-auto inline-flex items-center gap-1 tabular-nums">
-                  <Eye className="size-3.5" aria-hidden /> {formatarNumero(i.visualizacoes)}
+                  <Eye className="size-3.5" aria-hidden /> {formatNumber(i.views)}
                 </span>
               </div>
             </div>

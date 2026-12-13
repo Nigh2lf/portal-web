@@ -2,67 +2,67 @@
 
 import { useEffect, useState } from "react";
 import { Check, ChevronDown, LoaderCircle, Search, X } from "lucide-react";
-import type { Bairro, BuscaFiltros, ImovelTipo, Objetivo } from "@/lib/api/types";
+import type { Neighborhood, SearchFilters, PropertyType, Goal } from "@/lib/api/types";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Slider } from "@/components/ui/slider";
-import { listarBairros } from "@/features/imoveis/actions";
-import { OBJETIVOS, degrausPreco } from "@/lib/busca/filtros";
-import { formatarMoeda } from "@/lib/utils/format";
+import { fetchNeighborhoods } from "@/features/properties/actions";
+import { GOALS, priceSteps } from "@/lib/search/filters";
+import { formatCurrency } from "@/lib/utils/format";
 import { cn } from "@/lib/utils";
 
 /** Valor-sentinela dos selects ("Todos"); Radix não aceita string vazia. */
-export const TODOS = "todos";
+export const ALL = "todos";
 
-export type EstadoBusca = Pick<
-  BuscaFiltros,
-  | "objetivo"
-  | "tipos"
-  | "cidade"
-  | "bairros"
-  | "condominio"
-  | "quartos"
-  | "vagas"
-  | "valor_min"
-  | "valor_max"
+export type SearchState = Pick<
+  SearchFilters,
+  | "goal"
+  | "types"
+  | "city"
+  | "neighborhoods"
+  | "condo"
+  | "bedrooms"
+  | "parking_spaces"
+  | "min_value"
+  | "max_value"
   | "area_min"
   | "area_max"
-  | "codigo"
+  | "code"
 >;
 
-export function estadoInicial(f: Partial<BuscaFiltros>): EstadoBusca {
+export function initialState(f: Partial<SearchFilters>): SearchState {
   return {
-    objetivo: f.objetivo ?? "comprar",
-    tipos: f.tipos ?? [],
-    cidade: f.cidade,
-    bairros: f.bairros ?? [],
-    condominio: f.condominio,
-    quartos: f.quartos ?? [],
-    vagas: f.vagas ?? [],
-    valor_min: f.valor_min,
-    valor_max: f.valor_max,
+    goal: f.goal ?? "comprar",
+    types: f.types ?? [],
+    city: f.city,
+    neighborhoods: f.neighborhoods ?? [],
+    condo: f.condo,
+    bedrooms: f.bedrooms ?? [],
+    parking_spaces: f.parking_spaces ?? [],
+    min_value: f.min_value,
+    max_value: f.max_value,
     area_min: f.area_min,
     area_max: f.area_max,
-    codigo: f.codigo,
+    code: f.code,
   };
 }
 
-export function totalFiltrosAtivos(e: EstadoBusca) {
+export function activeFiltersCount(e: SearchState) {
   return [
-    e.tipos?.length,
-    e.cidade,
-    e.bairros?.length,
-    e.condominio,
-    e.quartos?.length,
-    e.vagas?.length,
-    e.valor_min,
-    e.valor_max,
+    e.types?.length,
+    e.city,
+    e.neighborhoods?.length,
+    e.condo,
+    e.bedrooms?.length,
+    e.parking_spaces?.length,
+    e.min_value,
+    e.max_value,
     e.area_min,
     e.area_max,
-    e.codigo,
+    e.code,
   ].filter(Boolean).length;
 }
 
@@ -70,70 +70,70 @@ export function totalFiltrosAtivos(e: EstadoBusca) {
  * Bairros dependentes da cidade. Mantém um cache por cidade; a lista inicial
  * (renderizada no servidor) entra no cache e as demais vêm da server action.
  */
-export function useBairros(cidadeSlug: string | undefined, iniciais: Bairro[], anuncianteId?: string) {
-  const [cache, setCache] = useState<Record<string, Bairro[]>>(() =>
-    cidadeSlug ? { [cidadeSlug]: iniciais } : {},
+export function useNeighborhoods(citySlug: string | undefined, initials: Neighborhood[], advertiserId?: string) {
+  const [cache, setCache] = useState<Record<string, Neighborhood[]>>(() =>
+    citySlug ? { [citySlug]: initials } : {},
   );
-  const emCache = cidadeSlug ? cache[cidadeSlug] : undefined;
+  const cached = citySlug ? cache[citySlug] : undefined;
 
   useEffect(() => {
-    if (!cidadeSlug || emCache) return;
-    let ativo = true;
-    listarBairros(cidadeSlug, anuncianteId)
-      .then((lista) => {
-        if (ativo) setCache((c) => ({ ...c, [cidadeSlug]: lista }));
+    if (!citySlug || cached) return;
+    let active = true;
+    fetchNeighborhoods(citySlug, advertiserId)
+      .then((list) => {
+        if (active) setCache((c) => ({ ...c, [citySlug]: list }));
       })
       .catch(() => {
-        if (ativo) setCache((c) => ({ ...c, [cidadeSlug]: [] }));
+        if (active) setCache((c) => ({ ...c, [citySlug]: [] }));
       });
     return () => {
-      ativo = false;
+      active = false;
     };
-  }, [cidadeSlug, anuncianteId, emCache]);
+  }, [citySlug, advertiserId, cached]);
 
-  return { bairros: emCache ?? [], carregando: Boolean(cidadeSlug) && !emCache };
+  return { neighborhoods: cached ?? [], loading: Boolean(citySlug) && !cached };
 }
 
 // ---------------------------------------------------------------- campos
 
-interface SelectCampoProps {
+interface SelectFieldProps {
   id: string;
   label: string;
-  valor: string | undefined;
+  value: string | undefined;
   onChange: (v: string | undefined) => void;
-  opcoes: Array<{ valor: string; label: string }>;
+  options: Array<{ value: string; label: string }>;
   placeholder?: string;
-  carregando?: boolean;
-  desabilitado?: boolean;
+  loading?: boolean;
+  disabled?: boolean;
   className?: string;
   /** Oculta o rótulo visualmente (hero). */
-  rotuloOculto?: boolean;
+  hiddenLabel?: boolean;
 }
 
-export function SelectCampo({
+export function SelectField({
   id,
   label,
-  valor,
+  value,
   onChange,
-  opcoes,
+  options,
   placeholder = "Todos",
-  carregando,
-  desabilitado,
+  loading,
+  disabled,
   className,
-  rotuloOculto,
-}: SelectCampoProps) {
+  hiddenLabel,
+}: SelectFieldProps) {
   return (
     <div className={cn("grid gap-1.5", className)}>
-      <Label htmlFor={id} className={cn(rotuloOculto && "sr-only")}>
+      <Label htmlFor={id} className={cn(hiddenLabel && "sr-only")}>
         {label}
       </Label>
       <Select
-        value={valor ?? TODOS}
-        onValueChange={(v) => onChange(v === TODOS ? undefined : v)}
-        disabled={desabilitado || carregando}
+        value={value ?? ALL}
+        onValueChange={(v) => onChange(v === ALL ? undefined : v)}
+        disabled={disabled || loading}
       >
         <SelectTrigger id={id} className="bg-card h-10 w-full" aria-label={label}>
-          {carregando ? (
+          {loading ? (
             <span className="text-muted-foreground flex items-center gap-2">
               <LoaderCircle className="size-4 animate-spin" aria-hidden /> Carregando...
             </span>
@@ -142,9 +142,9 @@ export function SelectCampo({
           )}
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={TODOS}>{placeholder}</SelectItem>
-          {opcoes.map((o) => (
-            <SelectItem key={o.valor} value={o.valor}>
+          <SelectItem value={ALL}>{placeholder}</SelectItem>
+          {options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
               {o.label}
             </SelectItem>
           ))}
@@ -323,48 +323,48 @@ export function MultiSelect({
   );
 }
 
-interface SelectBairrosProps {
+interface NeighborhoodsSelectProps {
   id: string;
   label?: string;
-  bairros: Bairro[];
-  valor: string[];
+  neighborhoods: Neighborhood[];
+  value: string[];
   onChange: (slugs: string[]) => void;
-  carregando?: boolean;
-  desabilitado?: boolean;
+  loading?: boolean;
+  disabled?: boolean;
   placeholder?: string;
   className?: string;
   /** Mostra os bairros escolhidos como etiquetas removíveis abaixo do campo. */
-  comEtiquetas?: boolean;
+  withTags?: boolean;
 }
 
 /** Seleção de vários bairros, com o total de imóveis de cada um. */
-export function SelectBairros({
+export function NeighborhoodsSelect({
   id,
   label = "Bairros",
-  bairros,
-  valor,
+  neighborhoods,
+  value,
   onChange,
-  carregando,
-  desabilitado,
+  loading,
+  disabled,
   placeholder = "Todos os bairros",
   className,
-  comEtiquetas,
-}: SelectBairrosProps) {
+  withTags,
+}: NeighborhoodsSelectProps) {
   return (
     <MultiSelect
       id={id}
       label={label}
-      options={bairros.map((b) => ({ value: b.slug, label: b.nome, hint: b.total_imoveis }))}
-      value={valor}
+      options={neighborhoods.map((b) => ({ value: b.slug, label: b.name, hint: b.total_properties }))}
+      value={value}
       onChange={onChange}
       noun={["bairro", "bairros"]}
       placeholder={placeholder}
       searchPlaceholder="Buscar bairro"
       emptyMessage="Nenhum bairro encontrado."
-      loading={carregando}
-      disabled={desabilitado}
+      loading={loading}
+      disabled={disabled}
       className={className}
-      withTags={comEtiquetas}
+      withTags={withTags}
     />
   );
 }
@@ -379,7 +379,7 @@ export function PropertyTypeSelect({
   withTags,
 }: {
   id: string;
-  types: ImovelTipo[];
+  types: PropertyType[];
   value: string[];
   onChange: (slugs: string[]) => void;
   className?: string;
@@ -389,7 +389,7 @@ export function PropertyTypeSelect({
     <MultiSelect
       id={id}
       label="Tipo de imóvel"
-      options={types.map((t) => ({ value: t.slug, label: t.nome }))}
+      options={types.map((t) => ({ value: t.slug, label: t.name }))}
       value={value}
       onChange={onChange}
       noun={["tipo", "tipos"]}
@@ -402,16 +402,16 @@ export function PropertyTypeSelect({
   );
 }
 
-export function SeletorObjetivo({
-  valor,
+export function GoalSelector({
+  value,
   onChange,
   className,
-  tamanho = "md",
+  size = "md",
 }: {
-  valor: Objetivo;
-  onChange: (o: Objetivo) => void;
+  value: Goal;
+  onChange: (o: Goal) => void;
   className?: string;
-  tamanho?: "sm" | "md";
+  size?: "sm" | "md";
 }) {
   return (
     <div
@@ -419,17 +419,17 @@ export function SeletorObjetivo({
       aria-label="Objetivo"
       className={cn("bg-muted inline-flex gap-1 rounded-xl p-1", className)}
     >
-      {OBJETIVOS.map((o) => (
+      {GOALS.map((o) => (
         <button
-          key={o.valor}
+          key={o.value}
           type="button"
           role="radio"
-          aria-checked={valor === o.valor}
-          onClick={() => onChange(o.valor)}
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
           className={cn(
             "focus-visible:ring-ring/50 flex-1 rounded-lg font-medium transition-colors focus-visible:ring-3 focus-visible:outline-none",
-            tamanho === "md" ? "px-4 py-2 text-sm" : "px-3 py-1.5 text-xs",
-            valor === o.valor
+            size === "md" ? "px-4 py-2 text-sm" : "px-3 py-1.5 text-xs",
+            value === o.value
               ? "bg-card text-brand shadow-sm"
               : "text-muted-foreground hover:text-foreground",
           )}
@@ -493,20 +493,20 @@ export function CountChips({
   );
 }
 
-export const CONDOMINIO = [
-  { valor: "dentro", label: "Dentro de condomínio" },
-  { valor: "fora", label: "Fora de condomínio" },
+export const CONDO = [
+  { value: "dentro", label: "Dentro de condomínio" },
+  { value: "fora", label: "Fora de condomínio" },
 ];
 
 // ------------------------------------------------------------------- números
 
-const inteiro = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+const integer = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
 
 /** "1.250.000" → 1250000; vazio ou zero → undefined. */
-function lerInteiro(texto: string) {
-  const digitos = texto.replace(/\D/g, "");
-  const n = Number(digitos);
-  return digitos && n > 0 ? n : undefined;
+function readInteger(text: string) {
+  const digits = text.replace(/\D/g, "");
+  const n = Number(digits);
+  return digits && n > 0 ? n : undefined;
 }
 
 // ---------------------------------------------------------------------- área
@@ -563,8 +563,8 @@ function AreaInput({
         autoComplete="off"
         aria-label={label}
         placeholder={placeholder}
-        value={value ? inteiro.format(value) : ""}
-        onChange={(e) => onChange(lerInteiro(e.target.value))}
+        value={value ? integer.format(value) : ""}
+        onChange={(e) => onChange(readInteger(e.target.value))}
         className="bg-card h-10 pr-9 tabular-nums"
       />
       <span
@@ -579,28 +579,28 @@ function AreaInput({
 
 // --------------------------------------------------------------------- preço
 
-interface FaixaPrecoProps {
-  objetivo: Objetivo;
-  maximo: number;
-  valorMin?: number;
-  valorMax?: number;
+interface PriceRangeProps {
+  goal: Goal;
+  max: number;
+  minValue?: number;
+  maxValue?: number;
   onChange: (min: number | undefined, max: number | undefined) => void;
   className?: string;
   /** Campos e slider na mesma linha em telas largas (hero da home). */
-  emLinha?: boolean;
+  inline?: boolean;
 }
 
-function CampoPreco({
+function PriceField({
   id,
-  rotulo,
+  label,
   placeholder,
-  valor,
+  value,
   onChange,
 }: {
   id: string;
-  rotulo: string;
+  label: string;
   placeholder: string;
-  valor?: number;
+  value?: number;
   onChange: (v: number | undefined) => void;
 }) {
   return (
@@ -615,29 +615,29 @@ function CampoPreco({
         id={id}
         inputMode="numeric"
         autoComplete="off"
-        aria-label={rotulo}
+        aria-label={label}
         placeholder={placeholder}
-        value={valor ? inteiro.format(valor) : ""}
-        onChange={(e) => onChange(lerInteiro(e.target.value))}
+        value={value ? integer.format(value) : ""}
+        onChange={(e) => onChange(readInteger(e.target.value))}
         className="bg-card h-10 pl-9 tabular-nums"
       />
     </div>
   );
 }
 
-function indiceMin(degraus: number[], valor?: number) {
-  if (!valor) return 0;
+function minIndex(steps: number[], value?: number) {
+  if (!value) return 0;
   let idx = 0;
-  degraus.forEach((d, i) => {
-    if (d <= valor) idx = i;
+  steps.forEach((d, i) => {
+    if (d <= value) idx = i;
   });
   return idx;
 }
 
-function indiceMax(degraus: number[], valor?: number) {
-  if (!valor) return degraus.length - 1;
-  const i = degraus.findIndex((d) => d >= valor);
-  return i === -1 ? degraus.length - 1 : i;
+function maxIndex(steps: number[], value?: number) {
+  if (!value) return steps.length - 1;
+  const i = steps.findIndex((d) => d >= value);
+  return i === -1 ? steps.length - 1 : i;
 }
 
 /**
@@ -645,65 +645,65 @@ function indiceMax(degraus: number[], valor?: number) {
  * (degraus do legado). Os dois ficam sincronizados; um valor digitado fora dos degraus
  * vale como foi digitado, e o slider mostra o degrau mais próximo.
  */
-export function FaixaPreco({
-  objetivo,
-  maximo,
-  valorMin,
-  valorMax,
+export function PriceRange({
+  goal,
+  max,
+  minValue,
+  maxValue,
   onChange,
   className,
-  emLinha,
-}: FaixaPrecoProps) {
-  const degraus = degrausPreco(objetivo, maximo);
-  const ultimo = degraus.length - 1;
-  const a = indiceMin(degraus, valorMin);
-  const b = indiceMax(degraus, valorMax);
-  const rotuloMin = a === 0 ? "Mínimo" : formatarMoeda(degraus[a]);
-  const rotuloMax = b === ultimo ? "Sem limite" : formatarMoeda(degraus[b]);
+  inline,
+}: PriceRangeProps) {
+  const steps = priceSteps(goal, max);
+  const last = steps.length - 1;
+  const a = minIndex(steps, minValue);
+  const b = maxIndex(steps, maxValue);
+  const minLabel = a === 0 ? "Mínimo" : formatCurrency(steps[a]);
+  const maxLabel = b === last ? "Sem limite" : formatCurrency(steps[b]);
 
   return (
     <div className={cn("grid gap-1.5", className)}>
       <div className="flex items-center justify-between text-sm">
         <span className="leading-none font-medium">Faixa de preço</span>
-        {!emLinha && (
+        {!inline && (
           <span className="text-muted-foreground text-xs tabular-nums">
-            {rotuloMin} — {rotuloMax}
+            {minLabel} — {maxLabel}
           </span>
         )}
       </div>
-      <div className={cn("grid gap-2", emLinha && "lg:flex lg:items-center lg:gap-4")}>
-        <div className={cn("flex items-center gap-2", emLinha && "lg:w-[22rem] lg:shrink-0")}>
-          <CampoPreco
-            id={`preco-min-${objetivo}`}
-            rotulo="Preço mínimo"
+      <div className={cn("grid gap-2", inline && "lg:flex lg:items-center lg:gap-4")}>
+        <div className={cn("flex items-center gap-2", inline && "lg:w-[22rem] lg:shrink-0")}>
+          <PriceField
+            id={`preco-min-${goal}`}
+            label="Preço mínimo"
             placeholder="Mínimo"
-            valor={valorMin}
-            onChange={(v) => onChange(v, valorMax)}
+            value={minValue}
+            onChange={(v) => onChange(v, maxValue)}
           />
           <span className="text-muted-foreground text-sm" aria-hidden>
             —
           </span>
-          <CampoPreco
-            id={`preco-max-${objetivo}`}
-            rotulo="Preço máximo"
+          <PriceField
+            id={`preco-max-${goal}`}
+            label="Preço máximo"
             placeholder="Sem limite"
-            valor={valorMax}
-            onChange={(v) => onChange(valorMin, v)}
+            value={maxValue}
+            onChange={(v) => onChange(minValue, v)}
           />
         </div>
         <Slider
           min={0}
-          max={ultimo}
+          max={last}
           step={1}
           minStepsBetweenThumbs={1}
           value={[a, b]}
           onValueChange={([na, nb]) =>
-            onChange(na === 0 ? undefined : degraus[na], nb === ultimo ? undefined : degraus[nb])
+            onChange(na === 0 ? undefined : steps[na], nb === last ? undefined : steps[nb])
           }
           aria-label="Faixa de preço"
           className={cn(
             "py-2 **:data-[slot=slider-thumb]:size-4 **:data-[slot=slider-track]:h-1.5",
-            emLinha && "lg:min-w-0 lg:flex-1 lg:px-2",
+            inline && "lg:min-w-0 lg:flex-1 lg:px-2",
           )}
         />
       </div>

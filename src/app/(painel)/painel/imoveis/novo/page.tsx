@@ -4,33 +4,33 @@ import { ArrowUpRight, TriangleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getRepository } from "@/lib/api";
-import { exigirSessao } from "@/lib/auth/session";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { requireSession } from "@/lib/auth/session";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { ImovelForm } from "@/features/painel/components/imovel-form";
-import { PainelHeader } from "@/features/painel/components/painel-header";
+import { PropertyForm } from "@/features/panel/components/property-form";
+import { PanelHeader } from "@/features/panel/components/panel-header";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, { titulo: "Novo imóvel", noindex: true, path: "/painel/imoveis/novo" });
+  return buildMetadata(portal, { title: "Novo imóvel", noindex: true, path: "/painel/imoveis/novo" });
 }
 
-export default async function NovoImovelPage() {
-  const sessao = await exigirSessao("/painel/imoveis/novo");
+export default async function NewPropertyPage() {
+  const session = await requireSession("/painel/imoveis/novo");
   const [repo, portal] = await Promise.all([getRepository(), getPortal()]);
-  const [tipos, cidades, infraestruturas, uso] = await Promise.all([repo.listTipos(), repo.listCidades(portal.id), repo.listInfraestruturas(), repo.getUsoPlano(sessao.anunciante_id)]);
-  const limiteAtingido = uso.imoveis_usados >= uso.plano.imoveis;
+  const [types, cities, amenities, usage] = await Promise.all([repo.listTypes(), repo.listCities(portal.id), repo.listAmenities(), repo.getPlanUsage(session.advertiser_id)]);
+  const limitReached = usage.properties_used >= usage.plan.properties;
 
   return (
     <div className="flex flex-col gap-6">
-      <PainelHeader titulo="Novo imóvel" descricao="Preencha os dados do anúncio. Na próxima etapa você adiciona as fotos." crumbs={[{ nome: "Meus imóveis", href: "/painel/imoveis" }, { nome: "Novo imóvel" }]} />
+      <PanelHeader title="Novo imóvel" description="Preencha os dados do anúncio. Na próxima etapa você adiciona as fotos." crumbs={[{ name: "Meus imóveis", href: "/painel/imoveis" }, { name: "Novo imóvel" }]} />
 
-      {limiteAtingido && (
+      {limitReached && (
         <Alert className="border-warning/40 bg-warning/10">
           <TriangleAlert />
           <AlertTitle>Limite de imóveis ativos atingido</AlertTitle>
           <AlertDescription>
-            Seu {uso.plano.nome} permite {uso.plano.imoveis} {uso.plano.imoveis === 1 ? "imóvel ativo" : "imóveis ativos"} e todos estão em uso. Você pode salvar este imóvel como inativo, desativar outro anúncio ou{" "}
+            Seu {usage.plan.name} permite {usage.plan.properties} {usage.plan.properties === 1 ? "imóvel ativo" : "imóveis ativos"} e todos estão em uso. Você pode salvar este imóvel como inativo, desativar outro anúncio ou{" "}
             <Button asChild variant="link" className="h-auto p-0 text-sm">
               <Link href="/planos">
                 mudar de plano <ArrowUpRight className="size-3.5" />
@@ -41,7 +41,7 @@ export default async function NovoImovelPage() {
         </Alert>
       )}
 
-      <ImovelForm tipos={tipos} cidades={cidades} bairrosIniciais={[]} infraestruturas={infraestruturas} uso={uso} />
+      <PropertyForm types={types} cities={cities} initialNeighborhoods={[]} amenities={amenities} usage={usage} />
     </div>
   );
 }

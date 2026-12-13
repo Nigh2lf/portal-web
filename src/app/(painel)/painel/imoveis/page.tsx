@@ -3,74 +3,74 @@ import Link from "next/link";
 import { Building2, SearchX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getRepository } from "@/lib/api";
-import { exigirSessao } from "@/lib/auth/session";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { requireSession } from "@/lib/auth/session";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { EmptyState } from "@/features/painel/components/empty-state";
-import { ImoveisFiltros } from "@/features/painel/components/imoveis-filtros";
-import { ImoveisLista } from "@/features/painel/components/imoveis-lista";
-import { NovoImovelBotao } from "@/features/painel/components/novo-imovel-botao";
-import { PaginacaoPainel } from "@/features/painel/components/paginacao-painel";
-import { PainelHeader } from "@/features/painel/components/painel-header";
-import { filtrosMeusImoveisDe, queryDe, type SearchParamsLike } from "@/features/painel/utils";
+import { EmptyState } from "@/features/panel/components/empty-state";
+import { PropertiesFilters } from "@/features/panel/components/properties-filters";
+import { PropertiesList } from "@/features/panel/components/properties-list";
+import { NewPropertyButton } from "@/features/panel/components/new-property-button";
+import { PanelPagination } from "@/features/panel/components/panel-pagination";
+import { PanelHeader } from "@/features/panel/components/panel-header";
+import { myPropertiesFiltersFrom, queryFrom, type SearchParamsLike } from "@/features/panel/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, { titulo: "Meus imóveis", noindex: true, path: "/painel/imoveis" });
+  return buildMetadata(portal, { title: "Meus imóveis", noindex: true, path: "/painel/imoveis" });
 }
 
-export default async function MeusImoveisPage({ searchParams }: { searchParams: Promise<SearchParamsLike> }) {
-  const sessao = await exigirSessao("/painel/imoveis");
+export default async function MyPropertiesPage({ searchParams }: { searchParams: Promise<SearchParamsLike> }) {
+  const session = await requireSession("/painel/imoveis");
   const sp = await searchParams;
-  const filtros = filtrosMeusImoveisDe(sp);
+  const filters = myPropertiesFiltersFrom(sp);
   const [repo, portal] = await Promise.all([getRepository(), getPortal()]);
 
-  const [lista, uso, tipos, cidades] = await Promise.all([
-    repo.listMeusImoveis(sessao.anunciante_id, filtros),
-    repo.getUsoPlano(sessao.anunciante_id),
-    repo.listTipos(),
-    repo.listCidades(portal.id),
+  const [list, usage, types, cities] = await Promise.all([
+    repo.listMyProperties(session.advertiser_id, filters),
+    repo.getPlanUsage(session.advertiser_id),
+    repo.listTypes(),
+    repo.listCities(portal.id),
   ]);
 
-  const temFiltro = Boolean(filtros.busca || filtros.objetivo || filtros.status || filtros.tipo || filtros.cidade);
-  const hrefPagina = (pagina: number) => `/painel/imoveis${queryDe({ busca: filtros.busca, objetivo: filtros.objetivo, status: filtros.status, tipo: filtros.tipo, cidade: filtros.cidade, pagina: pagina > 1 ? pagina : undefined })}`;
-  const disponiveis = Math.max(0, uso.plano.imoveis - uso.imoveis_usados);
+  const hasFilter = Boolean(filters.search || filters.goal || filters.status || filters.type || filters.city);
+  const pageHref = (page: number) => `/painel/imoveis${queryFrom({ busca: filters.search, goal: filters.goal, status: filters.status, tipo: filters.type, cidade: filters.city, page: page > 1 ? page : undefined })}`;
+  const available = Math.max(0, usage.plan.properties - usage.properties_used);
 
   return (
     <div className="flex flex-col gap-5">
-      <PainelHeader
-        titulo="Meus imóveis"
-        descricao={
+      <PanelHeader
+        title="Meus imóveis"
+        description={
           <>
-            Plano <strong className="text-foreground">{uso.plano.nome}</strong>: utilizado <strong className="text-foreground">{uso.imoveis_usados}</strong> de{" "}
-            <strong className="text-foreground">{uso.plano.imoveis}</strong> {uso.plano.imoveis === 1 ? "imóvel ativo" : "imóveis ativos"} · disponível {disponiveis}.
+            Plano <strong className="text-foreground">{usage.plan.name}</strong>: utilizado <strong className="text-foreground">{usage.properties_used}</strong> de{" "}
+            <strong className="text-foreground">{usage.plan.properties}</strong> {usage.plan.properties === 1 ? "imóvel ativo" : "imóveis ativos"} · disponível {available}.
           </>
         }
-        crumbs={[{ nome: "Meus imóveis" }]}
-        acoes={<NovoImovelBotao uso={uso} />}
+        crumbs={[{ name: "Meus imóveis" }]}
+        actions={<NewPropertyButton usage={usage} />}
       />
 
-      <ImoveisFiltros filtros={filtros} tipos={tipos} cidades={cidades} />
+      <PropertiesFilters filters={filters} types={types} cities={cities} />
 
-      {lista.total === 0 ? (
-        temFiltro ? (
+      {list.total === 0 ? (
+        hasFilter ? (
           <EmptyState
             icon={SearchX}
-            titulo="Nenhum imóvel com esses filtros"
-            descricao="Tente ampliar a busca ou limpar os filtros."
-            acao={
+            title="Nenhum imóvel com esses filtros"
+            description="Tente ampliar a busca ou limpar os filtros."
+            action={
               <Button asChild variant="outline">
                 <Link href="/painel/imoveis">Limpar filtros</Link>
               </Button>
             }
           />
         ) : (
-          <EmptyState icon={Building2} titulo="Você ainda não cadastrou imóveis" descricao="Cadastre seu primeiro anúncio e adicione fotos para começar a receber contatos." acao={<NovoImovelBotao uso={uso} />} />
+          <EmptyState icon={Building2} title="Você ainda não cadastrou imóveis" description="Cadastre seu primeiro anúncio e adicione fotos para começar a receber contatos." action={<NewPropertyButton usage={usage} />} />
         )
       ) : (
         <>
-          <ImoveisLista imoveis={lista.resultados} />
-          <PaginacaoPainel dados={lista} hrefDe={hrefPagina} rotuloItens="imóveis" />
+          <PropertiesList properties={list.results} />
+          <PanelPagination data={list} hrefFor={pageHref} itemsLabel="imóveis" />
         </>
       )}
     </div>

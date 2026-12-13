@@ -3,25 +3,25 @@
 import { useState } from "react";
 import { Home, MessageSquareText } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Bairro, Cidade, ImovelTipo } from "@/lib/api/types";
-import { EncomendaForm } from "@/features/encomenda/components/encomenda-form";
-import { ContatoForm } from "./contato-form";
+import type { Neighborhood, City, PropertyType } from "@/lib/api/types";
+import { PropertyRequestForm } from "@/features/property-request/components/property-request-form";
+import { ContactForm } from "./contact-form";
 
-export type ModoContato = "contato" | "encomenda";
+export type ContactMode = "contato" | "encomenda";
 
 interface Props {
-  modoInicial: ModoContato;
-  assuntoInicial?: string;
-  tipos: ImovelTipo[];
-  cidades: Cidade[];
-  bairrosIniciais: Bairro[];
+  initialMode: ContactMode;
+  initialSubject?: string;
+  types: PropertyType[];
+  cities: City[];
+  initialNeighborhoods: Neighborhood[];
 }
 
 /** Dois modos do `Contato.php` (radio "Contato" / "Encomenda") como abas. */
-export function ContatoTabs({ modoInicial, assuntoInicial, tipos, cidades, bairrosIniciais }: Props) {
-  const [modo, setModo] = useState<ModoContato>(modoInicial);
+export function ContactTabs({ initialMode, initialSubject, types, cities, initialNeighborhoods }: Props) {
+  const [mode, setMode] = useState<ContactMode>(initialMode);
   return (
-    <Tabs value={modo} onValueChange={(v) => setModo(v as ModoContato)} className="gap-6">
+    <Tabs value={mode} onValueChange={(v) => setMode(v as ContactMode)} className="gap-6">
       <TabsList className="grid h-auto w-full grid-cols-2 rounded-xl p-1 group-data-horizontal/tabs:h-auto">
         <TabsTrigger value="contato" className="h-10 rounded-lg text-sm sm:text-base">
           <MessageSquareText data-icon="inline-start" />
@@ -33,10 +33,10 @@ export function ContatoTabs({ modoInicial, assuntoInicial, tipos, cidades, bairr
         </TabsTrigger>
       </TabsList>
       <TabsContent value="contato">
-        <ContatoForm assuntoInicial={assuntoInicial} />
+        <ContactForm initialSubject={initialSubject} />
       </TabsContent>
       <TabsContent value="encomenda">
-        <EncomendaForm tipos={tipos} cidades={cidades} bairrosIniciais={bairrosIniciais} />
+        <PropertyRequestForm types={types} cities={cities} initialNeighborhoods={initialNeighborhoods} />
       </TabsContent>
     </Tabs>
   );

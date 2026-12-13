@@ -25,8 +25,8 @@ export async function visitorHeaders(): Promise<Record<string, string>> {
     const ip = (h.get("x-real-ip") ?? forwarded.at(-1) ?? "").trim();
     if (!ip) return {};
     const out: Record<string, string> = { "X-Visitor-Ip": ip, "X-Site-Proxy-Secret": secret };
-    const referer = cabecalhoSeguro(h.get("referer"), 2000);
-    const userAgent = cabecalhoSeguro(h.get("user-agent"), 500);
+    const referer = safeHeader(h.get("referer"), 2000);
+    const userAgent = safeHeader(h.get("user-agent"), 500);
     if (referer) out["X-Visitor-Referer"] = referer;
     if (userAgent) out["X-Visitor-User-Agent"] = userAgent;
     return out;
@@ -37,6 +37,6 @@ export async function visitorHeaders(): Promise<Record<string, string>> {
 }
 
 /** Valor de cabeçalho repassável: só caracteres ASCII visíveis (o `fetch` recusa os demais), com limite de tamanho. */
-function cabecalhoSeguro(valor: string | null, limite: number): string {
-  return (valor ?? "").replace(/[^ -~]/g, "").trim().slice(0, limite);
+function safeHeader(value: string | null, limit: number): string {
+  return (value ?? "").replace(/[^ -~]/g, "").trim().slice(0, limit);
 }

@@ -28,17 +28,17 @@ export const RECAPTCHA_ACTIONS = {
 
 /**
  * reCAPTCHA v3 opcional: só carrega o script quando o portal tem chave pública
- * (cadastro do portal ou `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`). `obterToken` devolve
+ * (cadastro do portal ou `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`). `getToken` devolve
  * `undefined` quando desativado ou em falha, e o server action segue sem o token
  * (a API recusa se `RECAPTCHA_SECRET_KEY` estiver configurada).
  */
 export function useRecaptcha() {
   const { recaptchaSiteKey: siteKey } = useSiteConfig();
-  const carregado = useRef(false);
+  const loaded = useRef(false);
 
   useEffect(() => {
-    if (!siteKey || carregado.current) return;
-    carregado.current = true;
+    if (!siteKey || loaded.current) return;
+    loaded.current = true;
     if (document.querySelector("script[data-recaptcha]")) return;
     const script = document.createElement("script");
     script.src = `https://www.google.com/recaptcha/api.js?render=${encodeURIComponent(siteKey)}`;
@@ -48,7 +48,7 @@ export function useRecaptcha() {
     document.head.appendChild(script);
   }, [siteKey]);
 
-  const obterToken = useCallback(
+  const getToken = useCallback(
     async (action: string): Promise<string | undefined> => {
       if (!siteKey || typeof window === "undefined" || !window.grecaptcha) return undefined;
       const g = window.grecaptcha;
@@ -67,5 +67,5 @@ export function useRecaptcha() {
     [siteKey],
   );
 
-  return { ativo: Boolean(siteKey), obterToken };
+  return { active: Boolean(siteKey), getToken };
 }

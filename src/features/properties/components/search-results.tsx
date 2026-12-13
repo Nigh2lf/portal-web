@@ -1,114 +1,114 @@
-import type { BuscaFiltros, PesquisaPopular, Portal, Publicidade } from "@/lib/api/types";
-import { formatarNumero, plural } from "@/lib/utils/format";
-import type { DadosBusca } from "@/features/imoveis/server/busca";
-import { AbasObjetivo } from "./abas-objetivo";
-import { EstadoVazio } from "./estado-vazio";
-import { FiltrosBusca } from "./filtros-busca";
-import { ListaImoveis } from "./lista-imoveis";
-import { OrdenacaoSelect } from "./ordenacao-select";
-import { Paginacao } from "./paginacao";
-import { VisaoArea } from "./visao-area";
-import { VisaoToggle } from "./visao-toggle";
-import type { VisaoImoveis } from "../visao-config";
+import type { SearchFilters, PopularSearch, Portal, Advertisement } from "@/lib/api/types";
+import { formatNumber, plural } from "@/lib/utils/format";
+import type { SearchData } from "@/features/properties/server/search";
+import { GoalTabs } from "./goal-tabs";
+import { EmptyState } from "./empty-state";
+import { SearchFiltersPanel } from "./search-filters-panel";
+import { PropertyList } from "./property-list";
+import { SortingSelect } from "./sorting-select";
+import { SearchPagination } from "./pagination";
+import { ViewArea } from "./view-area";
+import { ViewToggle } from "./view-toggle";
+import type { PropertiesView } from "../view-config";
 
 interface Props {
   portal: Portal;
-  filtros: BuscaFiltros;
-  dados: DadosBusca;
-  favoritos: string[];
-  banner?: Publicidade | null;
-  sugestoes?: PesquisaPopular[];
+  filters: SearchFilters;
+  data: SearchData;
+  favorites: string[];
+  banner?: Advertisement | null;
+  suggestions?: PopularSearch[];
   base?: string;
   /** Hotsite: restringe bairros do filtro ao anunciante. */
-  anuncianteId?: string;
+  advertiserId?: string;
   /** Grade (padrão) ou um imóvel por linha. */
-  visao?: VisaoImoveis;
+  view?: PropertiesView;
 }
 
 /** Layout da busca (filtros + abas + ordenação + cards + paginação). Usado em `/imoveis` e no hotsite. */
-export function ResultadoBusca({
+export function SearchResults({
   portal,
-  filtros,
-  dados,
-  favoritos,
+  filters,
+  data,
+  favorites,
   banner,
-  sugestoes,
+  suggestions,
   base = "/imoveis",
-  anuncianteId,
-  visao = "grade",
+  advertiserId,
+  view = "grade",
 }: Props) {
-  const { resultado, tipos, cidades, bairros, cidadePadraoSlug } = dados;
-  const inicio = (resultado.pagina - 1) * resultado.por_pagina + 1;
-  const fim = Math.min(resultado.total, resultado.pagina * resultado.por_pagina);
+  const { result, types, cities, neighborhoods, defaultCitySlug } = data;
+  const start = (result.page - 1) * result.per_page + 1;
+  const end = Math.min(result.total, result.page * result.per_page);
 
-  const chave = JSON.stringify({ ...filtros, pagina: 0, ordenacao: "" });
-  const propsFiltros = {
-    filtros,
-    tipos,
-    cidades,
-    bairros,
-    valorMaximo: resultado.valor_maximo,
-    exibirCidade: portal.exibir_cidade,
-    cidadePadraoSlug,
+  const key = JSON.stringify({ ...filters, page: 0, sorting: "" });
+  const filterProps = {
+    filters,
+    types,
+    cities,
+    neighborhoods,
+    maximumValue: result.max_value,
+    showCity: portal.show_city,
+    defaultCitySlug,
     base,
-    anuncianteId,
+    advertiserId,
   };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-8">
-      <FiltrosBusca key={chave} modo="lateral" className="hidden lg:block" {...propsFiltros} />
+      <SearchFiltersPanel key={key} mode="lateral" className="hidden lg:block" {...filterProps} />
 
-      <VisaoArea inicial={visao} className="min-w-0">
+      <ViewArea initial={view} className="min-w-0">
         <section aria-label="Resultados" className="min-w-0 space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <AbasObjetivo filtros={filtros} contadores={resultado.contadores} base={base} />
+            <GoalTabs filters={filters} counters={result.counters} base={base} />
             <div className="flex items-center justify-between gap-3 sm:justify-end">
-              <FiltrosBusca key={`g-${chave}`} modo="gaveta" className="lg:hidden" {...propsFiltros} />
-              <OrdenacaoSelect filtros={filtros} base={base} />
-              <VisaoToggle />
+              <SearchFiltersPanel key={`g-${key}`} mode="gaveta" className="lg:hidden" {...filterProps} />
+              <SortingSelect filters={filters} base={base} />
+              <ViewToggle />
             </div>
           </div>
 
           <p className="text-muted-foreground text-sm" aria-live="polite">
-            {resultado.total === 0 ? (
+            {result.total === 0 ? (
               "Nenhum imóvel encontrado"
             ) : (
               <>
-                Mostrando <strong className="text-foreground">{inicio}</strong>–
-                <strong className="text-foreground">{fim}</strong> de{" "}
-                <strong className="text-foreground">{formatarNumero(resultado.total)}</strong>{" "}
-                {plural(resultado.total, "imóvel", "imóveis")}
+                Mostrando <strong className="text-foreground">{start}</strong>–
+                <strong className="text-foreground">{end}</strong> de{" "}
+                <strong className="text-foreground">{formatNumber(result.total)}</strong>{" "}
+                {plural(result.total, "imóvel", "imóveis")}
               </>
             )}
           </p>
 
-          {resultado.total === 0 ? (
-            <EstadoVazio
-              filtros={filtros}
-              contadores={resultado.contadores}
-              sugestoes={sugestoes}
+          {result.total === 0 ? (
+            <EmptyState
+              filters={filters}
+              counters={result.counters}
+              suggestions={suggestions}
               base={base}
             />
           ) : (
-            <ListaImoveis
-              imoveis={resultado.resultados}
-              objetivo={filtros.objetivo}
-              favoritos={favoritos}
-              portalNome={portal.nome}
+            <PropertyList
+              properties={result.results}
+              goal={filters.goal}
+              favorites={favorites}
+              portalName={portal.name}
               banner={banner}
-              colunas={3}
-              alternavel
+              columns={3}
+              toggleable
             />
           )}
 
-          <Paginacao
-            pagina={resultado.pagina}
-            totalPaginas={resultado.total_paginas}
-            filtros={filtros}
+          <SearchPagination
+            page={result.page}
+            totalPages={result.total_pages}
+            filters={filters}
             base={base}
           />
         </section>
-      </VisaoArea>
+      </ViewArea>
     </div>
   );
 }

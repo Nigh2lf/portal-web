@@ -8,7 +8,7 @@ export default function LoadingBlog() {
       <PageHeaderSkeleton />
       <Container className="py-10 sm:py-14">
         <Skeleton className="mb-10 h-72 rounded-2xl" />
-        <CardsSkeleton quantidade={6} altura="h-80" />
+        <CardsSkeleton quantity={6} height="h-80" />
       </Container>
     </div>
   );

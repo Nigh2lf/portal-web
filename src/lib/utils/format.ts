@@ -10,66 +10,66 @@ const brlCents = new Intl.NumberFormat("pt-BR", {
   minimumFractionDigits: 2,
 });
 
-const numero = new Intl.NumberFormat("pt-BR");
+const number = new Intl.NumberFormat("pt-BR");
 
-export function formatarMoeda(valor: number | null | undefined, comCentavos = false) {
-  if (valor === null || valor === undefined) return "Sob consulta";
-  return comCentavos ? brlCents.format(valor) : brl.format(valor);
+export function formatCurrency(value: number | null | undefined, withCents = false) {
+  if (value === null || value === undefined) return "Sob consulta";
+  return withCents ? brlCents.format(value) : brl.format(value);
 }
 
-export function formatarNumero(valor: number | null | undefined) {
-  if (valor === null || valor === undefined) return "--";
-  return numero.format(valor);
+export function formatNumber(value: number | null | undefined) {
+  if (value === null || value === undefined) return "--";
+  return number.format(value);
 }
 
-export function formatarArea(valor: number | null | undefined) {
-  if (!valor) return "--";
-  return `${numero.format(valor)} m²`;
+export function formatArea(value: number | null | undefined) {
+  if (!value) return "--";
+  return `${number.format(value)} m²`;
 }
 
-export function formatarData(iso: string, opcoes: Intl.DateTimeFormatOptions = {}) {
+export function formatDate(iso: string, options: Intl.DateTimeFormatOptions = {}) {
   return new Intl.DateTimeFormat("pt-BR", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
     timeZone: "America/Sao_Paulo",
-    ...opcoes,
+    ...options,
   }).format(new Date(iso));
 }
 
-export function formatarDataLonga(iso: string) {
-  return formatarData(iso, { day: "numeric", month: "long", year: "numeric" });
+export function formatLongDate(iso: string) {
+  return formatDate(iso, { day: "numeric", month: "long", year: "numeric" });
 }
 
-export function formatarMesAno(anoMes: string) {
-  const [ano, mes] = anoMes.split("-").map(Number);
+export function formatMonthYear(yearMonth: string) {
+  const [year, month] = yearMonth.split("-").map(Number);
   return new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(
-    new Date(ano, mes - 1, 1),
+    new Date(year, month - 1, 1),
   );
 }
 
-export function formatarTelefone(valor: string | null | undefined) {
-  if (!valor) return "";
-  const d = valor.replace(/\D/g, "");
+export function formatPhone(value: string | null | undefined) {
+  if (!value) return "";
+  const d = value.replace(/\D/g, "");
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-  return valor;
+  return value;
 }
 
-export function ocultarTelefone(valor: string | null | undefined) {
-  const f = formatarTelefone(valor);
+export function hidePhone(value: string | null | undefined) {
+  const f = formatPhone(value);
   return f ? f.replace(/\d(?=\d{0,3}$)/g, "•") : "";
 }
 
-export function formatarDocumento(valor: string) {
-  const d = valor.replace(/\D/g, "");
+export function formatDocument(value: string) {
+  const d = value.replace(/\D/g, "");
   if (d.length === 11) return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
   if (d.length === 14) return d.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, "$1.$2.$3/$4-$5");
-  return valor;
+  return value;
 }
 
-export function slugify(texto: string) {
-  return texto
+export function slugify(text: string) {
+  return text
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
@@ -77,18 +77,18 @@ export function slugify(texto: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-export function truncar(texto: string, max = 160) {
-  const limpo = texto.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
-  if (limpo.length <= max) return limpo;
-  return `${limpo.slice(0, max).replace(/\s+\S*$/, "")}…`;
+export function truncate(text: string, max = 160) {
+  const clean = text.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  return `${clean.slice(0, max).replace(/\s+\S*$/, "")}…`;
 }
 
 export function plural(n: number, singular: string, pluralForm?: string) {
   return n === 1 ? singular : pluralForm ?? `${singular}s`;
 }
 
-export function iniciais(nome: string) {
-  return nome
+export function initials(name: string) {
+  return name
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -96,8 +96,8 @@ export function iniciais(nome: string) {
     .join("");
 }
 
-export function linkWhatsApp(numero: string, texto: string) {
-  const d = numero.replace(/\D/g, "");
-  const comPais = d.startsWith("55") ? d : `55${d}`;
-  return `https://api.whatsapp.com/send?phone=${comPais}&text=${encodeURIComponent(texto)}`;
+export function linkWhatsApp(number: string, text: string) {
+  const d = number.replace(/\D/g, "");
+  const withCountry = d.startsWith("55") ? d : `55${d}`;
+  return `https://api.whatsapp.com/send?phone=${withCountry}&text=${encodeURIComponent(text)}`;
 }

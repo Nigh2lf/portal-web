@@ -1,68 +1,68 @@
-import type { ImovelResumo, Objetivo, Publicidade } from "@/lib/api/types";
+import type { PropertySummary, Goal, Advertisement } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { BannerPublicidade } from "./banner-publicidade";
-import { ImovelCard } from "./imovel-card";
+import { AdvertisementBanner } from "./advertisement-banner";
+import { PropertyCard } from "./property-card";
 
 interface Props {
-  imoveis: ImovelResumo[];
-  objetivo?: Objetivo;
-  favoritos: string[];
-  portalNome: string;
+  properties: PropertySummary[];
+  goal?: Goal;
+  favorites: string[];
+  portalName: string;
   /** Banner inserido após o 6º card (categoria `banner_lista`). */
-  banner?: Publicidade | null;
-  modoFavoritos?: boolean;
-  colunas?: 2 | 3 | 4;
+  banner?: Advertisement | null;
+  favoritesMode?: boolean;
+  columns?: 2 | 3 | 4;
   /**
-   * Dentro de `<VisaoArea>`: segue a escolha grade / um por linha do visitante
+   * Dentro de `<ViewArea>`: segue a escolha grade / um por linha do visitante
    * (`data-visao` no contêiner), sem nova requisição.
    */
-  alternavel?: boolean;
+  toggleable?: boolean;
   className?: string;
 }
 
 // Em "lista" a grade vira uma coluna a partir do sm (no celular já é uma coluna).
-const LISTA_UMA_COLUNA =
+const SINGLE_COLUMN_LIST =
   "group-data-[visao=lista]/visao:gap-4 sm:group-data-[visao=lista]/visao:grid-cols-1 lg:group-data-[visao=lista]/visao:grid-cols-1 xl:group-data-[visao=lista]/visao:grid-cols-1";
 
-export function ListaImoveis({
-  imoveis,
-  objetivo,
-  favoritos,
-  portalNome,
+export function PropertyList({
+  properties,
+  goal,
+  favorites,
+  portalName,
   banner,
-  modoFavoritos,
-  colunas = 3,
-  alternavel,
+  favoritesMode,
+  columns = 3,
+  toggleable,
   className,
 }: Props) {
-  const set = new Set(favoritos);
-  const grade = cn(
+  const set = new Set(favorites);
+  const grid = cn(
     "grid gap-5 sm:grid-cols-2",
-    colunas === 3 && "xl:grid-cols-3",
-    colunas === 4 && "lg:grid-cols-3 xl:grid-cols-4",
-    alternavel && LISTA_UMA_COLUNA,
+    columns === 3 && "xl:grid-cols-3",
+    columns === 4 && "lg:grid-cols-3 xl:grid-cols-4",
+    toggleable && SINGLE_COLUMN_LIST,
     className,
   );
-  const antes = banner ? imoveis.slice(0, 6) : imoveis;
-  const depois = banner ? imoveis.slice(6) : [];
-  const card = (i: ImovelResumo, idx: number) => (
-    <ImovelCard
+  const before = banner ? properties.slice(0, 6) : properties;
+  const after = banner ? properties.slice(6) : [];
+  const card = (i: PropertySummary, idx: number) => (
+    <PropertyCard
       key={i.id}
-      imovel={i}
-      objetivo={objetivo}
-      favorito={set.has(i.id)}
-      portalNome={portalNome}
-      prioridade={idx < 3}
-      modoFavoritos={modoFavoritos}
-      alternavel={alternavel}
+      property={i}
+      goal={goal}
+      favorite={set.has(i.id)}
+      portalName={portalName}
+      priority={idx < 3}
+      favoritesMode={favoritesMode}
+      toggleable={toggleable}
     />
   );
 
   return (
     <div className="space-y-6">
-      <div className={grade}>{antes.map(card)}</div>
-      {banner && imoveis.length > 0 && <BannerPublicidade pub={banner} />}
-      {depois.length > 0 && <div className={grade}>{depois.map((i) => card(i, 99))}</div>}
+      <div className={grid}>{before.map(card)}</div>
+      {banner && properties.length > 0 && <AdvertisementBanner ad={banner} />}
+      {after.length > 0 && <div className={grid}>{after.map((i) => card(i, 99))}</div>}
     </div>
   );
 }

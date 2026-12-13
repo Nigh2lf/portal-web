@@ -1,6 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-export function ImovelCardSkeleton() {
+export function PropertyCardSkeleton() {
   return (
     <div className="card-elevated flex flex-col overflow-hidden" aria-hidden>
       <Skeleton className="aspect-[4/3] w-full rounded-none" />
@@ -25,11 +25,11 @@ export function ImovelCardSkeleton() {
   );
 }
 
-export function ListaImoveisSkeleton({ quantidade = 9 }: { quantidade?: number }) {
+export function PropertyListSkeleton({ quantity = 9 }: { quantity?: number }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-      {Array.from({ length: quantidade }, (_, i) => (
-        <ImovelCardSkeleton key={i} />
+      {Array.from({ length: quantity }, (_, i) => (
+        <PropertyCardSkeleton key={i} />
       ))}
     </div>
   );

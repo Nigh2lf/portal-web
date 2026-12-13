@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Portal } from "@/lib/api/types";
 
-/** Texto dos Termos de Uso (adaptado de `TermosDeUso.php`), com nome do portal e domínio interpolados. */
-export function TermosDeUso({ portal }: { portal: Portal }) {
-  const P = portal.nome;
-  const dominio = portal.dominio.replace(/^www\./, "");
+/** Texto dos Termos de Uso (adaptado de `TermsOfUse.php`), com nome do portal e domínio interpolados. */
+export function TermsOfUse({ portal }: { portal: Portal }) {
+  const P = portal.name;
+  const domain = portal.domain.replace(/^www\./, "");
   return (
     <div className="prose-portal max-w-none">
       <p className="text-sm text-muted-foreground">Última atualização em 09/12/2015.</p>
@@ -19,7 +19,7 @@ export function TermosDeUso({ portal }: { portal: Portal }) {
           <strong>Usuários:</strong> são todas as pessoas que acessam o {P}.
         </li>
         <li>
-          <strong>{P}:</strong> são as páginas na web cujo endereço é {dominio}.
+          <strong>{P}:</strong> são as páginas na web cujo endereço é {domain}.
         </li>
         <li>
           <strong>Contratada:</strong> TrustInfo Soluções S/S Ltda - ME, CNPJ nº 04.141.568/0001-83, empresa proprietária e responsável pelo {P}.
@@ -115,12 +115,12 @@ export function TermosDeUso({ portal }: { portal: Portal }) {
   );
 }
 
-export const SECOES_TERMOS = [
-  { id: "definicoes", titulo: "Definições" },
-  { id: "aceitacao", titulo: "Leitura e aceitação" },
-  { id: "compromissos-contratada", titulo: "Compromissos da Contratada" },
-  { id: "seus-compromissos", titulo: "Seus compromissos" },
-  { id: "conteudo", titulo: "Responsabilidade pelo conteúdo" },
-  { id: "precos", titulo: "Preços e informações" },
-  { id: "contato", titulo: "Contato" },
+export const TERMS_SECTIONS = [
+  { id: "definicoes", title: "Definições" },
+  { id: "aceitacao", title: "Leitura e aceitação" },
+  { id: "compromissos-contratada", title: "Compromissos da Contratada" },
+  { id: "seus-compromissos", title: "Seus compromissos" },
+  { id: "conteudo", title: "Responsabilidade pelo conteúdo" },
+  { id: "precos", title: "Preços e informações" },
+  { id: "contato", title: "Contato" },
 ];

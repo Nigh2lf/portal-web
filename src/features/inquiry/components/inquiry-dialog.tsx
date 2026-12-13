@@ -4,17 +4,17 @@ import { useState } from "react";
 import { MessageSquareText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { ContatarForm, type ContatarFormProps } from "./contatar-form";
+import { InquiryForm, type InquiryFormProps } from "./inquiry-form";
 
-interface Props extends Omit<ContatarFormProps, "onSucesso" | "className"> {
+interface Props extends Omit<InquiryFormProps, "onSucesso" | "className"> {
   /** Elemento que abre o diálogo. */
   children: React.ReactNode;
 }
 
-export function ContatarDialog({ children, ...form }: Props) {
-  const [aberto, setAberto] = useState(false);
+export function InquiryDialog({ children, ...form }: Props) {
+  const [open, setOpen] = useState(false);
   return (
-    <Dialog open={aberto} onOpenChange={setAberto}>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-6 sm:max-w-lg">
         <DialogHeader>
@@ -23,16 +23,16 @@ export function ContatarDialog({ children, ...form }: Props) {
             Fale com o anunciante
           </DialogTitle>
           <DialogDescription>
-            Imóvel <strong className="text-foreground">{form.codigo}</strong> — {form.titulo}
+            Imóvel <strong className="text-foreground">{form.code}</strong> — {form.title}
           </DialogDescription>
         </DialogHeader>
-        <ContatarForm {...form} />
+        <InquiryForm {...form} />
       </DialogContent>
     </Dialog>
   );
 }
 
-interface BotaoProps extends Omit<ContatarFormProps, "onSucesso" | "className"> {
+interface ContactButtonProps extends Omit<InquiryFormProps, "onSucesso" | "className"> {
   size?: "sm" | "default" | "lg";
   variant?: "default" | "outline" | "cta";
   className?: string;
@@ -40,13 +40,13 @@ interface BotaoProps extends Omit<ContatarFormProps, "onSucesso" | "className"> 
 }
 
 /** Botão "Contatar" dos cards: abre o diálogo com o formulário. */
-export function ContatarButton({ size = "sm", variant = "outline", className, label = "Contatar", ...form }: BotaoProps) {
+export function InquiryButton({ size = "sm", variant = "outline", className, label = "Contatar", ...form }: ContactButtonProps) {
   return (
-    <ContatarDialog {...form}>
+    <InquiryDialog {...form}>
       <Button type="button" size={size} variant={variant === "cta" ? "default" : variant} className={variant === "cta" ? `bg-cta text-cta-foreground hover:bg-cta/90 ${className ?? ""}` : className}>
         <MessageSquareText data-icon="inline-start" />
         {label}
       </Button>
-    </ContatarDialog>
+    </InquiryDialog>
   );
 }

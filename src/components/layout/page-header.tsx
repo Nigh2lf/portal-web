@@ -4,24 +4,24 @@ import { Container } from "./container";
 import { cn } from "@/lib/utils";
 
 export interface Crumb {
-  nome: string;
+  name: string;
   href?: string;
 }
 
 interface Props {
-  titulo: string;
-  subtitulo?: string;
+  title: string;
+  subtitle?: string;
   crumbs?: Crumb[];
-  acoes?: React.ReactNode;
+  actions?: React.ReactNode;
   className?: string;
-  compacto?: boolean;
+  compact?: boolean;
 }
 
 /** Faixa de título das páginas internas (substitui `TituloPagina()` do legado). */
-export function PageHeader({ titulo, subtitulo, crumbs = [], acoes, className, compacto }: Props) {
+export function PageHeader({ title, subtitle, crumbs = [], actions, className, compact }: Props) {
   return (
     <section className={cn("border-b bg-gradient-to-br from-brand-soft/80 via-background to-background", className)}>
-      <Container className={cn("py-8 sm:py-10", compacto && "py-5 sm:py-6")}>
+      <Container className={cn("py-8 sm:py-10", compact && "py-5 sm:py-6")}>
         {crumbs.length > 0 && (
           <nav aria-label="Navegação estrutural" className="mb-3">
             <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
@@ -31,15 +31,15 @@ export function PageHeader({ titulo, subtitulo, crumbs = [], acoes, className, c
                 </Link>
               </li>
               {crumbs.map((c, i) => (
-                <li key={`${c.nome}-${i}`} className="flex items-center gap-1">
+                <li key={`${c.name}-${i}`} className="flex items-center gap-1">
                   <ChevronRight className="size-3.5" aria-hidden />
                   {c.href ? (
                     <Link href={c.href} className="hover:text-foreground">
-                      {c.nome}
+                      {c.name}
                     </Link>
                   ) : (
                     <span className="text-foreground" aria-current="page">
-                      {c.nome}
+                      {c.name}
                     </span>
                   )}
                 </li>
@@ -49,10 +49,10 @@ export function PageHeader({ titulo, subtitulo, crumbs = [], acoes, className, c
         )}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className={cn("text-3xl font-bold text-brand sm:text-4xl", compacto && "text-2xl sm:text-3xl")}>{titulo}</h1>
-            {subtitulo && <p className="mt-2 max-w-2xl text-muted-foreground">{subtitulo}</p>}
+            <h1 className={cn("text-3xl font-bold text-brand sm:text-4xl", compact && "text-2xl sm:text-3xl")}>{title}</h1>
+            {subtitle && <p className="mt-2 max-w-2xl text-muted-foreground">{subtitle}</p>}
           </div>
-          {acoes && <div className="flex shrink-0 gap-2">{acoes}</div>}
+          {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
         </div>
       </Container>
     </section>

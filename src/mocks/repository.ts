@@ -1,810 +1,810 @@
-import type { FiltrosMeusImoveis, ImovelDetalhe, PortalRepository } from "@/lib/api/repository";
-import { nomesBairros, nomesTipos } from "@/lib/busca/titulo";
-import { RANK_TIPO_ANUNCIO } from "@/lib/tipo-anuncio";
+import type { MyPropertiesFilters, PropertyDetail, PortalRepository } from "@/lib/api/repository";
+import { neighborhoodNames, typeNames } from "@/lib/search/title";
+import { AD_TYPE_RANK } from "@/lib/ad-type";
 import type {
-  Anunciante,
-  AnuncianteResumo,
-  Bairro,
-  BuscaFiltros,
-  BuscaResultado,
-  CadastroPayload,
-  ContatarAnunciantePayload,
-  ContatoPayload,
-  Encomenda,
-  EncomendaPayload,
-  EstatisticaMensal,
-  EstatisticaPeriodo,
-  BairroMaisAnunciado,
-  HomeDados,
-  HomeTopo,
-  Imovel,
-  ImovelPayload,
-  ImovelResumo,
+  Advertiser,
+  AdvertiserSummary,
+  Neighborhood,
+  SearchFilters,
+  SearchResult,
+  SignupPayload,
+  InquiryPayload,
+  ContactPayload,
+  PropertyRequest,
+  PropertyRequestPayload,
+  MonthlyStatistic,
+  PeriodStatistic,
+  MostListedNeighborhood,
+  HomeData,
+  HomeTop,
+  Property,
+  PropertyPayload,
+  PropertySummary,
   LeadSitePayload,
-  Mensagem,
-  Objetivo,
-  Paginado,
-  PerfilPayload,
-  PesquisaPopular,
+  Message,
+  Goal,
+  Paginated,
+  ProfilePayload,
+  PopularSearch,
   Portal,
-  Publicidade,
-  RelatorioImportacao,
-  ResultadoAcao,
-  SessaoUsuario,
-  UsoPlano,
+  Advertisement,
+  ImportReport,
+  ActionResult,
+  UserSession,
+  PlanUsage,
 } from "@/lib/api/types";
-import { OBJETIVOS, linkBusca } from "@/lib/busca/filtros";
-import { slugify, truncar } from "@/lib/utils/format";
-import { ANUNCIANTES } from "./data/anunciantes";
-import { DICAS, POSTS, PUBLICIDADES } from "./data/conteudo";
-import { BAIRROS, CIDADES } from "./data/localidades";
-import { PLANOS, TABELA_PUBLICIDADE } from "./data/planos";
-import { PORTAIS } from "./data/portais";
-import { INFRAESTRUTURAS, TIPOS } from "./data/tipos";
-import { criarRandom, dataAtras, fotoUrl } from "./random";
-import { getStore, proximoId } from "./store";
+import { GOALS, searchLink } from "@/lib/search/filters";
+import { slugify, truncate } from "@/lib/utils/format";
+import { ADVERTISERS } from "./data/advertisers";
+import { TIPS, POSTS, ADVERTISEMENTS } from "./data/content";
+import { NEIGHBORHOODS, CITIES } from "./data/locations";
+import { PLANS, ADVERTISING_PRICE_TABLE } from "./data/plans";
+import { PORTALS } from "./data/portals";
+import { AMENITIES, TYPES } from "./data/types";
+import { createRandom, dateAgo, photoUrl } from "./random";
+import { getStore, nextId } from "./store";
 
 const delay = (ms = 0) => (ms ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 
-function precoPorObjetivo(i: Imovel, objetivo: Objetivo) {
-  return objetivo === "comprar" ? i.preco_venda : objetivo === "alugar" ? i.preco_locacao : i.preco_temporada;
+function priceByGoal(i: Property, goal: Goal) {
+  return goal === "comprar" ? i.sale_price : goal === "alugar" ? i.rent_price : i.seasonal_price;
 }
 
-function paginar<T>(lista: T[], pagina: number, porPagina: number): Paginado<T> {
-  const total = lista.length;
-  const total_paginas = Math.max(1, Math.ceil(total / porPagina));
-  const p = Math.min(Math.max(1, pagina), total_paginas);
-  return { resultados: lista.slice((p - 1) * porPagina, p * porPagina), total, pagina: p, por_pagina: porPagina, total_paginas };
+function paginate<T>(list: T[], page: number, perPage: number): Paginated<T> {
+  const total = list.length;
+  const total_pages = Math.max(1, Math.ceil(total / perPage));
+  const p = Math.min(Math.max(1, page), total_pages);
+  return { results: list.slice((p - 1) * perPage, p * perPage), total, page: p, per_page: perPage, total_pages };
 }
 
-function portaisVisiveis(portal: Portal) {
-  return new Set([portal.id, ...portal.portais_combinados_ids]);
+function visiblePortals(portal: Portal) {
+  return new Set([portal.id, ...portal.combined_portal_ids]);
 }
 
 export class MockRepository implements PortalRepository {
   // ------------------------------------------------------------------ helpers
   private portal(id: string) {
-    const p = PORTAIS.find((x) => x.id === id);
+    const p = PORTALS.find((x) => x.id === id);
     if (!p) throw new Error(`Portal ${id} não encontrado`);
     return p;
   }
 
-  private anunciante(id: string) {
-    return getStore().anunciantes.find((a) => a.id === id) ?? null;
+  private advertiser(id: string) {
+    return getStore().advertisers.find((a) => a.id === id) ?? null;
   }
 
-  private publicadosDoPortal(portal: Portal) {
-    const visiveis = portaisVisiveis(portal);
-    const cidades = new Set(portal.cidades_ids);
-    const anunciantesAtivos = new Set(getStore().anunciantes.filter((a) => a.ativo && visiveis.has(a.portal_id)).map((a) => a.id));
-    return getStore().imoveis.filter(
-      (i) => i.ativo && i.status === "publicado" && anunciantesAtivos.has(i.anunciante_id) && cidades.has(i.cidade_id),
+  private portalPublished(portal: Portal) {
+    const visible = visiblePortals(portal);
+    const cities = new Set(portal.city_ids);
+    const activeAdvertisers = new Set(getStore().advertisers.filter((a) => a.active && visible.has(a.portal_id)).map((a) => a.id));
+    return getStore().properties.filter(
+      (i) => i.active && i.status === "publicado" && activeAdvertisers.has(i.advertiser_id) && cities.has(i.city_id),
     );
   }
 
-  private resumo(i: Imovel): ImovelResumo {
-    const a = this.anunciante(i.anunciante_id);
+  private summary(i: Property): PropertySummary {
+    const a = this.advertiser(i.advertiser_id);
     return {
       id: i.id,
-      codigo: i.codigo,
+      code: i.code,
       slug: i.slug,
-      titulo: i.titulo,
-      anunciante_id: i.anunciante_id,
-      tipo_anuncio: i.tipo_anuncio,
-      tipo_nome: i.tipo_nome,
-      cidade_nome: i.cidade_nome,
-      bairro_nome: i.bairro_nome,
+      title: i.title,
+      advertiser_id: i.advertiser_id,
+      ad_type: i.ad_type,
+      type_name: i.type_name,
+      city_name: i.city_name,
+      neighborhood_name: i.neighborhood_name,
       uf: i.uf,
-      quartos: i.quartos,
+      bedrooms: i.bedrooms,
       suites: i.suites,
-      banheiros: i.banheiros,
-      vagas: i.vagas,
-      area_construida: i.area_construida,
+      bathrooms: i.bathrooms,
+      parking_spaces: i.parking_spaces,
+      built_area: i.built_area,
       area_total: i.area_total,
-      preco_venda: i.preco_venda,
-      preco_locacao: i.preco_locacao,
-      preco_temporada: i.preco_temporada,
-      foto_principal_url: i.fotos.find((f) => f.principal)?.mini_url ?? i.fotos[0]?.mini_url ?? null,
-      infraestrutura: i.infraestrutura,
-      atualizado_em: i.atualizado_em,
-      descricao_resumo: truncar(i.descricao, 220),
-      anunciante_nome: a?.nome ?? "Anunciante",
-      anunciante_logo_url: a?.logo_url ?? null,
-      anunciante_slug: a?.hotsite ? a.slug : null,
-      total_fotos: i.fotos.length,
+      sale_price: i.sale_price,
+      rent_price: i.rent_price,
+      seasonal_price: i.seasonal_price,
+      main_photo_url: i.photos.find((f) => f.main)?.mini_url ?? i.photos[0]?.mini_url ?? null,
+      amenities: i.amenities,
+      updated_at: i.updated_at,
+      description_summary: truncate(i.description, 220),
+      advertiser_name: a?.name ?? "Anunciante",
+      advertiser_logo_url: a?.logo_url ?? null,
+      advertiser_slug: a?.hotsite ? a.slug : null,
+      total_photos: i.photos.length,
     };
   }
 
-  private resumoAnunciante(a: Anunciante, portal: Portal): AnuncianteResumo {
-    const imoveis = this.publicadosDoPortal(portal).filter((i) => i.anunciante_id === a.id);
+  private advertiserSummary(a: Advertiser, portal: Portal): AdvertiserSummary {
+    const properties = this.portalPublished(portal).filter((i) => i.advertiser_id === a.id);
     return {
       id: a.id,
       slug: a.slug,
-      tipo: a.tipo,
-      nome: a.nome,
+      type: a.type,
+      name: a.name,
       logo_url: a.logo_url,
       creci: a.creci,
-      telefone: a.telefone,
-      telefone2: a.telefone2,
+      phone: a.phone,
+      phone2: a.phone2,
       whatsapp: a.whatsapp,
-      endereco: a.endereco,
+      address: a.address,
       email: a.email,
       site: a.site,
       hotsite: a.hotsite,
-      total_imoveis: imoveis.length,
-      totais_por_objetivo: {
-        comprar: imoveis.filter((i) => i.preco_venda).length,
-        alugar: imoveis.filter((i) => i.preco_locacao).length,
-        temporada: imoveis.filter((i) => i.preco_temporada).length,
+      total_properties: properties.length,
+      totals_by_goal: {
+        comprar: properties.filter((i) => i.sale_price).length,
+        alugar: properties.filter((i) => i.rent_price).length,
+        temporada: properties.filter((i) => i.seasonal_price).length,
       },
     };
   }
 
-  private aplicarFiltros(lista: Imovel[], f: BuscaFiltros, ignorarObjetivo = false) {
-    const tipoIds = f.tipos?.length ? new Set(TIPOS.filter((t) => f.tipos!.includes(t.slug)).map((t) => t.id)) : undefined;
-    const cidade = f.cidade ? CIDADES.find((c) => c.slug === f.cidade) : undefined;
-    const bairroIds = f.bairros?.length ? new Set(BAIRROS.filter((b) => f.bairros!.includes(b.slug) && (!cidade || b.cidade_id === cidade.id)).map((b) => b.id)) : undefined;
-    const anunciante = f.anunciante ? ANUNCIANTES.find((a) => a.slug === f.anunciante) : undefined;
-    return lista.filter((i) => {
-      if (!ignorarObjetivo && !precoPorObjetivo(i, f.objetivo)) return false;
-      if (tipoIds && !tipoIds.has(i.tipo_id)) return false;
-      if (cidade && i.cidade_id !== cidade.id) return false;
-      if (bairroIds && !bairroIds.has(i.bairro_id)) return false;
-      if (anunciante && i.anunciante_id !== anunciante.id) return false;
-      if (f.condominio === "dentro" && !i.dentro_condominio) return false;
-      if (f.condominio === "fora" && i.dentro_condominio) return false;
-      if (f.quartos?.length && !f.quartos.some((q) => (q >= 4 ? i.quartos >= 4 : i.quartos === q))) return false;
-      if (f.vagas?.length && !f.vagas.some((v) => (v >= 4 ? i.vagas >= 4 : i.vagas === v))) return false;
+  private applyFilters(list: Property[], f: SearchFilters, ignoreGoal = false) {
+    const typeIds = f.types?.length ? new Set(TYPES.filter((t) => f.types!.includes(t.slug)).map((t) => t.id)) : undefined;
+    const city = f.city ? CITIES.find((c) => c.slug === f.city) : undefined;
+    const neighborhoodIds = f.neighborhoods?.length ? new Set(NEIGHBORHOODS.filter((b) => f.neighborhoods!.includes(b.slug) && (!city || b.city_id === city.id)).map((b) => b.id)) : undefined;
+    const advertiser = f.advertiser ? ADVERTISERS.find((a) => a.slug === f.advertiser) : undefined;
+    return list.filter((i) => {
+      if (!ignoreGoal && !priceByGoal(i, f.goal)) return false;
+      if (typeIds && !typeIds.has(i.type_id)) return false;
+      if (city && i.city_id !== city.id) return false;
+      if (neighborhoodIds && !neighborhoodIds.has(i.neighborhood_id)) return false;
+      if (advertiser && i.advertiser_id !== advertiser.id) return false;
+      if (f.condo === "dentro" && !i.in_condo) return false;
+      if (f.condo === "fora" && i.in_condo) return false;
+      if (f.bedrooms?.length && !f.bedrooms.some((q) => (q >= 4 ? i.bedrooms >= 4 : i.bedrooms === q))) return false;
+      if (f.parking_spaces?.length && !f.parking_spaces.some((v) => (v >= 4 ? i.parking_spaces >= 4 : i.parking_spaces === v))) return false;
       if (f.area_min || f.area_max) {
         // Área total; sem ela, a construída (como a API).
-        const area = i.area_total ?? i.area_construida;
+        const area = i.area_total ?? i.built_area;
         if (area == null) return false;
         if (f.area_min && area < f.area_min) return false;
         if (f.area_max && area > f.area_max) return false;
       }
-      if (f.codigo && !i.codigo.toLowerCase().includes(f.codigo.toLowerCase())) return false;
-      if (!ignorarObjetivo) {
-        const preco = precoPorObjetivo(i, f.objetivo) ?? 0;
-        if (f.valor_min && preco < f.valor_min) return false;
-        if (f.valor_max && preco > f.valor_max) return false;
+      if (f.code && !i.code.toLowerCase().includes(f.code.toLowerCase())) return false;
+      if (!ignoreGoal) {
+        const price = priceByGoal(i, f.goal) ?? 0;
+        if (f.min_value && price < f.min_value) return false;
+        if (f.max_value && price > f.max_value) return false;
       }
       return true;
     });
   }
 
-  private tituloBusca(f: BuscaFiltros, portal: Portal) {
-    const obj = OBJETIVOS.find((o) => o.valor === f.objetivo)!;
-    const tipos = TIPOS.filter((t) => f.tipos?.includes(t.slug)).map((t) => t.nome);
-    const cidade = f.cidade ? CIDADES.find((c) => c.slug === f.cidade) : undefined;
-    const bairros = BAIRROS.filter((b) => f.bairros?.includes(b.slug)).map((b) => b.nome);
-    const partes = [obj.label, nomesTipos(tipos)];
-    if (bairros.length) partes.push(`em ${nomesBairros(bairros)}`);
-    partes.push(`em ${cidade?.nome ?? portal.cidade_principal_nome}`);
-    return partes.join(" ");
+  private searchTitle(f: SearchFilters, portal: Portal) {
+    const obj = GOALS.find((o) => o.value === f.goal)!;
+    const types = TYPES.filter((t) => f.types?.includes(t.slug)).map((t) => t.name);
+    const city = f.city ? CITIES.find((c) => c.slug === f.city) : undefined;
+    const neighborhoods = NEIGHBORHOODS.filter((b) => f.neighborhoods?.includes(b.slug)).map((b) => b.name);
+    const parts = [obj.label, typeNames(types)];
+    if (neighborhoods.length) parts.push(`em ${neighborhoodNames(neighborhoods)}`);
+    parts.push(`em ${city?.name ?? portal.main_city_name}`);
+    return parts.join(" ");
   }
 
   // ------------------------------------------------------------------- portal
   async getPortalByHost(host: string) {
     const h = host.toLowerCase().split(":")[0]!;
-    return PORTAIS.find((p) => p.dominios.includes(h)) ?? null;
+    return PORTALS.find((p) => p.domains.includes(h)) ?? null;
   }
   async getPortalBySlug(slug: string) {
-    return PORTAIS.find((p) => p.slug === slug) ?? null;
+    return PORTALS.find((p) => p.slug === slug) ?? null;
   }
-  async listPortais() {
-    return PORTAIS;
+  async listPortals() {
+    return PORTALS;
   }
 
   // ---------------------------------------------------------------- catálogos
-  async listCidades(portalId: string) {
+  async listCities(portalId: string) {
     const portal = this.portal(portalId);
-    return CIDADES.filter((c) => portal.cidades_ids.includes(c.id));
+    return CITIES.filter((c) => portal.city_ids.includes(c.id));
   }
 
-  async listBairros(opts: { cidadeId?: string; cidadeSlug?: string; portalId?: string; anuncianteId?: string; comImoveis?: boolean }): Promise<Bairro[]> {
-    const cidade = opts.cidadeId ? CIDADES.find((c) => c.id === opts.cidadeId) : opts.cidadeSlug ? CIDADES.find((c) => c.slug === opts.cidadeSlug) : undefined;
-    let base = cidade ? BAIRROS.filter((b) => b.cidade_id === cidade.id) : BAIRROS;
+  async listNeighborhoods(opts: { cityId?: string; citySlug?: string; portalId?: string; advertiserId?: string; withProperties?: boolean }): Promise<Neighborhood[]> {
+    const city = opts.cityId ? CITIES.find((c) => c.id === opts.cityId) : opts.citySlug ? CITIES.find((c) => c.slug === opts.citySlug) : undefined;
+    let base = city ? NEIGHBORHOODS.filter((b) => b.city_id === city.id) : NEIGHBORHOODS;
     const portal = opts.portalId ? this.portal(opts.portalId) : undefined;
-    if (portal && !cidade) base = base.filter((b) => portal.cidades_ids.includes(b.cidade_id));
-    const imoveis = portal ? this.publicadosDoPortal(portal) : getStore().imoveis.filter((i) => i.status === "publicado" && i.ativo);
-    const contagem = new Map<string, number>();
-    for (const i of imoveis) {
-      if (opts.anuncianteId && i.anunciante_id !== opts.anuncianteId) continue;
-      contagem.set(i.bairro_id, (contagem.get(i.bairro_id) ?? 0) + 1);
+    if (portal && !city) base = base.filter((b) => portal.city_ids.includes(b.city_id));
+    const properties = portal ? this.portalPublished(portal) : getStore().properties.filter((i) => i.status === "publicado" && i.active);
+    const count = new Map<string, number>();
+    for (const i of properties) {
+      if (opts.advertiserId && i.advertiser_id !== opts.advertiserId) continue;
+      count.set(i.neighborhood_id, (count.get(i.neighborhood_id) ?? 0) + 1);
     }
     return base
-      .map((b) => ({ ...b, total_imoveis: contagem.get(b.id) ?? 0 }))
-      .filter((b) => !opts.comImoveis || b.total_imoveis > 0)
-      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+      .map((b) => ({ ...b, total_properties: count.get(b.id) ?? 0 }))
+      .filter((b) => !opts.withProperties || b.total_properties > 0)
+      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   }
 
-  async listTipos() {
-    return TIPOS;
+  async listTypes() {
+    return TYPES;
   }
-  async listInfraestruturas() {
-    return INFRAESTRUTURAS;
+  async listAmenities() {
+    return AMENITIES;
   }
-  async listPlanos() {
-    return PLANOS;
+  async listPlans() {
+    return PLANS;
   }
-  async getTabelaPublicidade() {
-    return TABELA_PUBLICIDADE;
+  async getAdvertisingPriceTable() {
+    return ADVERTISING_PRICE_TABLE;
   }
 
   // ------------------------------------------------------------------ público
-  async getHome(portalId: string): Promise<HomeDados> {
-    const [topo, destaques, mais_procurados, bairros_mais_anunciados] = await Promise.all([
-      this.getHomeTopo(portalId),
-      this.listDestaques(portalId),
-      this.getPesquisasPopulares(portalId, 15),
-      this.listBairrosMaisAnunciados(portalId),
+  async getHome(portalId: string): Promise<HomeData> {
+    const [top, featured, most_searched, neighborhoods_most_listed] = await Promise.all([
+      this.getHomeTop(portalId),
+      this.listFeatured(portalId),
+      this.getPopularSearches(portalId, 15),
+      this.listMostListedNeighborhoods(portalId),
     ]);
-    return { ...topo, destaques, mais_procurados, bairros_mais_anunciados };
+    return { ...top, featured, most_searched, most_listed_neighborhoods: neighborhoods_most_listed };
   }
 
-  async getHomeTopo(portalId: string): Promise<HomeTopo> {
+  async getHomeTop(portalId: string): Promise<HomeTop> {
     const portal = this.portal(portalId);
     return {
-      total_imoveis: Math.max(this.publicadosDoPortal(portal).length, portal.total_imoveis),
-      hero_imagem_url: fotoUrl(`hero-${portal.slug}`, 1920, 900),
-      banner_home: await this.getPublicidade(portalId, "banner_home"),
-      popup_home: await this.getPublicidade(portalId, "popup_home"),
+      total_properties: Math.max(this.portalPublished(portal).length, portal.total_properties),
+      hero_image_url: photoUrl(`hero-${portal.slug}`, 1920, 900),
+      banner_home: await this.getAdvertisement(portalId, "banner_home"),
+      popup_home: await this.getAdvertisement(portalId, "popup_home"),
     };
   }
 
-  async listDestaques(portalId: string) {
+  async listFeatured(portalId: string) {
     const portal = this.portal(portalId);
-    const rnd = criarRandom(Number(portal.id.slice(-4)) || 1);
+    const rnd = createRandom(Number(portal.id.slice(-4)) || 1);
     return rnd
-      .shuffle(this.publicadosDoPortal(portal).filter((i) => i.tipo_anuncio !== "normal" && i.fotos.length))
+      .shuffle(this.portalPublished(portal).filter((i) => i.ad_type !== "normal" && i.photos.length))
       .slice(0, 12)
-      .map((i) => this.resumo(i));
+      .map((i) => this.summary(i));
   }
 
-  async listBairrosMaisAnunciados(portalId: string): Promise<BairroMaisAnunciado[]> {
-    const porBairro = new Map<string, number>();
-    for (const i of this.publicadosDoPortal(this.portal(portalId))) porBairro.set(i.bairro_id, (porBairro.get(i.bairro_id) ?? 0) + 1);
-    return [...porBairro.entries()]
+  async listMostListedNeighborhoods(portalId: string): Promise<MostListedNeighborhood[]> {
+    const byNeighborhood = new Map<string, number>();
+    for (const i of this.portalPublished(this.portal(portalId))) byNeighborhood.set(i.neighborhood_id, (byNeighborhood.get(i.neighborhood_id) ?? 0) + 1);
+    return [...byNeighborhood.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 15)
       .map(([id]) => {
-        const bairro = BAIRROS.find((b) => b.id === id)!;
-        const cidade = CIDADES.find((c) => c.id === bairro.cidade_id)!;
-        return { bairro: { ...bairro, total_imoveis: porBairro.get(id)! }, cidade, href: linkBusca({ cidade: cidade.slug, bairros: [bairro.slug] }) };
+        const neighborhood = NEIGHBORHOODS.find((b) => b.id === id)!;
+        const city = CITIES.find((c) => c.id === neighborhood.city_id)!;
+        return { neighborhood: { ...neighborhood, total_properties: byNeighborhood.get(id)! }, city: city, href: searchLink({ city: city.slug, neighborhoods: [neighborhood.slug] }) };
       });
   }
 
-  async listPropertyPhotos(portalId: string, slugOuId: string) {
+  async listPropertyPhotos(portalId: string, slugOrId: string) {
     const portal = this.portal(portalId);
-    const imovel = this.publicadosDoPortal(portal).find(
-      (i) => i.slug === slugOuId || i.id === slugOuId || i.codigo.toLowerCase() === slugOuId.toLowerCase(),
+    const property = this.portalPublished(portal).find(
+      (i) => i.slug === slugOrId || i.id === slugOrId || i.code.toLowerCase() === slugOrId.toLowerCase(),
     );
-    if (!imovel) return [];
-    return [...imovel.fotos].sort((a, b) => Number(b.principal) - Number(a.principal) || a.ordem - b.ordem);
+    if (!property) return [];
+    return [...property.photos].sort((a, b) => Number(b.main) - Number(a.main) || a.order - b.order);
   }
 
-  async listRelacionados(portalId: string, slugOuId: string) {
+  async listRelated(portalId: string, slugOrId: string) {
     const portal = this.portal(portalId);
-    const imovel = getStore().imoveis.find((i) => i.slug === slugOuId || i.id === slugOuId || i.codigo.toLowerCase() === slugOuId.toLowerCase());
-    if (!imovel) return [];
-    const objetivo: Objetivo = imovel.preco_venda ? "comprar" : imovel.preco_locacao ? "alugar" : "temporada";
-    const preco = precoPorObjetivo(imovel, objetivo) ?? 0;
-    return this.publicadosDoPortal(portal)
-      .filter((i) => i.id !== imovel.id && i.tipo_id === imovel.tipo_id && i.cidade_id === imovel.cidade_id && precoPorObjetivo(i, objetivo))
-      .map((i) => ({ i, dist: Math.abs((precoPorObjetivo(i, objetivo) ?? 0) - preco) }))
+    const property = getStore().properties.find((i) => i.slug === slugOrId || i.id === slugOrId || i.code.toLowerCase() === slugOrId.toLowerCase());
+    if (!property) return [];
+    const goal: Goal = property.sale_price ? "comprar" : property.rent_price ? "alugar" : "temporada";
+    const price = priceByGoal(property, goal) ?? 0;
+    return this.portalPublished(portal)
+      .filter((i) => i.id !== property.id && i.type_id === property.type_id && i.city_id === property.city_id && priceByGoal(i, goal))
+      .map((i) => ({ i, dist: Math.abs((priceByGoal(i, goal) ?? 0) - price) }))
       .sort((x, y) => x.dist - y.dist)
       .slice(0, 6)
-      .map(({ i }) => this.resumo(i));
+      .map(({ i }) => this.summary(i));
   }
 
-  async buscarImoveis(portalId: string, f: BuscaFiltros): Promise<BuscaResultado> {
+  async searchProperties(portalId: string, f: SearchFilters): Promise<SearchResult> {
     await delay();
     const portal = this.portal(portalId);
-    const base = this.aplicarFiltros(this.publicadosDoPortal(portal), f, true);
-    const contadores: Record<Objetivo, number> = {
-      comprar: base.filter((i) => i.preco_venda).length,
-      alugar: base.filter((i) => i.preco_locacao).length,
-      temporada: base.filter((i) => i.preco_temporada).length,
+    const base = this.applyFilters(this.portalPublished(portal), f, true);
+    const counters: Record<Goal, number> = {
+      comprar: base.filter((i) => i.sale_price).length,
+      alugar: base.filter((i) => i.rent_price).length,
+      temporada: base.filter((i) => i.seasonal_price).length,
     };
-    const filtrados = this.aplicarFiltros(base, f);
-    const valorMaximo = Math.max(0, ...base.map((i) => precoPorObjetivo(i, f.objetivo) ?? 0));
-    const ordenados = [...filtrados].sort((a, b) => {
-      if (RANK_TIPO_ANUNCIO[a.tipo_anuncio] !== RANK_TIPO_ANUNCIO[b.tipo_anuncio]) return RANK_TIPO_ANUNCIO[b.tipo_anuncio] - RANK_TIPO_ANUNCIO[a.tipo_anuncio];
-      const fa = a.fotos.length > 0 ? 1 : 0;
-      const fb = b.fotos.length > 0 ? 1 : 0;
+    const filtered = this.applyFilters(base, f);
+    const maximumValue = Math.max(0, ...base.map((i) => priceByGoal(i, f.goal) ?? 0));
+    const sorted = [...filtered].sort((a, b) => {
+      if (AD_TYPE_RANK[a.ad_type] !== AD_TYPE_RANK[b.ad_type]) return AD_TYPE_RANK[b.ad_type] - AD_TYPE_RANK[a.ad_type];
+      const fa = a.photos.length > 0 ? 1 : 0;
+      const fb = b.photos.length > 0 ? 1 : 0;
       if (fa !== fb) return fb - fa;
-      if (f.ordenacao === "menor_preco") return (precoPorObjetivo(a, f.objetivo) ?? 0) - (precoPorObjetivo(b, f.objetivo) ?? 0);
-      if (f.ordenacao === "maior_preco") return (precoPorObjetivo(b, f.objetivo) ?? 0) - (precoPorObjetivo(a, f.objetivo) ?? 0);
-      return b.atualizado_em.localeCompare(a.atualizado_em);
+      if (f.sorting === "menor_preco") return (priceByGoal(a, f.goal) ?? 0) - (priceByGoal(b, f.goal) ?? 0);
+      if (f.sorting === "maior_preco") return (priceByGoal(b, f.goal) ?? 0) - (priceByGoal(a, f.goal) ?? 0);
+      return b.updated_at.localeCompare(a.updated_at);
     });
-    getStore().pesquisas.push({ portal_id: portalId, objetivo: f.objetivo, tipo: f.tipos?.length === 1 ? f.tipos[0] : undefined, cidade: f.cidade, bairro: f.bairros?.[0], data: new Date().toISOString() });
-    const pag = paginar(ordenados, f.pagina, f.por_pagina);
-    const titulo = this.tituloBusca(f, portal);
+    getStore().searches.push({ portal_id: portalId, goal: f.goal, type: f.types?.length === 1 ? f.types[0] : undefined, city: f.city, neighborhood: f.neighborhoods?.[0], data: new Date().toISOString() });
+    const paged = paginate(sorted, f.page, f.per_page);
+    const title = this.searchTitle(f, portal);
     return {
-      ...pag,
-      resultados: pag.resultados.map((i) => this.resumo(i)),
-      contadores,
-      valor_maximo: valorMaximo,
-      titulo,
-      descricao_seo: `${titulo}. ${pag.total} imóveis encontrados no ${portal.nome}. Casas, apartamentos, terrenos e sítios com fotos, preços e contato direto com o anunciante.`,
+      ...paged,
+      results: paged.results.map((i) => this.summary(i)),
+      counters,
+      max_value: maximumValue,
+      title,
+      seo_description: `${title}. ${paged.total} imóveis encontrados no ${portal.name}. Casas, apartamentos, terrenos e sítios com fotos, preços e contato direto com o anunciante.`,
     };
   }
 
-  async getImovel(portalId: string, slugOuId: string, opts: { preview?: boolean; anuncianteId?: string } = {}): Promise<ImovelDetalhe | null> {
+  async getProperty(portalId: string, slugOrId: string, opts: { preview?: boolean; advertiserId?: string } = {}): Promise<PropertyDetail | null> {
     const portal = this.portal(portalId);
-    const todos = getStore().imoveis;
-    const imovel = todos.find((i) => i.slug === slugOuId || i.id === slugOuId || i.codigo.toLowerCase() === slugOuId.toLowerCase());
-    if (!imovel) return null;
-    const publicado = this.publicadosDoPortal(portal).some((i) => i.id === imovel.id);
-    const podePreview = opts.preview && opts.anuncianteId === imovel.anunciante_id;
-    if (!publicado && !podePreview) return null;
-    const a = this.anunciante(imovel.anunciante_id);
+    const all = getStore().properties;
+    const property = all.find((i) => i.slug === slugOrId || i.id === slugOrId || i.code.toLowerCase() === slugOrId.toLowerCase());
+    if (!property) return null;
+    const published = this.portalPublished(portal).some((i) => i.id === property.id);
+    const canPreview = opts.preview && opts.advertiserId === property.advertiser_id;
+    if (!published && !canPreview) return null;
+    const a = this.advertiser(property.advertiser_id);
     if (!a) return null;
-    if (!opts.preview) imovel.visualizacoes += 1;
+    if (!opts.preview) property.views += 1;
 
-    const cidade = CIDADES.find((c) => c.id === imovel.cidade_id)!;
-    const bairro = BAIRROS.find((b) => b.id === imovel.bairro_id)!;
-    const tipo = TIPOS.find((t) => t.id === imovel.tipo_id)!;
-    const links: PesquisaPopular[] = OBJETIVOS.flatMap((o) => [
-      { label: `${o.label} ${tipo.nome} em ${bairro.nome}`, href: linkBusca({ objetivo: o.valor, tipos: [tipo.slug], cidade: cidade.slug, bairros: [bairro.slug] }), total: 0 },
-      { label: `${o.label} ${tipo.nome} em ${cidade.nome}`, href: linkBusca({ objetivo: o.valor, tipos: [tipo.slug], cidade: cidade.slug }), total: 0 },
-    ]).concat([{ label: `Todos os imóveis em ${bairro.nome}`, href: linkBusca({ cidade: cidade.slug, bairros: [bairro.slug] }), total: 0 }]);
+    const city = CITIES.find((c) => c.id === property.city_id)!;
+    const neighborhood = NEIGHBORHOODS.find((b) => b.id === property.neighborhood_id)!;
+    const type = TYPES.find((t) => t.id === property.type_id)!;
+    const links: PopularSearch[] = GOALS.flatMap((o) => [
+      { label: `${o.label} ${type.name} em ${neighborhood.name}`, href: searchLink({ goal: o.value, types: [type.slug], city: city.slug, neighborhoods: [neighborhood.slug] }), total: 0 },
+      { label: `${o.label} ${type.name} em ${city.name}`, href: searchLink({ goal: o.value, types: [type.slug], city: city.slug }), total: 0 },
+    ]).concat([{ label: `Todos os imóveis em ${neighborhood.name}`, href: searchLink({ city: city.slug, neighborhoods: [neighborhood.slug] }), total: 0 }]);
 
-    return { imovel, anunciante: this.resumoAnunciante(a, portal), links_relacionados: links };
+    return { property, advertiser: this.advertiserSummary(a, portal), links_relacionados: links };
   }
 
-  async listImoveisPorIds(portalId: string, ids: string[]) {
+  async listPropertiesByIds(portalId: string, ids: string[]) {
     const portal = this.portal(portalId);
     const set = new Set(ids);
-    return this.publicadosDoPortal(portal).filter((i) => set.has(i.id)).map((i) => this.resumo(i));
+    return this.portalPublished(portal).filter((i) => set.has(i.id)).map((i) => this.summary(i));
   }
 
-  async listAnunciantes(portalId: string) {
+  async listAdvertisers(portalId: string) {
     const portal = this.portal(portalId);
-    const visiveis = portaisVisiveis(portal);
-    const rnd = criarRandom(Date.now() % 100000);
-    const lista = rnd.shuffle(getStore().anunciantes.filter((a) => a.ativo && a.pagina_imobiliaria && visiveis.has(a.portal_id)));
+    const visible = visiblePortals(portal);
+    const rnd = createRandom(Date.now() % 100000);
+    const list = rnd.shuffle(getStore().advertisers.filter((a) => a.active && a.agency_page && visible.has(a.portal_id)));
     return {
-      imobiliarias: lista.filter((a) => a.tipo === "imobiliaria").map((a) => this.resumoAnunciante(a, portal)),
-      corretores: lista.filter((a) => a.tipo === "corretor").map((a) => this.resumoAnunciante(a, portal)),
+      imobiliarias: list.filter((a) => a.type === "imobiliaria").map((a) => this.advertiserSummary(a, portal)),
+      corretores: list.filter((a) => a.type === "corretor").map((a) => this.advertiserSummary(a, portal)),
     };
   }
 
-  async getAnunciantePublico(portalId: string, slug: string) {
+  async getPublicAdvertiser(portalId: string, slug: string) {
     const portal = this.portal(portalId);
-    const a = getStore().anunciantes.find((x) => x.slug === slug && x.ativo);
+    const a = getStore().advertisers.find((x) => x.slug === slug && x.active);
     if (!a || !a.hotsite) return null;
-    return this.resumoAnunciante(a, portal);
+    return this.advertiserSummary(a, portal);
   }
 
-  async listPosts(pagina: number, porPagina = 9) {
-    return paginar([...POSTS].sort((a, b) => b.publicado_em.localeCompare(a.publicado_em)), pagina, porPagina);
+  async listPosts(page: number, perPage = 9) {
+    return paginate([...POSTS].sort((a, b) => b.published_at.localeCompare(a.published_at)), page, perPage);
   }
   async getPost(slug: string) {
     return POSTS.find((p) => p.slug === slug) ?? null;
   }
-  async listDicas() {
-    return DICAS.filter((d) => d.ativo);
+  async listTips() {
+    return TIPS.filter((d) => d.active);
   }
 
-  async getPublicidade(portalId: string, categoria: Publicidade["categoria"]) {
-    const agora = new Date().toISOString();
-    return PUBLICIDADES.find((p) => p.portal_id === portalId && p.categoria === categoria && p.ativo && p.inicio <= agora && p.fim >= agora) ?? null;
+  async getAdvertisement(portalId: string, category: Advertisement["category"]) {
+    const now = new Date().toISOString();
+    return ADVERTISEMENTS.find((p) => p.portal_id === portalId && p.category === category && p.active && p.start <= now && p.end >= now) ?? null;
   }
 
-  async getPesquisasPopulares(portalId: string, limite = 15): Promise<PesquisaPopular[]> {
+  async getPopularSearches(portalId: string, limit = 15): Promise<PopularSearch[]> {
     const portal = this.portal(portalId);
-    const publicados = this.publicadosDoPortal(portal);
-    const grupos = new Map<string, { label: string; href: string; total: number }>();
-    for (const i of publicados) {
-      const objetivo: Objetivo = i.preco_venda ? "comprar" : i.preco_locacao ? "alugar" : "temporada";
-      const obj = OBJETIVOS.find((o) => o.valor === objetivo)!;
-      const tipo = TIPOS.find((t) => t.id === i.tipo_id)!;
-      const cidade = CIDADES.find((c) => c.id === i.cidade_id)!;
-      const bairro = BAIRROS.find((b) => b.id === i.bairro_id)!;
-      const chave = `${objetivo}|${tipo.id}|${bairro.id}`;
-      const atual = grupos.get(chave) ?? {
-        label: `${tipo.nome} ${obj.labelTitulo} em ${bairro.nome}, ${cidade.nome} - ${cidade.uf}`,
-        href: linkBusca({ objetivo, tipos: [tipo.slug], cidade: cidade.slug, bairros: [bairro.slug] }),
+    const publishedItems = this.portalPublished(portal);
+    const groups = new Map<string, { label: string; href: string; total: number }>();
+    for (const i of publishedItems) {
+      const goal: Goal = i.sale_price ? "comprar" : i.rent_price ? "alugar" : "temporada";
+      const obj = GOALS.find((o) => o.value === goal)!;
+      const type = TYPES.find((t) => t.id === i.type_id)!;
+      const city = CITIES.find((c) => c.id === i.city_id)!;
+      const neighborhood = NEIGHBORHOODS.find((b) => b.id === i.neighborhood_id)!;
+      const key = `${goal}|${type.id}|${neighborhood.id}`;
+      const current = groups.get(key) ?? {
+        label: `${type.name} ${obj.titleLabel} em ${neighborhood.name}, ${city.name} - ${city.uf}`,
+        href: searchLink({ goal, types: [type.slug], city: city.slug, neighborhoods: [neighborhood.slug] }),
         total: 0,
       };
-      atual.total += 1;
-      grupos.set(chave, atual);
+      current.total += 1;
+      groups.set(key, current);
     }
-    return [...grupos.values()].sort((a, b) => b.total - a.total).slice(0, limite);
+    return [...groups.values()].sort((a, b) => b.total - a.total).slice(0, limit);
   }
 
-  async registrarClique(input: { imovelId?: string; anuncianteId: string; tipo: "telefone" | "whatsapp" }) {
-    getStore().cliques.push({ imovel_id: input.imovelId ?? null, anunciante_id: input.anuncianteId, tipo: input.tipo, data: new Date().toISOString() });
+  async recordClick(input: { propertyId?: string; advertiserId: string; type: "telefone" | "whatsapp" }) {
+    getStore().clicks.push({ property_id: input.propertyId ?? null, advertiser_id: input.advertiserId, type: input.type, data: new Date().toISOString() });
   }
 
-  async registrarCliquePublicidade(publicidadeId: string) {
-    return PUBLICIDADES.find((p) => p.id === publicidadeId)?.link ?? null;
+  async recordAdvertisementClick(advertisementId: string) {
+    return ADVERTISEMENTS.find((p) => p.id === advertisementId)?.link ?? null;
   }
 
   // -------------------------------------------------------- formulários públicos
-  async enviarContato(portalId: string, payload: ContatoPayload): Promise<ResultadoAcao> {
+  async sendContact(portalId: string, payload: ContactPayload): Promise<ActionResult> {
     await delay(300);
-    getStore().contatos.push({ id: proximoId("ctt"), portal_id: portalId, ...payload, criado_em: new Date().toISOString() });
-    return { ok: true, mensagem: "Mensagem enviada. Responderemos em breve." };
+    getStore().contacts.push({ id: nextId("ctt"), portal_id: portalId, ...payload, created_at: new Date().toISOString() });
+    return { ok: true, message: "Mensagem enviada. Responderemos em breve." };
   }
 
-  async contatarAnunciante(portalId: string, payload: ContatarAnunciantePayload): Promise<ResultadoAcao> {
+  async sendInquiry(portalId: string, payload: InquiryPayload): Promise<ActionResult> {
     await delay(300);
-    const imovel = getStore().imoveis.find((i) => i.id === payload.imovel_id);
-    if (!imovel) return { ok: false, mensagem: "Imóvel não encontrado." };
-    const msg: Mensagem = {
-      id: proximoId("msg"),
-      anunciante_id: imovel.anunciante_id,
-      imovel_id: imovel.id,
-      imovel_codigo: imovel.codigo,
-      imovel_titulo: imovel.titulo,
+    const property = getStore().properties.find((i) => i.id === payload.property_id);
+    if (!property) return { ok: false, message: "Imóvel não encontrado." };
+    const msg: Message = {
+      id: nextId("msg"),
+      advertiser_id: property.advertiser_id,
+      property_id: property.id,
+      property_code: property.code,
+      property_title: property.title,
       portal_id: portalId,
-      nome: payload.nome,
+      name: payload.name,
       email: payload.email,
-      telefone: payload.telefone,
-      mensagem: payload.mensagem,
-      preferencias: payload.preferencias,
-      origem: "imovel",
-      criado_em: new Date().toISOString(),
+      phone: payload.phone,
+      message: payload.message,
+      preferences: payload.preferences,
+      origin: "imovel",
+      created_at: new Date().toISOString(),
     };
-    getStore().mensagens.unshift(msg);
-    return { ok: true, mensagem: "Sua mensagem foi enviada ao anunciante." };
+    getStore().messages.unshift(msg);
+    return { ok: true, message: "Sua mensagem foi enviada ao anunciante." };
   }
 
-  async enviarEncomenda(portalId: string, payload: EncomendaPayload): Promise<ResultadoAcao> {
+  async sendPropertyRequest(portalId: string, payload: PropertyRequestPayload): Promise<ActionResult> {
     await delay(300);
-    const enc: Encomenda = { id: proximoId("enc"), portal_id: portalId, criado_em: new Date().toISOString(), ...payload };
-    getStore().encomendas.unshift(enc);
-    return { ok: true, mensagem: payload.parceiro ? "Encomenda enviada às imobiliárias parceiras." : "Encomenda registrada. Entraremos em contato." };
+    const created: PropertyRequest = { id: nextId("enc"), portal_id: portalId, created_at: new Date().toISOString(), ...payload };
+    getStore().property_requests.unshift(created);
+    return { ok: true, message: payload.partner ? "Encomenda enviada às imobiliárias parceiras." : "Encomenda registrada. Entraremos em contato." };
   }
 
-  async enviarLeadSite(portalId: string, payload: LeadSitePayload): Promise<ResultadoAcao> {
+  async sendLeadSite(portalId: string, payload: LeadSitePayload): Promise<ActionResult> {
     await delay(300);
-    getStore().leads.push({ id: proximoId("lead"), portal_id: portalId, ...payload, criado_em: new Date().toISOString() });
-    return { ok: true, mensagem: "Recebemos seu interesse. Nossa equipe vai entrar em contato." };
+    getStore().leads.push({ id: nextId("lead"), portal_id: portalId, ...payload, created_at: new Date().toISOString() });
+    return { ok: true, message: "Recebemos seu interesse. Nossa equipe vai entrar em contato." };
   }
 
   // -------------------------------------------------------------------- conta
-  private sessao(a: Anunciante): SessaoUsuario {
-    return { anunciante_id: a.id, nome: a.nome, email: a.email, tipo: a.tipo, plano_id: a.plano_id, carga_automatica: Boolean(a.url_xml) };
+  private session(a: Advertiser): UserSession {
+    return { advertiser_id: a.id, name: a.name, email: a.email, type: a.type, plan_id: a.plan_id, auto_import: Boolean(a.url_xml) };
   }
 
-  async login(email: string, senha: string): Promise<ResultadoAcao<SessaoUsuario>> {
+  async login(email: string, password: string): Promise<ActionResult<UserSession>> {
     await delay(300);
-    const u = getStore().usuarios.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
-    if (!u || u.senha !== senha) return { ok: false, mensagem: "E-mail ou senha inválidos." };
-    const a = this.anunciante(u.anunciante_id);
-    if (!a || !a.ativo) return { ok: false, mensagem: "Cadastro inativo. Entre em contato com o portal." };
-    return { ok: true, dados: this.sessao(a) };
+    const u = getStore().users.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
+    if (!u || u.password !== password) return { ok: false, message: "E-mail ou senha inválidos." };
+    const a = this.advertiser(u.advertiser_id);
+    if (!a || !a.active) return { ok: false, message: "Cadastro inativo. Entre em contato com o portal." };
+    return { ok: true, data: this.session(a) };
   }
 
-  async cadastrar(portalId: string, payload: CadastroPayload): Promise<ResultadoAcao<SessaoUsuario>> {
+  async signUp(portalId: string, payload: SignupPayload): Promise<ActionResult<UserSession>> {
     await delay(400);
     const s = getStore();
-    if (s.usuarios.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
-      return { ok: false, erros: { email: ["Já existe um cadastro com este e-mail."] } };
+    if (s.users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
+      return { ok: false, errors: { email: ["Já existe um cadastro com este e-mail."] } };
     }
-    const plano = PLANOS.find((p) => p.id === payload.plano_id);
-    if (!plano) return { ok: false, erros: { plano_id: ["Plano inválido."] } };
-    const id = proximoId("anunc");
-    const a: Anunciante = {
+    const plan = PLANS.find((p) => p.id === payload.plan_id);
+    if (!plan) return { ok: false, errors: { plan_id: ["Plano inválido."] } };
+    const id = nextId("anunc");
+    const a: Advertiser = {
       id,
-      slug: `${slugify(payload.nome)}-${id.slice(-4)}`,
-      tipo: payload.tipo,
-      nome: payload.nome,
-      documento: payload.documento,
+      slug: `${slugify(payload.name)}-${id.slice(-4)}`,
+      type: payload.type,
+      name: payload.name,
+      document: payload.document,
       email: payload.email,
-      telefone: payload.telefone,
-      telefone2: payload.telefone2 ?? null,
-      whatsapp: payload.telefone2 ?? payload.telefone,
+      phone: payload.phone,
+      phone2: payload.phone2 ?? null,
+      whatsapp: payload.phone2 ?? payload.phone,
       logo_url: null,
       creci: payload.creci ?? null,
-      contato: payload.contato ?? null,
+      contact: payload.contact ?? null,
       site: payload.site ?? null,
-      endereco: payload.endereco ?? null,
-      plano_id: plano.id,
+      address: payload.address ?? null,
+      plan_id: plan.id,
       portal_id: portalId,
-      ativo: true,
-      hotsite: plano.hotsite,
-      pagina_imobiliaria: plano.pagina_imobiliaria && payload.tipo !== "proprietario",
-      recebe_encomenda: plano.encomenda,
+      active: true,
+      hotsite: plan.hotsite,
+      agency_page: plan.agency_page && payload.type !== "proprietario",
+      receives_requests: plan.property_request,
       url_xml: null,
-      cadastrado_em: new Date().toISOString(),
+      registered_at: new Date().toISOString(),
     };
-    s.anunciantes.push(a);
-    s.usuarios.push({ anunciante_id: id, email: payload.email, senha: payload.senha });
-    return { ok: true, dados: this.sessao(a), mensagem: plano.preco_mensal ? "Cadastro recebido. Seu plano será ativado após confirmação." : "Cadastro realizado com sucesso." };
+    s.advertisers.push(a);
+    s.users.push({ advertiser_id: id, email: payload.email, password: payload.password });
+    return { ok: true, data: this.session(a), message: plan.monthly_price ? "Cadastro recebido. Seu plano será ativado após confirmação." : "Cadastro realizado com sucesso." };
   }
 
-  async recuperarSenha(email: string): Promise<ResultadoAcao> {
+  async recoverPassword(email: string): Promise<ActionResult> {
     await delay(300);
-    return { ok: true, mensagem: `Se ${email} estiver cadastrado, enviamos um link para redefinir a senha.` };
+    return { ok: true, message: `Se ${email} estiver cadastrado, enviamos um link para redefinir a senha.` };
   }
 
-  async redefinirSenha(email: string, _hash: string, novaSenha: string): Promise<ResultadoAcao> {
-    const u = getStore().usuarios.find((x) => x.email.toLowerCase() === email.toLowerCase());
-    if (!u) return { ok: false, mensagem: "Link inválido ou expirado." };
-    u.senha = novaSenha;
-    return { ok: true, mensagem: "Senha redefinida. Faça login com a nova senha." };
+  async resetPassword(email: string, _hash: string, newPassword: string): Promise<ActionResult> {
+    const u = getStore().users.find((x) => x.email.toLowerCase() === email.toLowerCase());
+    if (!u) return { ok: false, message: "Link inválido ou expirado." };
+    u.password = newPassword;
+    return { ok: true, message: "Senha redefinida. Faça login com a nova senha." };
   }
 
-  async getSessaoAtual(_accessToken: string | null, anuncianteId: string | null) {
-    return anuncianteId ? this.getSessaoPorAnunciante(anuncianteId) : null;
+  async getCurrentSession(_accessToken: string | null, advertiserId: string | null) {
+    return advertiserId ? this.getSessionByAdvertiser(advertiserId) : null;
   }
 
-  async encerrarSessao() {}
+  async endSession() {}
 
-  async alterarSenha(anuncianteId: string, atual: string, nova: string): Promise<ResultadoAcao> {
-    const u = getStore().usuarios.find((x) => x.anunciante_id === anuncianteId);
-    if (!u) return { ok: false, mensagem: "Usuário não encontrado." };
-    if (u.senha !== atual) return { ok: false, erros: { senha_atual: ["Senha atual incorreta."] } };
-    u.senha = nova;
-    return { ok: true, mensagem: "Senha alterada com sucesso." };
+  async changePassword(advertiserId: string, current: string, newPassword: string): Promise<ActionResult> {
+    const u = getStore().users.find((x) => x.advertiser_id === advertiserId);
+    if (!u) return { ok: false, message: "Usuário não encontrado." };
+    if (u.password !== current) return { ok: false, errors: { current_password: ["Senha atual incorreta."] } };
+    u.password = newPassword;
+    return { ok: true, message: "Senha alterada com sucesso." };
   }
 
-  async getSessaoPorAnunciante(anuncianteId: string) {
-    const a = this.anunciante(anuncianteId);
-    return a && a.ativo ? this.sessao(a) : null;
+  async getSessionByAdvertiser(advertiserId: string) {
+    const a = this.advertiser(advertiserId);
+    return a && a.active ? this.session(a) : null;
   }
 
   // ------------------------------------------------------------------- painel
-  async getAnunciante(anuncianteId: string) {
-    return this.anunciante(anuncianteId);
+  async getAdvertiser(advertiserId: string) {
+    return this.advertiser(advertiserId);
   }
 
-  async atualizarPerfil(anuncianteId: string, payload: PerfilPayload): Promise<ResultadoAcao<Anunciante>> {
+  async updateProfile(advertiserId: string, payload: ProfilePayload): Promise<ActionResult<Advertiser>> {
     const s = getStore();
-    const a = this.anunciante(anuncianteId);
-    if (!a) return { ok: false, mensagem: "Anunciante não encontrado." };
-    if (s.usuarios.some((u) => u.anunciante_id !== anuncianteId && u.email.toLowerCase() === payload.email.toLowerCase())) {
-      return { ok: false, erros: { email: ["Este e-mail já está em uso."] } };
+    const a = this.advertiser(advertiserId);
+    if (!a) return { ok: false, message: "Anunciante não encontrado." };
+    if (s.users.some((u) => u.advertiser_id !== advertiserId && u.email.toLowerCase() === payload.email.toLowerCase())) {
+      return { ok: false, errors: { email: ["Este e-mail já está em uso."] } };
     }
     Object.assign(a, payload);
-    const u = s.usuarios.find((x) => x.anunciante_id === anuncianteId);
+    const u = s.users.find((x) => x.advertiser_id === advertiserId);
     if (u) u.email = payload.email;
-    return { ok: true, dados: a, mensagem: "Cadastro atualizado." };
+    return { ok: true, data: a, message: "Cadastro atualizado." };
   }
 
-  async getUsoPlano(anuncianteId: string): Promise<UsoPlano> {
-    const a = this.anunciante(anuncianteId);
-    const plano = PLANOS.find((p) => p.id === a?.plano_id) ?? PLANOS[0]!;
-    const meus = getStore().imoveis.filter((i) => i.anunciante_id === anuncianteId);
-    return { plano, imoveis_usados: meus.filter((i) => i.ativo).length, destaques_usados: meus.filter((i) => i.ativo && i.tipo_anuncio !== "normal").length };
+  async getPlanUsage(advertiserId: string): Promise<PlanUsage> {
+    const a = this.advertiser(advertiserId);
+    const plan = PLANS.find((p) => p.id === a?.plan_id) ?? PLANS[0]!;
+    const my = getStore().properties.filter((i) => i.advertiser_id === advertiserId);
+    return { plan, properties_used: my.filter((i) => i.active).length, featured_used: my.filter((i) => i.active && i.ad_type !== "normal").length };
   }
 
-  async listMeusImoveis(anuncianteId: string, f: FiltrosMeusImoveis): Promise<Paginado<Imovel>> {
-    const tipo = f.tipo ? TIPOS.find((t) => t.slug === f.tipo) : undefined;
-    const cidade = f.cidade ? CIDADES.find((c) => c.slug === f.cidade) : undefined;
-    const bairro = f.bairro ? BAIRROS.find((b) => b.slug === f.bairro) : undefined;
-    const lista = getStore()
-      .imoveis.filter((i) => i.anunciante_id === anuncianteId)
+  async listMyProperties(advertiserId: string, f: MyPropertiesFilters): Promise<Paginated<Property>> {
+    const type = f.type ? TYPES.find((t) => t.slug === f.type) : undefined;
+    const city = f.city ? CITIES.find((c) => c.slug === f.city) : undefined;
+    const neighborhood = f.neighborhood ? NEIGHBORHOODS.find((b) => b.slug === f.neighborhood) : undefined;
+    const list = getStore()
+      .properties.filter((i) => i.advertiser_id === advertiserId)
       .filter((i) => {
-        if (f.busca && !`${i.codigo} ${i.titulo}`.toLowerCase().includes(f.busca.toLowerCase())) return false;
-        if (f.objetivo && !precoPorObjetivo(i, f.objetivo)) return false;
-        if (tipo && i.tipo_id !== tipo.id) return false;
-        if (cidade && i.cidade_id !== cidade.id) return false;
-        if (bairro && i.bairro_id !== bairro.id) return false;
-        if (f.status === "ativo" && !(i.ativo && i.status === "publicado")) return false;
-        if (f.status === "inativo" && i.ativo) return false;
+        if (f.search && !`${i.code} ${i.title}`.toLowerCase().includes(f.search.toLowerCase())) return false;
+        if (f.goal && !priceByGoal(i, f.goal)) return false;
+        if (type && i.type_id !== type.id) return false;
+        if (city && i.city_id !== city.id) return false;
+        if (neighborhood && i.neighborhood_id !== neighborhood.id) return false;
+        if (f.status === "ativo" && !(i.active && i.status === "publicado")) return false;
+        if (f.status === "inativo" && i.active) return false;
         if (f.status === "rascunho" && i.status !== "rascunho") return false;
         return true;
       })
-      .sort((a, b) => b.atualizado_em.localeCompare(a.atualizado_em));
-    return paginar(lista, f.pagina, f.por_pagina);
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    return paginate(list, f.page, f.per_page);
   }
 
-  async getMeuImovel(anuncianteId: string, imovelId: string) {
-    return getStore().imoveis.find((i) => i.id === imovelId && i.anunciante_id === anuncianteId) ?? null;
+  async getMyProperty(advertiserId: string, propertyId: string) {
+    return getStore().properties.find((i) => i.id === propertyId && i.advertiser_id === advertiserId) ?? null;
   }
 
-  private montarImovel(anunciante: Anunciante, payload: ImovelPayload, base?: Imovel): ResultadoAcao<Imovel> {
-    const tipo = TIPOS.find((t) => t.id === payload.tipo_id);
-    const cidade = CIDADES.find((c) => c.id === payload.cidade_id);
-    const bairro = BAIRROS.find((b) => b.id === payload.bairro_id);
-    const erros: Record<string, string[]> = {};
-    if (!tipo) erros.tipo_id = ["Tipo inválido."];
-    if (!cidade) erros.cidade_id = ["Cidade inválida."];
-    if (!bairro) erros.bairro_id = ["Bairro inválido."];
-    if (!payload.preco_venda && !payload.preco_locacao && !payload.preco_temporada) erros.preco_venda = ["Informe ao menos um preço (venda, locação ou temporada)."];
+  private buildProperty(advertiser: Advertiser, payload: PropertyPayload, base?: Property): ActionResult<Property> {
+    const type = TYPES.find((t) => t.id === payload.type_id);
+    const city = CITIES.find((c) => c.id === payload.city_id);
+    const neighborhood = NEIGHBORHOODS.find((b) => b.id === payload.neighborhood_id);
+    const errors: Record<string, string[]> = {};
+    if (!type) errors.type_id = ["Tipo inválido."];
+    if (!city) errors.city_id = ["Cidade inválida."];
+    if (!neighborhood) errors.neighborhood_id = ["Bairro inválido."];
+    if (!payload.sale_price && !payload.rent_price && !payload.seasonal_price) errors.sale_price = ["Informe ao menos um preço (venda, locação ou temporada)."];
     const s = getStore();
-    const codigoEmUso = s.imoveis.some((i) => i.anunciante_id === anunciante.id && i.codigo.toLowerCase() === payload.codigo.toLowerCase() && i.id !== base?.id);
-    if (codigoEmUso) erros.codigo = ["Você já tem um imóvel com este código."];
-    const plano = PLANOS.find((p) => p.id === anunciante.plano_id)!;
-    const meus = s.imoveis.filter((i) => i.anunciante_id === anunciante.id && i.id !== base?.id);
-    if (payload.ativo && meus.filter((i) => i.ativo).length >= plano.imoveis) erros.ativo = [`Seu plano permite ${plano.imoveis} imóveis ativos.`];
-    if (payload.tipo_anuncio !== "normal" && meus.filter((i) => i.ativo && i.tipo_anuncio !== "normal").length >= plano.destaques) erros.tipo_anuncio = [`Seu plano permite ${plano.destaques} destaques.`];
-    if (Object.keys(erros).length) return { ok: false, erros, mensagem: "Verifique os campos destacados." };
+    const codeInUse = s.properties.some((i) => i.advertiser_id === advertiser.id && i.code.toLowerCase() === payload.code.toLowerCase() && i.id !== base?.id);
+    if (codeInUse) errors.code = ["Você já tem um imóvel com este código."];
+    const plan = PLANS.find((p) => p.id === advertiser.plan_id)!;
+    const my = s.properties.filter((i) => i.advertiser_id === advertiser.id && i.id !== base?.id);
+    if (payload.active && my.filter((i) => i.active).length >= plan.properties) errors.active = [`Seu plano permite ${plan.properties} imóveis ativos.`];
+    if (payload.ad_type !== "normal" && my.filter((i) => i.active && i.ad_type !== "normal").length >= plan.featured) errors.ad_type = [`Seu plano permite ${plan.featured} destaques.`];
+    if (Object.keys(errors).length) return { ok: false, errors, message: "Verifique os campos destacados." };
 
-    const objetivoTitulo = payload.preco_venda ? "à venda" : payload.preco_locacao ? "para alugar" : "para temporada";
-    const titulo = `${tipo!.nome} ${objetivoTitulo} em ${bairro!.nome}, ${cidade!.nome} - ${cidade!.uf}`;
-    const agora = new Date().toISOString();
-    const imovel: Imovel = {
+    const goalTitle = payload.sale_price ? "à venda" : payload.rent_price ? "para alugar" : "para temporada";
+    const title = `${type!.name} ${goalTitle} em ${neighborhood!.name}, ${city!.name} - ${city!.uf}`;
+    const now = new Date().toISOString();
+    const property: Property = {
       ...(base ?? {
-        id: proximoId("imovel"),
-        anunciante_id: anunciante.id,
-        portal_id: anunciante.portal_id,
-        fotos: [],
-        foto_principal_url: null,
-        visualizacoes: 0,
-        criado_em: agora,
+        id: nextId("imovel"),
+        advertiser_id: advertiser.id,
+        portal_id: advertiser.portal_id,
+        photos: [],
+        main_photo_url: null,
+        views: 0,
+        created_at: now,
         status: "publicado",
       }),
       ...payload,
-      titulo,
-      slug: `${slugify(titulo)}-${payload.codigo.toLowerCase()}`,
-      tipo_nome: tipo!.nome,
-      cidade_nome: cidade!.nome,
-      bairro_nome: bairro!.nome,
-      uf: cidade!.uf,
+      title,
+      slug: `${slugify(title)}-${payload.code.toLowerCase()}`,
+      type_name: type!.name,
+      city_name: city!.name,
+      neighborhood_name: neighborhood!.name,
+      uf: city!.uf,
       status: "publicado",
-      atualizado_em: agora,
+      updated_at: now,
     };
-    if (base) Object.assign(base, imovel);
-    else s.imoveis.unshift(imovel);
-    return { ok: true, dados: base ?? imovel, mensagem: base ? "Imóvel atualizado." : "Imóvel cadastrado." };
+    if (base) Object.assign(base, property);
+    else s.properties.unshift(property);
+    return { ok: true, data: base ?? property, message: base ? "Imóvel atualizado." : "Imóvel cadastrado." };
   }
 
-  async criarImovel(anuncianteId: string, payload: ImovelPayload) {
-    const a = this.anunciante(anuncianteId);
-    if (!a) return { ok: false, mensagem: "Anunciante não encontrado." };
-    return this.montarImovel(a, payload);
+  async createProperty(advertiserId: string, payload: PropertyPayload) {
+    const a = this.advertiser(advertiserId);
+    if (!a) return { ok: false, message: "Anunciante não encontrado." };
+    return this.buildProperty(a, payload);
   }
 
-  async atualizarImovel(anuncianteId: string, imovelId: string, payload: ImovelPayload) {
-    const a = this.anunciante(anuncianteId);
-    const base = await this.getMeuImovel(anuncianteId, imovelId);
-    if (!a || !base) return { ok: false, mensagem: "Imóvel não encontrado." };
-    return this.montarImovel(a, payload, base);
+  async updateProperty(advertiserId: string, propertyId: string, payload: PropertyPayload) {
+    const a = this.advertiser(advertiserId);
+    const base = await this.getMyProperty(advertiserId, propertyId);
+    if (!a || !base) return { ok: false, message: "Imóvel não encontrado." };
+    return this.buildProperty(a, payload, base);
   }
 
-  async excluirImovel(anuncianteId: string, imovelId: string): Promise<ResultadoAcao> {
+  async deleteProperty(advertiserId: string, propertyId: string): Promise<ActionResult> {
     const s = getStore();
-    const idx = s.imoveis.findIndex((i) => i.id === imovelId && i.anunciante_id === anuncianteId);
-    if (idx < 0) return { ok: false, mensagem: "Imóvel não encontrado." };
-    s.imoveis.splice(idx, 1);
-    return { ok: true, mensagem: "Imóvel excluído." };
+    const idx = s.properties.findIndex((i) => i.id === propertyId && i.advertiser_id === advertiserId);
+    if (idx < 0) return { ok: false, message: "Imóvel não encontrado." };
+    s.properties.splice(idx, 1);
+    return { ok: true, message: "Imóvel excluído." };
   }
 
-  private async comFotos(anuncianteId: string, imovelId: string, fn: (i: Imovel) => ResultadoAcao<Imovel> | void): Promise<ResultadoAcao<Imovel>> {
-    const i = await this.getMeuImovel(anuncianteId, imovelId);
-    if (!i) return { ok: false, mensagem: "Imóvel não encontrado." };
+  private async withPhotos(advertiserId: string, propertyId: string, fn: (i: Property) => ActionResult<Property> | void): Promise<ActionResult<Property>> {
+    const i = await this.getMyProperty(advertiserId, propertyId);
+    if (!i) return { ok: false, message: "Imóvel não encontrado." };
     const r = fn(i);
     if (r) return r;
-    i.fotos.forEach((f, idx) => (f.ordem = idx + 1));
-    if (i.fotos.length && !i.fotos.some((f) => f.principal)) i.fotos[0]!.principal = true;
-    i.foto_principal_url = i.fotos.find((f) => f.principal)?.mini_url ?? null;
-    i.atualizado_em = new Date().toISOString();
-    return { ok: true, dados: i };
+    i.photos.forEach((f, idx) => (f.order = idx + 1));
+    if (i.photos.length && !i.photos.some((f) => f.main)) i.photos[0]!.main = true;
+    i.main_photo_url = i.photos.find((f) => f.main)?.mini_url ?? null;
+    i.updated_at = new Date().toISOString();
+    return { ok: true, data: i };
   }
 
-  async adicionarFotos(anuncianteId: string, imovelId: string, urls: string[]) {
-    const a = this.anunciante(anuncianteId);
-    const plano = PLANOS.find((p) => p.id === a?.plano_id)!;
-    return this.comFotos(anuncianteId, imovelId, (i) => {
-      if (i.fotos.length + urls.length > plano.fotos) return { ok: false, mensagem: `Seu plano permite ${plano.fotos} fotos por imóvel.` };
+  async addPhotos(advertiserId: string, propertyId: string, urls: string[]) {
+    const a = this.advertiser(advertiserId);
+    const plan = PLANS.find((p) => p.id === a?.plan_id)!;
+    return this.withPhotos(advertiserId, propertyId, (i) => {
+      if (i.photos.length + urls.length > plan.photos) return { ok: false, message: `Seu plano permite ${plan.photos} fotos por imóvel.` };
       for (const url of urls) {
-        const id = proximoId("foto");
-        i.fotos.push({ id, url, mini_url: url, ordem: i.fotos.length + 1, principal: i.fotos.length === 0 });
+        const id = nextId("foto");
+        i.photos.push({ id, url, mini_url: url, order: i.photos.length + 1, main: i.photos.length === 0 });
       }
     });
   }
 
-  async removerFoto(anuncianteId: string, imovelId: string, fotoId: string) {
-    return this.comFotos(anuncianteId, imovelId, (i) => {
-      i.fotos = i.fotos.filter((f) => f.id !== fotoId);
+  async removePhoto(advertiserId: string, propertyId: string, photoId: string) {
+    return this.withPhotos(advertiserId, propertyId, (i) => {
+      i.photos = i.photos.filter((f) => f.id !== photoId);
     });
   }
 
-  async removerTodasFotos(anuncianteId: string, imovelId: string) {
-    return this.comFotos(anuncianteId, imovelId, (i) => {
-      i.fotos = [];
+  async removeAllPhotos(advertiserId: string, propertyId: string) {
+    return this.withPhotos(advertiserId, propertyId, (i) => {
+      i.photos = [];
     });
   }
 
-  async definirFotoPrincipal(anuncianteId: string, imovelId: string, fotoId: string) {
-    return this.comFotos(anuncianteId, imovelId, (i) => {
-      i.fotos.forEach((f) => (f.principal = f.id === fotoId));
+  async setMainPhoto(advertiserId: string, propertyId: string, photoId: string) {
+    return this.withPhotos(advertiserId, propertyId, (i) => {
+      i.photos.forEach((f) => (f.main = f.id === photoId));
     });
   }
 
-  async reordenarFotos(anuncianteId: string, imovelId: string, fotoIds: string[]) {
-    return this.comFotos(anuncianteId, imovelId, (i) => {
-      const mapa = new Map(i.fotos.map((f) => [f.id, f]));
-      i.fotos = fotoIds.map((id) => mapa.get(id)).filter((f): f is NonNullable<typeof f> => Boolean(f)).concat(i.fotos.filter((f) => !fotoIds.includes(f.id)));
+  async reorderPhotos(advertiserId: string, propertyId: string, photoIds: string[]) {
+    return this.withPhotos(advertiserId, propertyId, (i) => {
+      const map = new Map(i.photos.map((f) => [f.id, f]));
+      i.photos = photoIds.map((id) => map.get(id)).filter((f): f is NonNullable<typeof f> => Boolean(f)).concat(i.photos.filter((f) => !photoIds.includes(f.id)));
     });
   }
 
-  async listMensagens(anuncianteId: string, opts: { inicio?: string; fim?: string; pagina: number; por_pagina: number }) {
-    const lista = getStore()
-      .mensagens.filter((m) => m.anunciante_id === anuncianteId)
-      .filter((m) => (!opts.inicio || m.criado_em >= opts.inicio) && (!opts.fim || m.criado_em.slice(0, 10) <= opts.fim))
-      .sort((a, b) => b.criado_em.localeCompare(a.criado_em));
-    return paginar(lista, opts.pagina, opts.por_pagina);
+  async listMessages(advertiserId: string, opts: { start?: string; end?: string; page: number; per_page: number }) {
+    const list = getStore()
+      .messages.filter((m) => m.advertiser_id === advertiserId)
+      .filter((m) => (!opts.start || m.created_at >= opts.start) && (!opts.end || m.created_at.slice(0, 10) <= opts.end))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return paginate(list, opts.page, opts.per_page);
   }
 
-  async listEncomendasRecebidas(anuncianteId: string) {
-    const a = this.anunciante(anuncianteId);
-    if (!a?.recebe_encomenda) return [];
-    return getStore().encomendas.filter((e) => e.parceiro && e.portal_id === a.portal_id);
+  async listReceivedPropertyRequests(advertiserId: string) {
+    const a = this.advertiser(advertiserId);
+    if (!a?.receives_requests) return [];
+    return getStore().property_requests.filter((e) => e.partner && e.portal_id === a.portal_id);
   }
 
-  async getEstatisticasMensais(anuncianteId: string, meses = 3): Promise<EstatisticaMensal[]> {
+  async getMonthlyStatistics(advertiserId: string, months = 3): Promise<MonthlyStatistic[]> {
     const s = getStore();
-    const hoje = new Date(dataAtras(0));
-    const out: EstatisticaMensal[] = [];
-    for (let k = 0; k < meses; k++) {
-      const d = new Date(hoje.getFullYear(), hoje.getMonth() - k, 1);
-      const anoMes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const noMes = (iso: string) => iso.startsWith(anoMes);
-      const rnd = criarRandom(Number(anuncianteId.slice(-6).replace(/\D/g, "") || "1") + k);
+    const today = new Date(dateAgo(0));
+    const out: MonthlyStatistic[] = [];
+    for (let k = 0; k < months; k++) {
+      const d = new Date(today.getFullYear(), today.getMonth() - k, 1);
+      const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const inMonth = (iso: string) => iso.startsWith(yearMonth);
+      const rnd = createRandom(Number(advertiserId.slice(-6).replace(/\D/g, "") || "1") + k);
       out.push({
-        ano_mes: anoMes,
-        imoveis: s.imoveis.filter((i) => i.anunciante_id === anuncianteId && i.ativo).length,
-        visualizacoes: s.imoveis.filter((i) => i.anunciante_id === anuncianteId).reduce((acc, i) => acc + Math.round(i.visualizacoes * (0.25 + rnd.next() * 0.2)), 0),
-        cliques_telefone: s.cliques.filter((c) => c.anunciante_id === anuncianteId && c.tipo === "telefone" && noMes(c.data)).length,
-        cliques_whatsapp: s.cliques.filter((c) => c.anunciante_id === anuncianteId && c.tipo === "whatsapp" && noMes(c.data)).length,
-        mensagens: s.mensagens.filter((m) => m.anunciante_id === anuncianteId && noMes(m.criado_em)).length,
-        encomendas: s.encomendas.filter((e) => e.parceiro && noMes(e.criado_em)).length,
+        year_month: yearMonth,
+        properties: s.properties.filter((i) => i.advertiser_id === advertiserId && i.active).length,
+        views: s.properties.filter((i) => i.advertiser_id === advertiserId).reduce((acc, i) => acc + Math.round(i.views * (0.25 + rnd.next() * 0.2)), 0),
+        phone_clicks: s.clicks.filter((c) => c.advertiser_id === advertiserId && c.type === "telefone" && inMonth(c.data)).length,
+        whatsapp_clicks: s.clicks.filter((c) => c.advertiser_id === advertiserId && c.type === "whatsapp" && inMonth(c.data)).length,
+        messages: s.messages.filter((m) => m.advertiser_id === advertiserId && inMonth(m.created_at)).length,
+        property_requests: s.property_requests.filter((e) => e.partner && inMonth(e.created_at)).length,
       });
     }
     return out;
   }
 
-  async getEstatisticasPeriodo(anuncianteId: string, inicio: string, fim: string): Promise<EstatisticaPeriodo> {
+  async getPeriodStatistics(advertiserId: string, start: string, end: string): Promise<PeriodStatistic> {
     const s = getStore();
-    const dentro = (iso: string) => iso.slice(0, 10) >= inicio && iso.slice(0, 10) <= fim;
-    const meus = s.imoveis.filter((i) => i.anunciante_id === anuncianteId);
-    const cliques = s.cliques.filter((c) => c.anunciante_id === anuncianteId && dentro(c.data));
-    const mensagens = s.mensagens.filter((m) => m.anunciante_id === anuncianteId && dentro(m.criado_em));
-    const encomendas = s.encomendas.filter((e) => e.parceiro && dentro(e.criado_em)).length;
-    const dias = Math.max(1, Math.round((new Date(fim).getTime() - new Date(inicio).getTime()) / 86400000) + 1);
-    const fator = Math.min(1, dias / 240);
-    const porImovel = meus
+    const inside = (iso: string) => iso.slice(0, 10) >= start && iso.slice(0, 10) <= end;
+    const my = s.properties.filter((i) => i.advertiser_id === advertiserId);
+    const clicks = s.clicks.filter((c) => c.advertiser_id === advertiserId && inside(c.data));
+    const messages = s.messages.filter((m) => m.advertiser_id === advertiserId && inside(m.created_at));
+    const property_requests = s.property_requests.filter((e) => e.partner && inside(e.created_at)).length;
+    const days = Math.max(1, Math.round((new Date(end).getTime() - new Date(start).getTime()) / 86400000) + 1);
+    const factor = Math.min(1, days / 240);
+    const byProperty = my
       .map((i) => ({
-        imovel_id: i.id,
-        codigo: i.codigo,
-        titulo: i.titulo,
-        visualizacoes: Math.round(i.visualizacoes * fator),
-        cliques_telefone: cliques.filter((c) => c.imovel_id === i.id && c.tipo === "telefone").length,
-        cliques_whatsapp: cliques.filter((c) => c.imovel_id === i.id && c.tipo === "whatsapp").length,
-        mensagens: mensagens.filter((m) => m.imovel_id === i.id).length,
+        property_id: i.id,
+        code: i.code,
+        title: i.title,
+        views: Math.round(i.views * factor),
+        phone_clicks: clicks.filter((c) => c.property_id === i.id && c.type === "telefone").length,
+        whatsapp_clicks: clicks.filter((c) => c.property_id === i.id && c.type === "whatsapp").length,
+        messages: messages.filter((m) => m.property_id === i.id).length,
       }))
-      .sort((a, b) => b.visualizacoes - a.visualizacoes);
-    const tel = cliques.filter((c) => c.tipo === "telefone").length;
-    const wpp = cliques.filter((c) => c.tipo === "whatsapp").length;
+      .sort((a, b) => b.views - a.views);
+    const phone = clicks.filter((c) => c.type === "telefone").length;
+    const whatsapp = clicks.filter((c) => c.type === "whatsapp").length;
     return {
-      anunciante_id: anuncianteId,
-      inicio,
-      fim,
-      imoveis: meus.filter((i) => i.ativo).length,
-      visualizacoes: porImovel.reduce((a, b) => a + b.visualizacoes, 0),
-      cliques_telefone: tel,
-      cliques_whatsapp: wpp,
-      mensagens: mensagens.length,
-      encomendas,
-      total_leads: tel + wpp + mensagens.length + encomendas,
-      por_imovel: porImovel,
+      advertiser_id: advertiserId,
+      start,
+      end,
+      properties: my.filter((i) => i.active).length,
+      views: byProperty.reduce((a, b) => a + b.views, 0),
+      phone_clicks: phone,
+      whatsapp_clicks: whatsapp,
+      messages: messages.length,
+      property_requests,
+      total_leads: phone + whatsapp + messages.length + property_requests,
+      by_property: byProperty,
     };
   }
 
-  async getRelatorioImportacao(anuncianteId: string): Promise<RelatorioImportacao | null> {
-    const a = this.anunciante(anuncianteId);
+  async getImportReport(advertiserId: string): Promise<ImportReport | null> {
+    const a = this.advertiser(advertiserId);
     if (!a?.url_xml) return null;
-    const meus = getStore().imoveis.filter((i) => i.anunciante_id === anuncianteId);
-    const rnd = criarRandom(meus.length * 31);
-    const invalidos = rnd.sample(meus, Math.min(3, meus.length)).map((i, k) => ({
-      codigo: `${i.codigo}-X${k + 1}`,
-      motivo: k === 0 ? "Cidade fora da área de cobertura do portal" : k === 1 ? "Imóvel rejeitado pela moderação" : "Tipo de imóvel não reconhecido",
+    const my = getStore().properties.filter((i) => i.advertiser_id === advertiserId);
+    const rnd = createRandom(my.length * 31);
+    const invalid = rnd.sample(my, Math.min(3, my.length)).map((i, k) => ({
+      code: `${i.code}-X${k + 1}`,
+      reason: k === 0 ? "Cidade fora da área de cobertura do portal" : k === 1 ? "Imóvel rejeitado pela moderação" : "Tipo de imóvel não reconhecido",
     }));
     return {
-      anunciante_id: anuncianteId,
+      advertiser_id: advertiserId,
       url_xml: a.url_xml,
-      ultima_importacao: dataAtras(0),
-      total_xml: meus.length + invalidos.length,
-      validos: meus.length,
-      invalidos,
-      erros: [{ data: dataAtras(2), mensagem: "Foto não acessível em 1 imóvel (HTTP 404)." }],
+      last_import: dateAgo(0),
+      total_xml: my.length + invalid.length,
+      valid: my.length,
+      invalid,
+      errors: [{ data: dateAgo(2), message: "Foto não acessível em 1 imóvel (HTTP 404)." }],
     };
   }
 }

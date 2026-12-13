@@ -1,92 +1,92 @@
-import type { Anunciante } from "@/lib/api/types";
+import type { Advertiser } from "@/lib/api/types";
 import { slugify } from "@/lib/utils/format";
-import { dataAtras, uuidFake } from "../random";
-import { PORTAIS } from "./portais";
+import { dateAgo, uuidFake } from "../random";
+import { PORTALS } from "./portals";
 
-type Semente = {
-  nome: string;
-  tipo: Anunciante["tipo"];
+type Seed = {
+  name: string;
+  type: Advertiser["type"];
   creci?: string;
-  plano: string;
+  plan: string;
   portal: number;
   hotsite?: boolean;
   xml?: boolean;
 };
 
-const sementes: Semente[] = [
-  { nome: "Tim Imóveis", tipo: "imobiliaria", creci: "6292-0", plano: "5", portal: 1, hotsite: true, xml: true },
-  { nome: "Iga Imóveis", tipo: "imobiliaria", creci: "J-380", plano: "4", portal: 1, hotsite: true },
-  { nome: "Itaipava Imobiliária", tipo: "imobiliaria", creci: "J-7692", plano: "5", portal: 1, hotsite: true, xml: true },
-  { nome: "RS Patrimônio Imóveis", tipo: "imobiliaria", creci: "J-5137/0", plano: "4", portal: 1, hotsite: true },
-  { nome: "Aica Imóveis", tipo: "imobiliaria", creci: "J-1872 RJ", plano: "3", portal: 1 },
-  { nome: "Imperial Administradora", tipo: "imobiliaria", creci: "J-4448", plano: "6", portal: 1, hotsite: true, xml: true },
-  { nome: "Sandri Imóveis", tipo: "imobiliaria", creci: "12833 J", plano: "4", portal: 1, hotsite: true },
-  { nome: "Oliveira Imóveis Itaipava", tipo: "imobiliaria", creci: "J-42064", plano: "3", portal: 1 },
-  { nome: "D'Angelo Imóveis", tipo: "imobiliaria", creci: "34693", plano: "4", portal: 1, hotsite: true },
-  { nome: "Indalécio Vilas Imóveis", tipo: "imobiliaria", creci: "16801", plano: "5", portal: 1, hotsite: true },
-  { nome: "Admoby - Imobiliária Digital", tipo: "imobiliaria", creci: "J-7405", plano: "4", portal: 1, hotsite: true, xml: true },
-  { nome: "Rocha Santos Imóveis", tipo: "imobiliaria", creci: "022.375/RJ", plano: "3", portal: 1 },
-  { nome: "Gelli Consultoria", tipo: "imobiliaria", creci: "J-5120", plano: "4", portal: 1, hotsite: true },
-  { nome: "Corretora Claudia Maria", tipo: "corretor", creci: "33.254", plano: "3", portal: 1 },
-  { nome: "Morar Itaipava", tipo: "corretor", creci: "17787", plano: "4", portal: 1, hotsite: true },
-  { nome: "Elas Corretoras Associadas", tipo: "corretor", creci: "J-7081", plano: "3", portal: 1 },
-  { nome: "Felipe Machado Imóveis", tipo: "corretor", creci: "071023", plano: "3", portal: 1 },
-  { nome: "Natália Warwar", tipo: "corretor", creci: "67757", plano: "3", portal: 1 },
-  { nome: "Alexandre Sorsonas", tipo: "corretor", creci: "41120", plano: "3", portal: 1 },
-  { nome: "Marcos Pereira", tipo: "proprietario", plano: "1", portal: 1 },
-  { nome: "Ana Lúcia Ferreira", tipo: "proprietario", plano: "1", portal: 1 },
-  { nome: "Serrana Imóveis Teresópolis", tipo: "imobiliaria", creci: "J-3310", plano: "4", portal: 2, hotsite: true },
-  { nome: "Alto Imóveis", tipo: "imobiliaria", creci: "J-2208", plano: "3", portal: 2 },
-  { nome: "Carla Mendes Corretora", tipo: "corretor", creci: "51234", plano: "3", portal: 2 },
-  { nome: "JF Prime Imóveis", tipo: "imobiliaria", creci: "J-MG 4410", plano: "4", portal: 3, hotsite: true },
-  { nome: "Granbery Imobiliária", tipo: "imobiliaria", creci: "J-MG 2201", plano: "3", portal: 3 },
-  { nome: "Friburgo Casas", tipo: "imobiliaria", creci: "J-6611", plano: "4", portal: 4, hotsite: true },
-  { nome: "Lumiar Imóveis & Sítios", tipo: "corretor", creci: "45870", plano: "3", portal: 4 },
+const seeds: Seed[] = [
+  { name: "Tim Imóveis", type: "imobiliaria", creci: "6292-0", plan: "5", portal: 1, hotsite: true, xml: true },
+  { name: "Iga Imóveis", type: "imobiliaria", creci: "J-380", plan: "4", portal: 1, hotsite: true },
+  { name: "Itaipava Imobiliária", type: "imobiliaria", creci: "J-7692", plan: "5", portal: 1, hotsite: true, xml: true },
+  { name: "RS Patrimônio Imóveis", type: "imobiliaria", creci: "J-5137/0", plan: "4", portal: 1, hotsite: true },
+  { name: "Aica Imóveis", type: "imobiliaria", creci: "J-1872 RJ", plan: "3", portal: 1 },
+  { name: "Imperial Administradora", type: "imobiliaria", creci: "J-4448", plan: "6", portal: 1, hotsite: true, xml: true },
+  { name: "Sandri Imóveis", type: "imobiliaria", creci: "12833 J", plan: "4", portal: 1, hotsite: true },
+  { name: "Oliveira Imóveis Itaipava", type: "imobiliaria", creci: "J-42064", plan: "3", portal: 1 },
+  { name: "D'Angelo Imóveis", type: "imobiliaria", creci: "34693", plan: "4", portal: 1, hotsite: true },
+  { name: "Indalécio Vilas Imóveis", type: "imobiliaria", creci: "16801", plan: "5", portal: 1, hotsite: true },
+  { name: "Admoby - Imobiliária Digital", type: "imobiliaria", creci: "J-7405", plan: "4", portal: 1, hotsite: true, xml: true },
+  { name: "Rocha Santos Imóveis", type: "imobiliaria", creci: "022.375/RJ", plan: "3", portal: 1 },
+  { name: "Gelli Consultoria", type: "imobiliaria", creci: "J-5120", plan: "4", portal: 1, hotsite: true },
+  { name: "Corretora Claudia Maria", type: "corretor", creci: "33.254", plan: "3", portal: 1 },
+  { name: "Morar Itaipava", type: "corretor", creci: "17787", plan: "4", portal: 1, hotsite: true },
+  { name: "Elas Corretoras Associadas", type: "corretor", creci: "J-7081", plan: "3", portal: 1 },
+  { name: "Felipe Machado Imóveis", type: "corretor", creci: "071023", plan: "3", portal: 1 },
+  { name: "Natália Warwar", type: "corretor", creci: "67757", plan: "3", portal: 1 },
+  { name: "Alexandre Sorsonas", type: "corretor", creci: "41120", plan: "3", portal: 1 },
+  { name: "Marcos Pereira", type: "proprietario", plan: "1", portal: 1 },
+  { name: "Ana Lúcia Ferreira", type: "proprietario", plan: "1", portal: 1 },
+  { name: "Serrana Imóveis Teresópolis", type: "imobiliaria", creci: "J-3310", plan: "4", portal: 2, hotsite: true },
+  { name: "Alto Imóveis", type: "imobiliaria", creci: "J-2208", plan: "3", portal: 2 },
+  { name: "Carla Mendes Corretora", type: "corretor", creci: "51234", plan: "3", portal: 2 },
+  { name: "JF Prime Imóveis", type: "imobiliaria", creci: "J-MG 4410", plan: "4", portal: 3, hotsite: true },
+  { name: "Granbery Imobiliária", type: "imobiliaria", creci: "J-MG 2201", plan: "3", portal: 3 },
+  { name: "Friburgo Casas", type: "imobiliaria", creci: "J-6611", plan: "4", portal: 4, hotsite: true },
+  { name: "Lumiar Imóveis & Sítios", type: "corretor", creci: "45870", plan: "3", portal: 4 },
 ];
 
-const dddPorPortal: Record<number, string> = { 1: "24", 2: "21", 3: "32", 4: "22" };
+const areaCodeByPortal: Record<number, string> = { 1: "24", 2: "21", 3: "32", 4: "22" };
 
-export const ANUNCIANTES: Anunciante[] = sementes.map((s, i) => {
+export const ADVERTISERS: Advertiser[] = seeds.map((s, i) => {
   const n = i + 1;
-  const slug = slugify(s.nome);
-  const ddd = dddPorPortal[s.portal] ?? "24";
-  const fixo = `${ddd}2${String(200 + n).padStart(3, "0")}${String(1000 + n * 7).slice(-4)}`;
-  const cel = `${ddd}9${String(8000 + n * 13).slice(-4)}${String(1000 + n * 11).slice(-4)}`;
-  const pessoaFisica = s.tipo !== "imobiliaria";
+  const slug = slugify(s.name);
+  const ddd = areaCodeByPortal[s.portal] ?? "24";
+  const fixed = `${ddd}2${String(200 + n).padStart(3, "0")}${String(1000 + n * 7).slice(-4)}`;
+  const mobile = `${ddd}9${String(8000 + n * 13).slice(-4)}${String(1000 + n * 11).slice(-4)}`;
+  const isIndividual = s.type !== "imobiliaria";
   return {
     id: uuidFake("anunc", n),
     slug,
-    tipo: s.tipo,
-    nome: s.nome,
-    documento: pessoaFisica ? `${String(10000000000 + n * 987654).slice(0, 11)}` : `${String(10000000000000 + n * 123456789).slice(0, 14)}`,
+    type: s.type,
+    name: s.name,
+    document: isIndividual ? `${String(10000000000 + n * 987654).slice(0, 11)}` : `${String(10000000000000 + n * 123456789).slice(0, 14)}`,
     email: `contato@${slug.replace(/-/g, "")}.com.br`,
-    telefone: fixo,
-    telefone2: s.tipo === "proprietario" ? null : cel,
-    whatsapp: cel,
-    logo_url: s.tipo === "proprietario" ? null : `/logos/${slug}.svg`,
+    phone: fixed,
+    phone2: s.type === "proprietario" ? null : mobile,
+    whatsapp: mobile,
+    logo_url: s.type === "proprietario" ? null : `/logos/${slug}.svg`,
     creci: s.creci ?? null,
-    contato: s.tipo === "imobiliaria" ? ["Roberto", "Fernanda", "Luciana", "Paulo", "Mariana"][n % 5]! : null,
-    site: s.tipo === "proprietario" ? null : `https://www.${slug.replace(/-/g, "")}.com.br`,
-    endereco:
-      s.tipo === "proprietario"
+    contact: s.type === "imobiliaria" ? ["Roberto", "Fernanda", "Luciana", "Paulo", "Mariana"][n % 5]! : null,
+    site: s.type === "proprietario" ? null : `https://www.${slug.replace(/-/g, "")}.com.br`,
+    address:
+      s.type === "proprietario"
         ? null
         : s.portal === 1
           ? ["Estr. União e Indústria, 11.000 - Itaipava", "Rua do Imperador, 288 - Centro", "Av. Koeler, 45 - Centro", "Rua Teresa, 1.500 - Alto da Serra", "Estr. Bernardo Coutinho, 8.900 - Araras"][n % 5]!
           : "Rua Principal, 100 - Centro",
-    plano_id: s.plano,
-    portal_id: PORTAIS[s.portal - 1]!.id,
-    ativo: true,
+    plan_id: s.plan,
+    portal_id: PORTALS[s.portal - 1]!.id,
+    active: true,
     hotsite: Boolean(s.hotsite),
-    pagina_imobiliaria: s.tipo !== "proprietario",
-    recebe_encomenda: ["4", "5", "6"].includes(s.plano),
+    agency_page: s.type !== "proprietario",
+    receives_requests: ["4", "5", "6"].includes(s.plan),
     url_xml: s.xml ? `https://www.${slug.replace(/-/g, "")}.com.br/integracao/portal.xml` : null,
-    cadastrado_em: dataAtras(400 + n * 23),
+    registered_at: dateAgo(400 + n * 23),
   };
 });
 
-export function anunciantePorId(id: string) {
-  return ANUNCIANTES.find((a) => a.id === id);
+export function advertiserById(id: string) {
+  return ADVERTISERS.find((a) => a.id === id);
 }
-export function anunciantePorSlug(slug: string) {
-  return ANUNCIANTES.find((a) => a.slug === slug);
+export function advertiserBySlug(slug: string) {
+  return ADVERTISERS.find((a) => a.slug === slug);
 }

@@ -4,40 +4,40 @@ import { redirect } from "next/navigation";
 import { Headset, Lock, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
-import { CadastroWizard } from "@/features/conta/components/cadastro-wizard";
+import { SignupWizard } from "@/features/account/components/signup-wizard";
 import { getRepository } from "@/lib/api";
-import { getSessao } from "@/lib/auth/session";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { getSession } from "@/lib/auth/session";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, {
-    titulo: "Cadastre-se",
-    descricao: `Crie sua conta no ${portal.nome} para anunciar imóveis em ${portal.cidade_principal_nome}. Proprietário anuncia grátis; imobiliárias e corretores escolhem um plano.`,
+  return buildMetadata(portal, {
+    title: "Cadastre-se",
+    description: `Crie sua conta no ${portal.name} para anunciar imóveis em ${portal.main_city_name}. Proprietário anuncia grátis; imobiliárias e corretores escolhem um plano.`,
     path: "/cadastro",
   });
 }
 
-function um(v: string | string[] | undefined) {
+function first(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
 
-export default async function CadastroPage({ searchParams }: PageProps<"/cadastro">) {
-  const [portal, repo, sessao, sp] = await Promise.all([getPortal(), getRepository(), getSessao(), searchParams]);
-  if (sessao) redirect("/painel");
-  const planos = await repo.listPlanos();
+export default async function SignupPage({ searchParams }: PageProps<"/cadastro">) {
+  const [portal, repo, session, sp] = await Promise.all([getPortal(), getRepository(), getSession(), searchParams]);
+  if (session) redirect("/painel");
+  const plans = await repo.listPlans();
 
   return (
     <>
       <PageHeader
-        titulo="Cadastre-se"
-        subtitulo={`Crie sua conta no ${portal.nome} em três passos e comece a anunciar.`}
-        crumbs={[{ nome: "Cadastre-se" }]}
-        compacto
+        title="Cadastre-se"
+        subtitle={`Crie sua conta no ${portal.name} em três passos e comece a anunciar.`}
+        crumbs={[{ name: "Cadastre-se" }]}
+        compact
       />
       <Container className="grid gap-8 py-10 lg:grid-cols-[1fr_300px] sm:py-14">
-        <CadastroWizard planos={planos} planoInicialSlug={um(sp.plano)} />
+        <SignupWizard plans={plans} initialPlanSlug={first(sp.plano)} />
         <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
           <ul className="card-elevated space-y-4 p-5 text-sm">
             <li className="flex gap-3">

@@ -3,20 +3,20 @@ import Link from "next/link";
 import { LockKeyhole } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
-import { RedefinirSenhaForm } from "@/features/conta/components/redefinir-senha-form";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { ResetPasswordForm } from "@/features/account/components/reset-password-form";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, { titulo: "Redefinir senha", path: "/redefinir-senha", noindex: true });
+  return buildMetadata(portal, { title: "Redefinir senha", path: "/redefinir-senha", noindex: true });
 }
 
-export default async function RedefinirSenhaPage({ searchParams }: PageProps<"/redefinir-senha">) {
+export default async function ResetPasswordPage({ searchParams }: PageProps<"/redefinir-senha">) {
   const sp = await searchParams;
   const email = typeof sp.email === "string" ? sp.email : "";
   const hash = typeof sp.hash === "string" ? sp.hash : "";
-  const valido = Boolean(email && hash);
+  const valid = Boolean(email && hash);
   return (
     <section className="bg-gradient-to-br from-brand-soft/60 via-background to-background">
       <Container className="flex min-h-[60vh] items-center justify-center py-14">
@@ -25,11 +25,11 @@ export default async function RedefinirSenhaPage({ searchParams }: PageProps<"/r
             <LockKeyhole className="size-6" aria-hidden />
           </span>
           <h1 className="mt-4 text-2xl font-bold">Redefinir senha</h1>
-          {valido ? (
+          {valid ? (
             <>
               <p className="mt-1 text-sm text-muted-foreground">Crie uma nova senha para <strong>{email}</strong>.</p>
               <div className="mt-6">
-                <RedefinirSenhaForm email={email} hash={hash} />
+                <ResetPasswordForm email={email} hash={hash} />
               </div>
             </>
           ) : (

@@ -4,10 +4,10 @@
  * O mock em `src/mocks/` implementa exatamente estes tipos.
  */
 
-export type Objetivo = "comprar" | "alugar" | "temporada";
-export type TipoAnunciante = "proprietario" | "corretor" | "imobiliaria";
-export type Ordenacao = "recentes" | "menor_preco" | "maior_preco";
-export type PreferenciaContato = "whatsapp" | "telefone" | "email";
+export type Goal = "comprar" | "alugar" | "temporada";
+export type AdvertiserType = "proprietario" | "corretor" | "imobiliaria";
+export type Sorting = "recentes" | "menor_preco" | "maior_preco";
+export type ContactPreference = "whatsapp" | "telefone" | "email";
 
 export interface MenuItem {
   label: string;
@@ -17,365 +17,365 @@ export interface MenuItem {
 export interface Portal {
   id: string;
   slug: string;
-  nome: string;
-  dominio: string;
-  dominios: string[];
-  cidade_principal_id: string;
-  cidade_principal_nome: string;
-  cidade_principal_uf: string;
-  cidades_ids: string[];
-  portais_combinados_ids: string[];
-  exibir_cidade: boolean;
-  telefone: string;
+  name: string;
+  domain: string;
+  domains: string[];
+  main_city_id: string;
+  main_city_name: string;
+  main_city_uf: string;
+  city_ids: string[];
+  combined_portal_ids: string[];
+  show_city: boolean;
+  phone: string;
   whatsapp: string;
-  endereco: string;
+  address: string;
   email: string;
-  titulo_padrao: string;
-  descricao_padrao: string;
-  keywords_padrao: string;
-  o_que_somos: string;
+  default_title: string;
+  default_description: string;
+  default_keywords: string;
+  about: string;
   facebook: string | null;
   instagram: string | null;
   ga4_id: string | null;
   recaptcha_site_key: string | null;
   logo_url: string;
   /** Dimensões intrínsecas do arquivo do logo (px), para o next/image manter a proporção. */
-  logo_largura: number;
-  logo_altura: number;
+  logo_width: number;
+  logo_height: number;
   /** Imagem 1200x630 (PNG/JPG) para Open Graph; SVG não é aceito pelas redes. */
   og_image_url: string;
   /** Ícones por portal; null usa os padrões do app. */
-  icones: { favicon: string; icon_192: string; icon_512: string; apple: string } | null;
-  slug_imobiliarias: string;
+  icons: { favicon: string; icon_192: string; icon_512: string; apple: string } | null;
+  agencies_slug: string;
   menu: MenuItem[];
-  cor_primaria: string;
-  cor_secundaria: string;
-  total_imoveis: number;
+  primary_color: string;
+  secondary_color: string;
+  total_properties: number;
 }
 
-export interface Cidade {
+export interface City {
   id: string;
-  nome: string;
+  name: string;
   uf: string;
   slug: string;
 }
 
-export interface Bairro {
+export interface Neighborhood {
   id: string;
-  cidade_id: string;
-  nome: string;
+  city_id: string;
+  name: string;
   slug: string;
-  total_imoveis: number;
+  total_properties: number;
 }
 
-export interface ImovelTipo {
+export interface PropertyType {
   id: string;
-  nome: string;
+  name: string;
   slug: string;
 }
 
-export interface Infraestrutura {
+export interface Amenity {
   id: string;
-  nome: string;
-  escopo: "imovel" | "condominio";
+  name: string;
+  scope: "imovel" | "condominio";
 }
 
-export interface ImovelFoto {
+export interface PropertyPhoto {
   id: string;
   url: string;
   mini_url: string;
-  ordem: number;
-  principal: boolean;
+  order: number;
+  main: boolean;
 }
 
-export interface ImovelTaxa {
-  descricao: string;
-  valor: number;
-  observacao: string | null;
+export interface PropertyFee {
+  description: string;
+  value: number;
+  note: string | null;
 }
 
 /** Tipo do anúncio (API: NORMAL | FEATURED | SUPER_FEATURED). Destaque e superdestaque contam na cota do plano. */
-export type TipoAnuncio = "normal" | "destaque" | "superdestaque";
+export type AdType = "normal" | "destaque" | "superdestaque";
 
-export interface Imovel {
+export interface Property {
   id: string;
-  codigo: string;
+  code: string;
   slug: string;
-  titulo: string;
-  anunciante_id: string;
+  title: string;
+  advertiser_id: string;
   portal_id: string;
-  ativo: boolean;
-  tipo_anuncio: TipoAnuncio;
+  active: boolean;
+  ad_type: AdType;
   status: "rascunho" | "publicado";
-  tipo_id: string;
-  tipo_nome: string;
-  cidade_id: string;
-  cidade_nome: string;
-  bairro_id: string;
-  bairro_nome: string;
+  type_id: string;
+  type_name: string;
+  city_id: string;
+  city_name: string;
+  neighborhood_id: string;
+  neighborhood_name: string;
   uf: string;
-  quartos: number;
+  bedrooms: number;
   suites: number;
-  banheiros: number;
-  vagas: number;
-  area_construida: number | null;
+  bathrooms: number;
+  parking_spaces: number;
+  built_area: number | null;
   area_total: number | null;
-  descricao: string;
-  infraestrutura: string[];
-  infra_condominio: string[];
-  dentro_condominio: boolean;
-  taxas: ImovelTaxa[];
-  preco_venda: number | null;
-  preco_locacao: number | null;
-  preco_temporada: number | null;
-  fotos: ImovelFoto[];
-  foto_principal_url: string | null;
-  visualizacoes: number;
-  criado_em: string;
-  atualizado_em: string;
+  description: string;
+  amenities: string[];
+  condo_amenities: string[];
+  in_condo: boolean;
+  fees: PropertyFee[];
+  sale_price: number | null;
+  rent_price: number | null;
+  seasonal_price: number | null;
+  photos: PropertyPhoto[];
+  main_photo_url: string | null;
+  views: number;
+  created_at: string;
+  updated_at: string;
 }
 
 /** Card de listagem: subconjunto do imóvel + dados do anunciante. */
-export interface ImovelResumo
+export interface PropertySummary
   extends Pick<
-    Imovel,
+    Property,
     | "id"
-    | "codigo"
+    | "code"
     | "slug"
-    | "titulo"
-    | "anunciante_id"
-    | "tipo_anuncio"
-    | "tipo_nome"
-    | "cidade_nome"
-    | "bairro_nome"
+    | "title"
+    | "advertiser_id"
+    | "ad_type"
+    | "type_name"
+    | "city_name"
+    | "neighborhood_name"
     | "uf"
-    | "quartos"
+    | "bedrooms"
     | "suites"
-    | "banheiros"
-    | "vagas"
-    | "area_construida"
+    | "bathrooms"
+    | "parking_spaces"
+    | "built_area"
     | "area_total"
-    | "preco_venda"
-    | "preco_locacao"
-    | "preco_temporada"
-    | "foto_principal_url"
-    | "infraestrutura"
-    | "atualizado_em"
+    | "sale_price"
+    | "rent_price"
+    | "seasonal_price"
+    | "main_photo_url"
+    | "amenities"
+    | "updated_at"
   > {
-  descricao_resumo: string;
-  anunciante_nome: string;
-  anunciante_logo_url: string | null;
-  anunciante_slug: string | null;
-  total_fotos: number;
+  description_summary: string;
+  advertiser_name: string;
+  advertiser_logo_url: string | null;
+  advertiser_slug: string | null;
+  total_photos: number;
 }
 
-export interface Anunciante {
+export interface Advertiser {
   id: string;
   slug: string;
-  tipo: TipoAnunciante;
-  nome: string;
-  documento: string;
+  type: AdvertiserType;
+  name: string;
+  document: string;
   email: string;
-  telefone: string;
-  telefone2: string | null;
+  phone: string;
+  phone2: string | null;
   whatsapp: string | null;
   logo_url: string | null;
   creci: string | null;
-  contato: string | null;
+  contact: string | null;
   site: string | null;
-  endereco: string | null;
-  plano_id: string;
+  address: string | null;
+  plan_id: string;
   portal_id: string;
-  ativo: boolean;
+  active: boolean;
   hotsite: boolean;
-  pagina_imobiliaria: boolean;
-  recebe_encomenda: boolean;
+  agency_page: boolean;
+  receives_requests: boolean;
   url_xml: string | null;
-  cadastrado_em: string;
+  registered_at: string;
 }
 
-export interface AnuncianteResumo
+export interface AdvertiserSummary
   extends Pick<
-    Anunciante,
-    "id" | "slug" | "tipo" | "nome" | "logo_url" | "creci" | "telefone" | "telefone2" | "whatsapp" | "endereco" | "email" | "site" | "hotsite"
+    Advertiser,
+    "id" | "slug" | "type" | "name" | "logo_url" | "creci" | "phone" | "phone2" | "whatsapp" | "address" | "email" | "site" | "hotsite"
   > {
-  total_imoveis: number;
-  totais_por_objetivo: Record<Objetivo, number>;
+  total_properties: number;
+  totals_by_goal: Record<Goal, number>;
 }
 
-export interface Plano {
+export interface Plan {
   id: string;
   slug: string;
-  nome: string;
+  name: string;
   /** null = sob consulta */
-  preco_mensal: number | null;
-  imoveis: number;
-  fotos: number;
-  destaques: number;
-  pagina_imobiliaria: boolean;
-  encomenda: boolean;
+  monthly_price: number | null;
+  properties: number;
+  photos: number;
+  featured: number;
+  agency_page: boolean;
+  property_request: boolean;
   hotsite: boolean;
-  recomendado: boolean;
+  recommended: boolean;
   /** Só visível na escolha de perfil "proprietário". */
-  exclusivo_proprietario: boolean;
+  owner_only: boolean;
 }
 
 export interface Post {
   id: string;
   slug: string;
-  titulo: string;
-  resumo: string;
-  conteudo_html: string;
-  autor: string;
-  imagem_url: string;
-  publicado_em: string;
+  title: string;
+  summary: string;
+  content_html: string;
+  author: string;
+  image_url: string;
+  published_at: string;
 }
 
-export interface Dica {
+export interface Tip {
   id: string;
-  titulo: string;
-  descricao_html: string;
-  ativo: boolean;
+  title: string;
+  description_html: string;
+  active: boolean;
 }
 
-export interface Mensagem {
+export interface Message {
   id: string;
-  anunciante_id: string;
-  imovel_id: string | null;
-  imovel_codigo: string | null;
-  imovel_titulo: string | null;
+  advertiser_id: string;
+  property_id: string | null;
+  property_code: string | null;
+  property_title: string | null;
   portal_id: string;
-  nome: string;
+  name: string;
   email: string;
-  telefone: string;
-  mensagem: string;
-  preferencias: PreferenciaContato[];
-  origem: "imovel" | "hotsite" | "mobile";
-  criado_em: string;
+  phone: string;
+  message: string;
+  preferences: ContactPreference[];
+  origin: "imovel" | "hotsite" | "mobile";
+  created_at: string;
 }
 
-export interface Encomenda {
+export interface PropertyRequest {
   id: string;
   portal_id: string;
-  nome: string;
+  name: string;
   email: string;
-  telefone: string;
-  objetivo: Objetivo;
-  tipo_id: string | null;
-  cidade_id: string | null;
-  bairro_id: string | null;
+  phone: string;
+  goal: Goal;
+  type_id: string | null;
+  city_id: string | null;
+  neighborhood_id: string | null;
   /** Nomes já resolvidos (a API do painel devolve só nomes); quando ausentes, a tela resolve pelos ids. */
-  tipo_nome?: string | null;
-  cidade_nome?: string | null;
-  bairro_nome?: string | null;
-  valor_min: number | null;
-  valor_max: number | null;
-  dentro_condominio: boolean | null;
-  recurso: "financiamento" | "a_vista" | "fgts" | "permuta" | null;
-  mensagem: string;
-  parceiro: boolean;
-  criado_em: string;
+  type_name?: string | null;
+  city_name?: string | null;
+  neighborhood_name?: string | null;
+  min_value: number | null;
+  max_value: number | null;
+  in_condo: boolean | null;
+  resource: "financiamento" | "a_vista" | "fgts" | "permuta" | null;
+  message: string;
+  partner: boolean;
+  created_at: string;
 }
 
-export interface Publicidade {
+export interface Advertisement {
   id: string;
   portal_id: string;
-  nome: string;
-  imagem_url: string;
+  name: string;
+  image_url: string;
   link: string;
-  nova_aba: boolean;
-  categoria: "popup_home" | "banner_home" | "banner_lista" | "banner_detalhe";
-  inicio: string;
-  fim: string;
-  ativo: boolean;
+  new_tab: boolean;
+  category: "popup_home" | "banner_home" | "banner_lista" | "banner_detalhe";
+  start: string;
+  end: string;
+  active: boolean;
 }
 
-export interface TabelaPublicidade {
-  codigo: string;
-  pagina: string;
-  tipo: string;
-  tamanho: string;
-  observacao: string;
-  preco_mensal: number;
+export interface AdvertisingPriceTable {
+  code: string;
+  page: string;
+  type: string;
+  size: string;
+  note: string;
+  monthly_price: number;
 }
 
-export interface EstatisticaMensal {
-  ano_mes: string; // "2026-09"
-  imoveis: number;
-  visualizacoes: number;
-  cliques_telefone: number;
-  cliques_whatsapp: number;
-  mensagens: number;
-  encomendas: number;
+export interface MonthlyStatistic {
+  year_month: string; // "2026-09"
+  properties: number;
+  views: number;
+  phone_clicks: number;
+  whatsapp_clicks: number;
+  messages: number;
+  property_requests: number;
 }
 
-export interface EstatisticaPeriodo {
-  anunciante_id: string;
-  inicio: string;
-  fim: string;
-  imoveis: number;
-  visualizacoes: number;
-  cliques_telefone: number;
-  cliques_whatsapp: number;
-  mensagens: number;
-  encomendas: number;
+export interface PeriodStatistic {
+  advertiser_id: string;
+  start: string;
+  end: string;
+  properties: number;
+  views: number;
+  phone_clicks: number;
+  whatsapp_clicks: number;
+  messages: number;
+  property_requests: number;
   total_leads: number;
-  por_imovel: Array<{
-    imovel_id: string;
-    codigo: string;
-    titulo: string;
-    visualizacoes: number;
-    cliques_telefone: number;
-    cliques_whatsapp: number;
-    mensagens: number;
+  by_property: Array<{
+    property_id: string;
+    code: string;
+    title: string;
+    views: number;
+    phone_clicks: number;
+    whatsapp_clicks: number;
+    messages: number;
   }>;
 }
 
-export interface RelatorioImportacao {
-  anunciante_id: string;
+export interface ImportReport {
+  advertiser_id: string;
   url_xml: string;
-  ultima_importacao: string | null;
+  last_import: string | null;
   total_xml: number;
-  validos: number;
-  invalidos: Array<{ codigo: string; motivo: string }>;
-  erros: Array<{ data: string; mensagem: string }>;
+  valid: number;
+  invalid: Array<{ code: string; reason: string }>;
+  errors: Array<{ data: string; message: string }>;
 }
 
-export interface PesquisaPopular {
+export interface PopularSearch {
   label: string;
   href: string;
   total: number;
 }
 
-export type BairroMaisAnunciado = { bairro: Bairro; cidade: Cidade; href: string };
+export type MostListedNeighborhood = { neighborhood: Neighborhood; city: City; href: string };
 
 /** Parte da home que aparece de imediato (hero, banner e popup); as seções chegam em seguida. */
-export interface HomeTopo {
-  total_imoveis: number;
-  hero_imagem_url: string;
-  banner_home: Publicidade | null;
-  popup_home: Publicidade | null;
+export interface HomeTop {
+  total_properties: number;
+  hero_image_url: string;
+  banner_home: Advertisement | null;
+  popup_home: Advertisement | null;
 }
 
-export interface HomeDados extends HomeTopo {
-  destaques: ImovelResumo[];
-  mais_procurados: PesquisaPopular[];
-  bairros_mais_anunciados: BairroMaisAnunciado[];
+export interface HomeData extends HomeTop {
+  featured: PropertySummary[];
+  most_searched: PopularSearch[];
+  most_listed_neighborhoods: MostListedNeighborhood[];
 }
 
-export interface UsoPlano {
-  plano: Plano;
-  imoveis_usados: number;
-  destaques_usados: number;
+export interface PlanUsage {
+  plan: Plan;
+  properties_used: number;
+  featured_used: number;
 }
 
-export interface SessaoUsuario {
-  anunciante_id: string;
-  nome: string;
+export interface UserSession {
+  advertiser_id: string;
+  name: string;
   email: string;
-  tipo: TipoAnunciante;
-  plano_id: string;
-  carga_automatica: boolean;
+  type: AdvertiserType;
+  plan_id: string;
+  auto_import: boolean;
   /** Presente só no modo API: JWT para gravar em cookies httpOnly. */
   tokens?: { access: string; refresh: string };
 }
@@ -384,123 +384,123 @@ export interface SessaoUsuario {
 // Busca
 // ---------------------------------------------------------------------------
 
-export interface BuscaFiltros {
-  objetivo: Objetivo;
-  tipos?: string[]; // slugs (vários tipos, na URL `tipo=a,b`)
-  cidade?: string; // slug
-  bairros?: string[]; // slugs (vários bairros, na URL separados por vírgula)
-  condominio?: "dentro" | "fora";
-  quartos?: number[]; // 1,2,3,4 (4 = 4+)
-  vagas?: number[]; // 1,2,3,4 (4 = 4+), como quartos
-  valor_min?: number;
-  valor_max?: number;
+export interface SearchFilters {
+  goal: Goal;
+  types?: string[]; // slugs (vários tipos, na URL `tipo=a,b`)
+  city?: string; // slug
+  neighborhoods?: string[]; // slugs (vários bairros, na URL separados por vírgula)
+  condo?: "dentro" | "fora";
+  bedrooms?: number[]; // 1,2,3,4 (4 = 4+)
+  parking_spaces?: number[]; // 1,2,3,4 (4 = 4+), como quartos
+  min_value?: number;
+  max_value?: number;
   area_min?: number; // m²; área total ou, na falta dela, a construída
   area_max?: number;
-  codigo?: string;
-  anunciante?: string; // slug
-  ordenacao: Ordenacao;
-  pagina: number;
-  por_pagina: number;
+  code?: string;
+  advertiser?: string; // slug
+  sorting: Sorting;
+  page: number;
+  per_page: number;
 }
 
-export interface Paginado<T> {
-  resultados: T[];
+export interface Paginated<T> {
+  results: T[];
   total: number;
-  pagina: number;
-  por_pagina: number;
-  total_paginas: number;
+  page: number;
+  per_page: number;
+  total_pages: number;
 }
 
-export interface BuscaResultado extends Paginado<ImovelResumo> {
-  contadores: Record<Objetivo, number>;
-  valor_maximo: number;
-  titulo: string;
-  descricao_seo: string;
+export interface SearchResult extends Paginated<PropertySummary> {
+  counters: Record<Goal, number>;
+  max_value: number;
+  title: string;
+  seo_description: string;
 }
 
 // ---------------------------------------------------------------------------
 // Payloads de escrita
 // ---------------------------------------------------------------------------
 
-export interface ContatoPayload {
-  nome: string;
+export interface ContactPayload {
+  name: string;
   email: string;
-  telefone: string;
-  assunto: string;
-  mensagem: string;
+  phone: string;
+  subject: string;
+  message: string;
   recaptcha_token?: string;
 }
 
-export interface ContatarAnunciantePayload {
-  imovel_id: string;
-  nome: string;
+export interface InquiryPayload {
+  property_id: string;
+  name: string;
   email: string;
-  telefone: string;
-  mensagem: string;
-  preferencias: PreferenciaContato[];
+  phone: string;
+  message: string;
+  preferences: ContactPreference[];
   recaptcha_token?: string;
 }
 
-export type EncomendaPayload = Omit<Encomenda, "id" | "portal_id" | "criado_em">;
+export type PropertyRequestPayload = Omit<PropertyRequest, "id" | "portal_id" | "created_at">;
 
-export interface CadastroPayload {
-  tipo: TipoAnunciante;
-  plano_id: string;
-  nome: string;
-  documento: string;
+export interface SignupPayload {
+  type: AdvertiserType;
+  plan_id: string;
+  name: string;
+  document: string;
   email: string;
-  senha: string;
-  telefone: string;
-  telefone2?: string;
-  contato?: string;
+  password: string;
+  phone: string;
+  phone2?: string;
+  contact?: string;
   site?: string;
-  endereco?: string;
+  address?: string;
   creci?: string;
-  cupom?: string;
-  aceite_termos: boolean;
+  coupon?: string;
+  accepted_terms: boolean;
   recaptcha_token?: string;
 }
 
-export type PerfilPayload = Pick<
-  Anunciante,
-  "nome" | "email" | "telefone" | "telefone2" | "whatsapp" | "contato" | "site" | "endereco" | "creci"
+export type ProfilePayload = Pick<
+  Advertiser,
+  "name" | "email" | "phone" | "phone2" | "whatsapp" | "contact" | "site" | "address" | "creci"
 >;
 
-export interface ImovelPayload {
-  codigo: string;
-  ativo: boolean;
-  tipo_anuncio: TipoAnuncio;
-  tipo_id: string;
-  cidade_id: string;
-  bairro_id: string;
-  dentro_condominio: boolean;
-  quartos: number;
+export interface PropertyPayload {
+  code: string;
+  active: boolean;
+  ad_type: AdType;
+  type_id: string;
+  city_id: string;
+  neighborhood_id: string;
+  in_condo: boolean;
+  bedrooms: number;
   suites: number;
-  banheiros: number;
-  vagas: number;
-  area_construida: number | null;
+  bathrooms: number;
+  parking_spaces: number;
+  built_area: number | null;
   area_total: number | null;
-  preco_venda: number | null;
-  preco_locacao: number | null;
-  preco_temporada: number | null;
-  taxas: ImovelTaxa[];
-  descricao: string;
-  infraestrutura: string[];
-  infra_condominio: string[];
+  sale_price: number | null;
+  rent_price: number | null;
+  seasonal_price: number | null;
+  fees: PropertyFee[];
+  description: string;
+  amenities: string[];
+  condo_amenities: string[];
 }
 
 export interface LeadSitePayload {
-  nome: string;
+  name: string;
   email: string;
-  telefone: string;
-  imobiliaria: string;
-  mensagem?: string;
+  phone: string;
+  agency: string;
+  message?: string;
   recaptcha_token?: string;
 }
 
-export interface ResultadoAcao<T = undefined> {
+export interface ActionResult<T = undefined> {
   ok: boolean;
-  mensagem?: string;
-  erros?: Record<string, string[]>;
-  dados?: T;
+  message?: string;
+  errors?: Record<string, string[]>;
+  data?: T;
 }

@@ -2,13 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { Globe } from "lucide-react";
-import { iniciarNavegacao } from "@/components/layout/navegacao-progresso";
+import { startNavigation } from "@/components/layout/navigation-progress";
 
 /**
  * Seletor de portal para desenvolvimento: grava `?portal=` que o proxy
  * converte em cookie. Em produção o portal vem do domínio e isto não aparece.
  */
-export function PortalSwitcher({ atual, portais }: { atual: string; portais: Array<{ slug: string; nome: string }> }) {
+export function PortalSwitcher({ current, portals }: { current: string; portals: Array<{ slug: string; name: string }> }) {
   const router = useRouter();
   if (process.env.NODE_ENV === "production") return null;
   return (
@@ -16,16 +16,16 @@ export function PortalSwitcher({ atual, portais }: { atual: string; portais: Arr
       <Globe className="size-3.5" aria-hidden />
       <span className="sr-only">Trocar portal (dev)</span>
       <select
-        value={atual}
+        value={current}
         onChange={(e) => {
-          iniciarNavegacao();
+          startNavigation();
           router.push(`/?portal=${e.target.value}`);
         }}
         className="rounded border border-white/20 bg-transparent px-2 py-1 text-xs text-brand-foreground/80"
       >
-        {portais.map((p) => (
+        {portals.map((p) => (
           <option key={p.slug} value={p.slug} className="text-foreground">
-            {p.nome}
+            {p.name}
           </option>
         ))}
       </select>

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Camera, ChevronLeft, ChevronRight, ImageOff, LoaderCircle } from "lucide-react";
-import type { ImovelFoto } from "@/lib/api/types";
+import type { PropertyPhoto } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -26,7 +26,7 @@ const SWIPE_MIN_PX = 40;
  * Enquanto a próxima foto carrega, a atual continua na tela.
  */
 export function CardPhotos({ slug, href, title, coverUrl, total, priority, sizes }: Props) {
-  const [photos, setPhotos] = useState<ImovelFoto[] | null>(null);
+  const [photos, setPhotos] = useState<PropertyPhoto[] | null>(null);
   const [fetching, setFetching] = useState(false);
   // `target` é a foto pedida; `shown` a que já carregou e está na tela.
   const [target, setTarget] = useState(0);
@@ -40,12 +40,12 @@ export function CardPhotos({ slug, href, title, coverUrl, total, priority, sizes
 
   const urlAt = (i: number) => (i === 0 ? coverUrl : (photos?.[i]?.url ?? null));
 
-  async function loadPhotos(): Promise<ImovelFoto[] | null> {
+  async function loadPhotos(): Promise<PropertyPhoto[] | null> {
     if (photos) return photos;
     setFetching(true);
     try {
       const r = await fetch(`/api/imoveis/${encodeURIComponent(slug)}/fotos`);
-      const list: ImovelFoto[] = r.ok ? await r.json() : [];
+      const list: PropertyPhoto[] = r.ok ? await r.json() : [];
       if (list.length) setPhotos(list);
       return list.length ? list : null;
     } catch {

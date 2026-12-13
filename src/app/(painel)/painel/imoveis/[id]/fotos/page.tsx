@@ -6,36 +6,36 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getRepository } from "@/lib/api";
-import { exigirSessao } from "@/lib/auth/session";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { requireSession } from "@/lib/auth/session";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { EmptyState } from "@/features/painel/components/empty-state";
-import { FotosGerenciador } from "@/features/painel/components/fotos-gerenciador";
-import { FotosUploader } from "@/features/painel/components/fotos-uploader";
-import { PainelHeader } from "@/features/painel/components/painel-header";
-import { ehIdLegado, linkPreview, um, type SearchParamsLike } from "@/features/painel/utils";
+import { EmptyState } from "@/features/panel/components/empty-state";
+import { PhotosManager } from "@/features/panel/components/photos-manager";
+import { PhotosUploader } from "@/features/panel/components/photos-uploader";
+import { PanelHeader } from "@/features/panel/components/panel-header";
+import { isLegacyId, linkPreview, first, type SearchParamsLike } from "@/features/panel/utils";
 
 type Params = Promise<{ id: string }>;
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
   const portal = await getPortal();
-  return montarMetadata(portal, { titulo: "Fotos do imóvel", noindex: true, path: `/painel/imoveis/${id}/fotos` });
+  return buildMetadata(portal, { title: "Fotos do imóvel", noindex: true, path: `/painel/imoveis/${id}/fotos` });
 }
 
-export default async function FotosImovelPage({ params, searchParams }: { params: Params; searchParams: Promise<SearchParamsLike> }) {
+export default async function PropertyPhotosPage({ params, searchParams }: { params: Params; searchParams: Promise<SearchParamsLike> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const sessao = await exigirSessao(`/painel/imoveis/${id}/fotos`);
+  const session = await requireSession(`/painel/imoveis/${id}/fotos`);
 
-  if (ehIdLegado(id)) {
+  if (isLegacyId(id)) {
     return (
       <div className="flex flex-col gap-6">
-        <PainelHeader titulo="Imóvel não encontrado" crumbs={[{ nome: "Meus imóveis", href: "/painel/imoveis" }, { nome: "Fotos" }]} />
+        <PanelHeader title="Imóvel não encontrado" crumbs={[{ name: "Meus imóveis", href: "/painel/imoveis" }, { name: "Fotos" }]} />
         <EmptyState
           icon={SearchX}
-          titulo="Este link veio do site antigo"
-          descricao="Os endereços do painel mudaram. Localize o imóvel pelo código na sua lista para gerenciar as fotos."
-          acao={
+          title="Este link veio do site antigo"
+          description="Os endereços do painel mudaram. Localize o imóvel pelo código na sua lista para gerenciar as fotos."
+          action={
             <Button asChild>
               <Link href="/painel/imoveis">Ir para meus imóveis</Link>
             </Button>
@@ -46,34 +46,34 @@ export default async function FotosImovelPage({ params, searchParams }: { params
   }
 
   const repo = await getRepository();
-  const [imovel, uso] = await Promise.all([repo.getMeuImovel(sessao.anunciante_id, id), repo.getUsoPlano(sessao.anunciante_id)]);
-  if (!imovel) notFound();
+  const [property, usage] = await Promise.all([repo.getMyProperty(session.advertiser_id, id), repo.getPlanUsage(session.advertiser_id)]);
+  if (!property) notFound();
 
-  const novo = um(sp.novo) === "1";
-  const limite = uso.plano.fotos;
+  const isNew = first(sp.novo) === "1";
+  const limit = usage.plan.photos;
 
   return (
     <div className="flex flex-col gap-6">
-      <PainelHeader
-        titulo={`Fotos do imóvel ${imovel.codigo}`}
-        descricao={
+      <PanelHeader
+        title={`Fotos do imóvel ${property.code}`}
+        description={
           <span className="flex flex-wrap items-center gap-2">
-            <span>{imovel.titulo}</span>
+            <span>{property.title}</span>
             <Badge variant="outline" className="tabular-nums">
-              {imovel.fotos.length} de {limite} fotos (limite do plano)
+              {property.photos.length} de {limit} fotos (limite do plano)
             </Badge>
           </span>
         }
-        crumbs={[{ nome: "Meus imóveis", href: "/painel/imoveis" }, { nome: imovel.codigo, href: `/painel/imoveis/${imovel.id}/editar` }, { nome: "Fotos" }]}
-        acoes={
+        crumbs={[{ name: "Meus imóveis", href: "/painel/imoveis" }, { name: property.code, href: `/painel/imoveis/${property.id}/editar` }, { name: "Fotos" }]}
+        actions={
           <>
             <Button asChild variant="outline">
-              <Link href={`/painel/imoveis/${imovel.id}/editar`}>
+              <Link href={`/painel/imoveis/${property.id}/editar`}>
                 <Pencil data-icon="inline-start" /> Editar dados
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <a href={linkPreview(imovel)} target="_blank" rel="noopener noreferrer">
+              <a href={linkPreview(property)} target="_blank" rel="noopener noreferrer">
                 <Eye data-icon="inline-start" /> Pré-visualizar
               </a>
             </Button>
@@ -81,7 +81,7 @@ export default async function FotosImovelPage({ params, searchParams }: { params
         }
       />
 
-      {novo && (
+      {isNew && (
         <Alert className="border-success/30 bg-success/10">
           <PartyPopper className="text-success" />
           <AlertTitle>Imóvel cadastrado!</AlertTitle>
@@ -89,8 +89,8 @@ export default async function FotosImovelPage({ params, searchParams }: { params
         </Alert>
       )}
 
-      <FotosUploader imovelId={imovel.id} totalAtual={imovel.fotos.length} limite={limite} />
-      <FotosGerenciador imovelId={imovel.id} fotos={imovel.fotos} />
+      <PhotosUploader propertyId={property.id} currentTotal={property.photos.length} limit={limit} />
+      <PhotosManager propertyId={property.id} photos={property.photos} />
     </div>
   );
 }

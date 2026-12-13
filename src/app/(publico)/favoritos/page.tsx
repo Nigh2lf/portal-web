@@ -4,35 +4,35 @@ import { Heart, Search } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { LimparFavoritosButton } from "@/features/favoritos/components/limpar-favoritos-button";
-import { ListaImoveis } from "@/features/imoveis/components/lista-imoveis";
+import { ClearFavoritesButton } from "@/features/favorites/components/clear-favorites-button";
+import { PropertyList } from "@/features/properties/components/property-list";
 import { getRepository } from "@/lib/api";
-import { lerFavoritos } from "@/lib/favoritos/cookie";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { readFavorites } from "@/lib/favorites/cookie";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 import { plural } from "@/lib/utils/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, { titulo: "Imóveis favoritos", descricao: `Sua lista de imóveis favoritos no ${portal.nome}.`, path: "/favoritos", noindex: true });
+  return buildMetadata(portal, { title: "Imóveis favoritos", description: `Sua lista de imóveis favoritos no ${portal.name}.`, path: "/favoritos", noindex: true });
 }
 
-export default async function FavoritosPage() {
-  const [portal, repo, ids] = await Promise.all([getPortal(), getRepository(), lerFavoritos()]);
-  const imoveis = ids.length ? await repo.listImoveisPorIds(portal.id, ids) : [];
+export default async function FavoritesPage() {
+  const [portal, repo, ids] = await Promise.all([getPortal(), getRepository(), readFavorites()]);
+  const properties = ids.length ? await repo.listPropertiesByIds(portal.id, ids) : [];
   // Mantém a ordem em que foram favoritados (mais recente primeiro).
-  const ordem = new Map(ids.map((id, i) => [id, i]));
-  imoveis.sort((a, b) => (ordem.get(b.id) ?? 0) - (ordem.get(a.id) ?? 0));
-  const total = imoveis.length;
+  const order = new Map(ids.map((id, i) => [id, i]));
+  properties.sort((a, b) => (order.get(b.id) ?? 0) - (order.get(a.id) ?? 0));
+  const total = properties.length;
 
   return (
     <>
       <PageHeader
-        titulo="Imóveis favoritos"
-        subtitulo={total ? `Você salvou ${total} ${plural(total, "imóvel", "imóveis")}. A lista fica guardada neste navegador por 30 dias.` : "Salve imóveis com o coração para compará-los depois."}
-        crumbs={[{ nome: "Favoritos" }]}
-        acoes={total > 0 ? <LimparFavoritosButton /> : undefined}
-        compacto
+        title="Imóveis favoritos"
+        subtitle={total ? `Você salvou ${total} ${plural(total, "imóvel", "imóveis")}. A lista fica guardada neste navegador por 30 dias.` : "Salve imóveis com o coração para compará-los depois."}
+        crumbs={[{ name: "Favoritos" }]}
+        actions={total > 0 ? <ClearFavoritesButton /> : undefined}
+        compact
       />
       <Container className="py-8">
         {total === 0 ? (
@@ -52,7 +52,7 @@ export default async function FavoritosPage() {
             </Button>
           </div>
         ) : (
-          <ListaImoveis imoveis={imoveis} favoritos={ids} portalNome={portal.nome} modoFavoritos colunas={3} />
+          <PropertyList properties={properties} favorites={ids} portalName={portal.name} favoritesMode columns={3} />
         )}
       </Container>
     </>

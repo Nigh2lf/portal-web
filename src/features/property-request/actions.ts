@@ -1,52 +1,52 @@
 "use server";
 
 import { getRepository } from "@/lib/api";
-import type { Bairro, Encomenda, EncomendaPayload, ResultadoAcao } from "@/lib/api/types";
+import type { Neighborhood, PropertyRequest, PropertyRequestPayload, ActionResult } from "@/lib/api/types";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { errosDoZod } from "@/features/contato/lib/form";
-import { moedaParaNumero } from "@/features/contato/lib/mascaras";
-import { RECURSOS_ENCOMENDA, encomendaSchema, type EncomendaForm } from "./schemas";
+import { zodErrors } from "@/features/contact/lib/form";
+import { currencyToNumber } from "@/features/contact/lib/masks";
+import { PROPERTY_REQUEST_RESOURCES, propertyRequestSchema, type PropertyRequestForm } from "./schemas";
 
-const RECURSOS = new Set<string>(RECURSOS_ENCOMENDA.map((r) => r.valor));
+const RESOURCES = new Set<string>(PROPERTY_REQUEST_RESOURCES.map((r) => r.value));
 
 /** Bairros da cidade escolhida no formulário (select dependente). */
-export async function listarBairrosEncomenda(cidadeId: string): Promise<Bairro[]> {
-  if (!cidadeId) return [];
+export async function listPropertyRequestNeighborhoods(cityId: string): Promise<Neighborhood[]> {
+  if (!cityId) return [];
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
-  return repo.listBairros({ cidadeId, portalId: portal.id });
+  return repo.listNeighborhoods({ cityId, portalId: portal.id });
 }
 
 /**
  * Encomenda de imóvel. `parceiro=true` corresponde ao `ImovelEncomenda2.php`:
  * o pedido é repassado aos anunciantes que recebem encomendas.
  */
-export async function enviarEncomenda(dados: EncomendaForm, parceiro = false): Promise<ResultadoAcao> {
-  const parsed = encomendaSchema.safeParse(dados);
-  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+export async function sendPropertyRequest(data: PropertyRequestForm, partner = false): Promise<ActionResult> {
+  const parsed = propertyRequestSchema.safeParse(data);
+  if (!parsed.success) return { ok: false, errors: zodErrors(parsed.error) };
   const d = parsed.data;
 
-  const valorMin = moedaParaNumero(d.valor_min);
-  const valorMax = moedaParaNumero(d.valor_max);
-  if (valorMin && valorMax && valorMin > valorMax) {
-    return { ok: false, erros: { valor_max: ["O valor máximo deve ser maior que o mínimo."] } };
+  const minValue = currencyToNumber(d.min_value);
+  const maxValue = currencyToNumber(d.max_value);
+  if (minValue && maxValue && minValue > maxValue) {
+    return { ok: false, errors: { max_value: ["O valor máximo deve ser maior que o mínimo."] } };
   }
 
-  const payload: EncomendaPayload = {
-    nome: d.nome,
+  const payload: PropertyRequestPayload = {
+    name: d.name,
     email: d.email,
-    telefone: d.telefone,
-    objetivo: d.objetivo,
-    tipo_id: d.tipo_id || null,
-    cidade_id: d.cidade_id || null,
-    bairro_id: d.bairro_id || null,
-    valor_min: valorMin,
-    valor_max: valorMax,
-    dentro_condominio: d.condominio === "indiferente" ? null : d.condominio === "dentro",
-    recurso: d.recurso && RECURSOS.has(d.recurso) ? (d.recurso as Encomenda["recurso"]) : null,
-    mensagem: d.mensagem ?? "",
-    parceiro,
+    phone: d.phone,
+    goal: d.goal,
+    type_id: d.type_id || null,
+    city_id: d.city_id || null,
+    neighborhood_id: d.neighborhood_id || null,
+    min_value: minValue,
+    max_value: maxValue,
+    in_condo: d.condo === "indiferente" ? null : d.condo === "dentro",
+    resource: d.resource && RESOURCES.has(d.resource) ? (d.resource as PropertyRequest["resource"]) : null,
+    message: d.message ?? "",
+    partner,
   };
 
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
-  return repo.enviarEncomenda(portal.id, payload);
+  return repo.sendPropertyRequest(portal.id, payload);
 }

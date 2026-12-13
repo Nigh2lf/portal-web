@@ -1,31 +1,31 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Paginado } from "@/lib/api/types";
+import type { Paginated } from "@/lib/api/types";
 
 interface Props {
-  dados: Pick<Paginado<unknown>, "pagina" | "total_paginas" | "total" | "por_pagina">;
+  data: Pick<Paginated<unknown>, "page" | "total_pages" | "total" | "per_page">;
   /** Monta o href de uma página mantendo os outros filtros. */
-  hrefDe: (pagina: number) => string;
-  rotuloItens?: string;
+  hrefFor: (page: number) => string;
+  itemsLabel?: string;
 }
 
-export function PaginacaoPainel({ dados, hrefDe, rotuloItens = "registros" }: Props) {
-  const { pagina, total_paginas, total, por_pagina } = dados;
+export function PanelPagination({ data, hrefFor, itemsLabel = "registros" }: Props) {
+  const { page, total_pages, total, per_page: by_page } = data;
   if (total === 0) return null;
-  const inicio = (pagina - 1) * por_pagina + 1;
-  const fim = Math.min(total, pagina * por_pagina);
+  const start = (page - 1) * by_page + 1;
+  const end = Math.min(total, page * by_page);
   return (
     <nav aria-label="Paginação" className="flex flex-col items-center justify-between gap-3 text-sm sm:flex-row">
       <p className="text-muted-foreground">
-        Exibindo <span className="font-medium text-foreground">{inicio}</span>–<span className="font-medium text-foreground">{fim}</span> de{" "}
-        <span className="font-medium text-foreground">{total}</span> {rotuloItens}
+        Exibindo <span className="font-medium text-foreground">{start}</span>–<span className="font-medium text-foreground">{end}</span> de{" "}
+        <span className="font-medium text-foreground">{total}</span> {itemsLabel}
       </p>
-      {total_paginas > 1 && (
+      {total_pages > 1 && (
         <div className="flex items-center gap-2">
-          {pagina > 1 ? (
+          {page > 1 ? (
             <Button asChild variant="outline" size="sm">
-              <Link href={hrefDe(pagina - 1)} rel="prev">
+              <Link href={hrefFor(page - 1)} rel="prev">
                 <ChevronLeft data-icon="inline-start" /> Anterior
               </Link>
             </Button>
@@ -35,11 +35,11 @@ export function PaginacaoPainel({ dados, hrefDe, rotuloItens = "registros" }: Pr
             </Button>
           )}
           <span className="px-1 tabular-nums text-muted-foreground">
-            Página {pagina} de {total_paginas}
+            Página {page} de {total_pages}
           </span>
-          {pagina < total_paginas ? (
+          {page < total_pages ? (
             <Button asChild variant="outline" size="sm">
-              <Link href={hrefDe(pagina + 1)} rel="next">
+              <Link href={hrefFor(page + 1)} rel="next">
                 Próxima <ChevronRight data-icon="inline-end" />
               </Link>
             </Button>

@@ -1,75 +1,75 @@
-import type { FiltrosMeusImoveis, ImovelDetalhe, PortalRepository } from "./repository";
-import { REVALIDATE_PADRAO, TAGS_HOSTS, tagsCache } from "./cache-tags";
+import type { MyPropertiesFilters, PropertyDetail, PortalRepository } from "./repository";
+import { DEFAULT_REVALIDATE, TAGS_HOSTS, tagsCache } from "./cache-tags";
 import { visitorHeaders } from "./visitor-headers";
 import type {
-  Anunciante,
-  Bairro,
-  BuscaFiltros,
-  BuscaResultado,
-  Dica,
-  Encomenda,
-  EstatisticaMensal,
-  EstatisticaPeriodo,
-  HomeDados,
-  HomeTopo,
-  Imovel,
-  ImovelPayload,
-  Mensagem,
-  Paginado,
-  PerfilPayload,
-  Plano,
+  Advertiser,
+  Neighborhood,
+  SearchFilters,
+  SearchResult,
+  Tip,
+  PropertyRequest,
+  MonthlyStatistic,
+  PeriodStatistic,
+  HomeData,
+  HomeTop,
+  Property,
+  PropertyPayload,
+  Message,
+  Paginated,
+  ProfilePayload,
+  Plan,
   Portal,
   Post,
-  Publicidade,
-  RelatorioImportacao,
-  ResultadoAcao,
-  SessaoUsuario,
-  TabelaPublicidade,
-  UsoPlano,
+  Advertisement,
+  ImportReport,
+  ActionResult,
+  UserSession,
+  AdvertisingPriceTable,
+  PlanUsage,
 } from "./types";
-import { descricaoBusca, tituloBusca } from "@/lib/busca/titulo";
-import { getAccessToken, hashSenha } from "@/lib/auth/session";
+import { searchDescription, searchTitle } from "@/lib/search/title";
+import { getAccessToken, hashPassword } from "@/lib/auth/session";
 import {
-  CAMPOS_CONTATO,
-  CAMPOS_ENCOMENDA,
-  CAMPOS_IMOVEL,
-  CAMPOS_LEAD_SITE,
-  CAMPOS_PERFIL,
-  arquivoDeDataUrl,
-  contatoParaApi,
-  encomendaParaApi,
-  filtrosMeusImoveisParaApi,
+  CONTACT_FIELDS,
+  PROPERTY_REQUEST_FIELDS,
+  PROPERTY_FIELDS,
+  SITE_LEAD_FIELDS,
+  PROFILE_FIELDS,
+  fileFromDataUrl,
+  contactToApi,
+  propertyRequestToApi,
+  myPropertiesFiltersToApi,
   mapPhoto,
-  filtrosParaApi,
-  imovelParaApi,
+  filtersToApi,
+  propertyToApi,
   leadSiteParaApi,
-  mapAnunciante,
-  mapAnuncianteResumo,
-  mapBairro,
-  mapBairroMaisAnunciado,
-  mapCidade,
-  mapDica,
-  mapEncomenda,
-  mapEstatisticaMensal,
-  mapEstatisticaPeriodo,
-  mapImovel,
-  mapImovelPainel,
-  mapImovelResumo,
-  mapInfra,
-  mapLinkRelacionado,
-  mapMensagem,
-  mapPaginado,
-  mapPesquisaPopular,
-  mapPlano,
+  mapAdvertiser,
+  mapAdvertiserSummary,
+  mapNeighborhood,
+  mapMostListedNeighborhood,
+  mapCity,
+  mapTip,
+  mapPropertyRequest,
+  mapMonthlyStatistic,
+  mapPeriodStatistic,
+  mapProperty,
+  mapPanelProperty,
+  mapPropertySummary,
+  mapAmenity,
+  mapRelatedLink,
+  mapMessage,
+  mapPaginated,
+  mapPopularSearch,
+  mapPlan,
   mapPortal,
   mapPost,
-  mapPublicidade,
-  mapRelatorioImportacao,
-  mapTabelaPublicidade,
-  mapTipo,
-  mapUsoPlano,
-  perfilParaApi,
-  traduzirErros,
+  mapAdvertisement,
+  mapImportReport,
+  mapAdvertisingPriceTable,
+  mapType,
+  mapPlanUsage,
+  profileToApi,
+  translateErrors,
   type ApiAd,
   type ApiAdPlacement,
   type ApiAdvertiser,
@@ -81,7 +81,7 @@ import {
   type ApiMe,
   type ApiMonthlyStat,
   type ApiNeighborhood,
-  type ApiPaginado,
+  type ApiPaginated,
   type ApiPeriodStat,
   type ApiPlan,
   type ApiPlanUsage,
@@ -90,7 +90,7 @@ import {
   type ApiPostDetail,
   type ApiPropertyCard,
   type ApiPropertyDetail,
-  type ApiPropertyPainel,
+  type ApiPanelProperty,
   type ApiPhoto,
   type ApiPropertyRequest,
   type ApiPropertyType,
@@ -116,13 +116,13 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
-    public erros: Record<string, string[]> | null = null,
+    public errors: Record<string, string[]> | null = null,
   ) {
     super(message);
   }
 }
 
-interface Catalogo {
+interface Catalog {
   property_types: ApiPropertyType[];
   cities: ApiCity[];
   neighborhoods: ApiNeighborhood[];
@@ -135,9 +135,9 @@ interface Catalogo {
  * (`/auth/...`) e área do anunciante (`/advertiser/...`, com o JWT dos cookies).
  */
 export class HttpRepository implements PortalRepository {
-  private portaisPorId = new Map<string, Portal>();
-  private portaisPorSlug = new Map<string, Portal>();
-  private catalogoPorSlug = new Map<string, Promise<Catalogo>>();
+  private portalsById = new Map<string, Portal>();
+  private portalsBySlug = new Map<string, Portal>();
+  private catalogBySlug = new Map<string, Promise<Catalog>>();
 
   constructor(private baseUrl: string) {}
 
@@ -157,71 +157,71 @@ export class HttpRepository implements PortalRepository {
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...rest,
       headers,
-      next: tags ? { tags, revalidate: revalidate ?? REVALIDATE_PADRAO } : undefined,
+      next: tags ? { tags, revalidate: revalidate ?? DEFAULT_REVALIDATE } : undefined,
       cache: tags ? undefined : "no-store",
     });
     // DELETE responde 204 sem corpo.
     if (res.status === 204) return undefined as T;
     const json = (await res.json().catch(() => null)) as Envelope<T> | Record<string, unknown> | null;
-    const comEnvelope = Boolean(json && typeof json === "object" && "success" in json);
-    if (comEnvelope) {
+    const withEnvelope = Boolean(json && typeof json === "object" && "success" in json);
+    if (withEnvelope) {
       const env = json as Envelope<T>;
       if (!res.ok || !env.success) {
-        const erros = env.error && !("detail" in env.error) ? (env.error as Record<string, string[]>) : null;
-        throw new ApiError(res.status, env.message || res.statusText, erros);
+        const errors = env.error && !("detail" in env.error) ? (env.error as Record<string, string[]>) : null;
+        throw new ApiError(res.status, env.message || res.statusText, errors);
       }
       return env.data;
     }
     // Fora do envelope (ex.: `auth/login`, `auth/refresh` do SimpleJWT): corpo cru.
     if (!res.ok) {
       const detail = (json as { detail?: string } | null)?.detail;
-      const erros = json && typeof json === "object" && !detail ? (json as Record<string, string[]>) : null;
-      throw new ApiError(res.status, detail || res.statusText, erros);
+      const errors = json && typeof json === "object" && !detail ? (json as Record<string, string[]>) : null;
+      throw new ApiError(res.status, detail || res.statusText, errors);
     }
     return json as T;
   }
 
-  private lembrar(portal: Portal) {
-    this.portaisPorId.set(portal.id, portal);
-    this.portaisPorSlug.set(portal.slug, portal);
+  private remember(portal: Portal) {
+    this.portalsById.set(portal.id, portal);
+    this.portalsBySlug.set(portal.slug, portal);
     return portal;
   }
 
-  private async slugDoPortal(portalId: string) {
-    const conhecido = this.portaisPorId.get(portalId);
-    if (conhecido) return conhecido.slug;
-    const todos = await this.listPortais();
-    const achado = todos.find((p) => p.id === portalId);
-    if (!achado) throw new ApiError(404, "Portal não encontrado.");
-    return achado.slug;
+  private async portalSlug(portalId: string) {
+    const known = this.portalsById.get(portalId);
+    if (known) return known.slug;
+    const all = await this.listPortals();
+    const found = all.find((p) => p.id === portalId);
+    if (!found) throw new ApiError(404, "Portal não encontrado.");
+    return found.slug;
   }
 
   /**
    * Catálogo sem portal informado (painel): o do primeiro portal conhecido; se
    * uma cidade foi pedida e não está nele, procura nos demais portais.
    */
-  private async catalogoPadrao(cidade?: { id?: string; slug?: string }): Promise<Catalogo | null> {
-    const slugs = Array.from(this.portaisPorSlug.keys());
-    if (!slugs.length) slugs.push(...(await this.listPortais()).map((p) => p.slug));
+  private async defaultCatalog(city?: { id?: string; slug?: string }): Promise<Catalog | null> {
+    const slugs = Array.from(this.portalsBySlug.keys());
+    if (!slugs.length) slugs.push(...(await this.listPortals()).map((p) => p.slug));
     if (!slugs.length) return null;
-    const temCidade = (cat: Catalogo) => cat.cities.some((c) => (cidade?.id && c.id === cidade.id) || (cidade?.slug && c.slug === cidade.slug));
-    const primeiro = await this.catalogo(slugs[0]!);
-    if (!cidade?.id && !cidade?.slug) return primeiro;
-    if (temCidade(primeiro)) return primeiro;
-    const todos = Array.from(new Set([...slugs.slice(1), ...(await this.listPortais()).map((p) => p.slug)]));
-    for (const slug of todos) {
-      const cat = await this.catalogo(slug);
-      if (temCidade(cat)) return cat;
+    const hasCity = (cat: Catalog) => cat.cities.some((c) => (city?.id && c.id === city.id) || (city?.slug && c.slug === city.slug));
+    const first = await this.catalog(slugs[0]!);
+    if (!city?.id && !city?.slug) return first;
+    if (hasCity(first)) return first;
+    const all = Array.from(new Set([...slugs.slice(1), ...(await this.listPortals()).map((p) => p.slug)]));
+    for (const slug of all) {
+      const cat = await this.catalog(slug);
+      if (hasCity(cat)) return cat;
     }
-    return primeiro;
+    return first;
   }
 
-  private catalogo(slug: string) {
-    let p = this.catalogoPorSlug.get(slug);
+  private catalog(slug: string) {
+    let p = this.catalogBySlug.get(slug);
     if (!p) {
-      p = this.request<Catalogo>(`/public/portals/${slug}/catalog/`, { tags: tagsCache("catalog", slug) });
-      this.catalogoPorSlug.set(slug, p);
-      p.catch(() => this.catalogoPorSlug.delete(slug));
+      p = this.request<Catalog>(`/public/portals/${slug}/catalog/`, { tags: tagsCache("catalog", slug) });
+      this.catalogBySlug.set(slug, p);
+      p.catch(() => this.catalogBySlug.delete(slug));
     }
     return p;
   }
@@ -230,7 +230,7 @@ export class HttpRepository implements PortalRepository {
   async getPortalByHost(host: string) {
     try {
       const p = await this.request<ApiPortal>(`/public/portals/by-host/?host=${encodeURIComponent(host)}`, { tags: TAGS_HOSTS });
-      return this.lembrar(mapPortal(p));
+      return this.remember(mapPortal(p));
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
@@ -240,111 +240,111 @@ export class HttpRepository implements PortalRepository {
   async getPortalBySlug(slug: string) {
     try {
       const p = await this.request<ApiPortal>(`/public/portals/${slug}/`, { tags: tagsCache("portal", slug) });
-      return this.lembrar(mapPortal(p));
+      return this.remember(mapPortal(p));
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
   }
 
-  async listPortais() {
-    const lista = await this.request<Array<{ id: string; slug: string; name: string; domain: string }>>("/public/portals/", { tags: TAGS_HOSTS });
-    const completos = await Promise.all(lista.map((p) => this.portaisPorSlug.get(p.slug) ?? this.getPortalBySlug(p.slug)));
-    return completos.filter((p): p is Portal => Boolean(p));
+  async listPortals() {
+    const list = await this.request<Array<{ id: string; slug: string; name: string; domain: string }>>("/public/portals/", { tags: TAGS_HOSTS });
+    const complete = await Promise.all(list.map((p) => this.portalsBySlug.get(p.slug) ?? this.getPortalBySlug(p.slug)));
+    return complete.filter((p): p is Portal => Boolean(p));
   }
 
   // -------------------------------------------------------------- catálogos
-  async listCidades(portalId: string) {
-    const slug = await this.slugDoPortal(portalId);
-    return (await this.catalogo(slug)).cities.map(mapCidade);
+  async listCities(portalId: string) {
+    const slug = await this.portalSlug(portalId);
+    return (await this.catalog(slug)).cities.map(mapCity);
   }
 
-  async listBairros(opts: { cidadeId?: string; cidadeSlug?: string; portalId?: string; anuncianteId?: string; comImoveis?: boolean }): Promise<Bairro[]> {
-    const cat = opts.portalId ? await this.catalogo(await this.slugDoPortal(opts.portalId)) : await this.catalogoPadrao({ id: opts.cidadeId, slug: opts.cidadeSlug });
+  async listNeighborhoods(opts: { cityId?: string; citySlug?: string; portalId?: string; advertiserId?: string; withProperties?: boolean }): Promise<Neighborhood[]> {
+    const cat = opts.portalId ? await this.catalog(await this.portalSlug(opts.portalId)) : await this.defaultCatalog({ id: opts.cityId, slug: opts.citySlug });
     if (!cat) return [];
-    const cidade = opts.cidadeId ? cat.cities.find((c) => c.id === opts.cidadeId) : opts.cidadeSlug ? cat.cities.find((c) => c.slug === opts.cidadeSlug) : undefined;
+    const city = opts.cityId ? cat.cities.find((c) => c.id === opts.cityId) : opts.citySlug ? cat.cities.find((c) => c.slug === opts.citySlug) : undefined;
     return cat.neighborhoods
-      .filter((b) => !cidade || b.city === cidade.id)
-      .filter((b) => !opts.comImoveis || (b.total ?? 0) > 0)
-      .map(mapBairro);
+      .filter((b) => !city || b.city === city.id)
+      .filter((b) => !opts.withProperties || (b.total ?? 0) > 0)
+      .map(mapNeighborhood);
   }
 
-  async listTipos() {
-    const slug = this.portaisPorSlug.keys().next().value ?? (await this.listPortais())[0]?.slug;
+  async listTypes() {
+    const slug = this.portalsBySlug.keys().next().value ?? (await this.listPortals())[0]?.slug;
     if (!slug) return [];
-    return (await this.catalogo(slug)).property_types.map(mapTipo);
+    return (await this.catalog(slug)).property_types.map(mapType);
   }
 
-  async listInfraestruturas() {
-    const slug = this.portaisPorSlug.keys().next().value ?? (await this.listPortais())[0]?.slug;
+  async listAmenities() {
+    const slug = this.portalsBySlug.keys().next().value ?? (await this.listPortals())[0]?.slug;
     if (!slug) return [];
-    return (await this.catalogo(slug)).features.map(mapInfra);
+    return (await this.catalog(slug)).features.map(mapAmenity);
   }
 
   // ------------------------------------------------------------------- home
-  async getHome(portalId: string): Promise<HomeDados> {
-    const [topo, destaques, mais_procurados, bairros_mais_anunciados] = await Promise.all([
-      this.getHomeTopo(portalId),
-      this.listDestaques(portalId),
-      this.getPesquisasPopulares(portalId, 15),
-      this.listBairrosMaisAnunciados(portalId),
+  async getHome(portalId: string): Promise<HomeData> {
+    const [top, featured, most_searched, neighborhoods_most_listed] = await Promise.all([
+      this.getHomeTop(portalId),
+      this.listFeatured(portalId),
+      this.getPopularSearches(portalId, 15),
+      this.listMostListedNeighborhoods(portalId),
     ]);
-    return { ...topo, destaques, mais_procurados, bairros_mais_anunciados };
+    return { ...top, featured, most_searched, most_listed_neighborhoods: neighborhoods_most_listed };
   }
 
-  async getHomeTopo(portalId: string): Promise<HomeTopo> {
-    const slug = await this.slugDoPortal(portalId);
+  async getHomeTop(portalId: string): Promise<HomeTop> {
+    const slug = await this.portalSlug(portalId);
     const base = `/public/portals/${slug}`;
-    const [portal, banners, anuncios] = await Promise.all([
-      this.portaisPorId.get(portalId) ?? this.getPortalBySlug(slug),
+    const [portal, banners, ads] = await Promise.all([
+      this.portalsById.get(portalId) ?? this.getPortalBySlug(slug),
       this.request<ApiBanner[]>(`${base}/banners/`, { tags: tagsCache("content", slug) }),
       this.request<ApiAd[]>(`${base}/ads/?page=HOME`, { tags: tagsCache("content", slug) }),
     ]);
-    const comImagem = banners.filter((b) => b.home_image_url);
-    const banner = comImagem.length ? comImagem[Math.floor(Math.random() * comImagem.length)] : null;
-    const pubs = anuncios.map((a) => mapPublicidade(a, portalId));
+    const withImage = banners.filter((b) => b.home_image_url);
+    const banner = withImage.length ? withImage[Math.floor(Math.random() * withImage.length)] : null;
+    const advertisements = ads.map((a) => mapAdvertisement(a, portalId));
     return {
-      total_imoveis: portal?.total_imoveis ?? 0,
-      hero_imagem_url: banner?.home_image_url ?? "/portais/hero-padrao.jpg",
-      banner_home: pubs.find((p) => p.categoria === "banner_home") ?? null,
-      popup_home: pubs.find((p) => p.categoria === "popup_home") ?? null,
+      total_properties: portal?.total_properties ?? 0,
+      hero_image_url: banner?.home_image_url ?? "/portais/hero-padrao.jpg",
+      banner_home: advertisements.find((p) => p.category === "banner_home") ?? null,
+      popup_home: advertisements.find((p) => p.category === "popup_home") ?? null,
     };
   }
 
-  async listDestaques(portalId: string) {
-    const slug = await this.slugDoPortal(portalId);
-    const lista = await this.request<ApiPropertyCard[]>(`/public/portals/${slug}/featured-properties/?limit=12`, { tags: tagsCache("home", slug) });
-    return lista.map(mapImovelResumo);
+  async listFeatured(portalId: string) {
+    const slug = await this.portalSlug(portalId);
+    const list = await this.request<ApiPropertyCard[]>(`/public/portals/${slug}/featured-properties/?limit=12`, { tags: tagsCache("home", slug) });
+    return list.map(mapPropertySummary);
   }
 
-  async listBairrosMaisAnunciados(portalId: string) {
-    const slug = await this.slugDoPortal(portalId);
-    const [portal, lista] = await Promise.all([
-      this.portaisPorId.get(portalId) ?? this.getPortalBySlug(slug),
+  async listMostListedNeighborhoods(portalId: string) {
+    const slug = await this.portalSlug(portalId);
+    const [portal, list] = await Promise.all([
+      this.portalsById.get(portalId) ?? this.getPortalBySlug(slug),
       this.request<ApiTopNeighborhood[]>(`/public/portals/${slug}/top-neighborhoods/?limit=15`, { tags: tagsCache("home", slug) }),
     ]);
-    return lista.map((b) => mapBairroMaisAnunciado(b, portal?.cidade_principal_id ?? ""));
+    return list.map((b) => mapMostListedNeighborhood(b, portal?.main_city_id ?? ""));
   }
 
-  async getPublicidade(portalId: string, categoria: Publicidade["categoria"]) {
-    const slug = await this.slugDoPortal(portalId);
-    const page = categoria === "banner_lista" ? "SEARCH" : categoria === "banner_detalhe" ? "PROPERTY" : "HOME";
-    const kind = categoria === "popup_home" ? "POPUP" : "HORIZONTAL";
-    const lista = await this.request<ApiAd[]>(`/public/portals/${slug}/ads/?page=${page}&kind=${kind}`, { tags: tagsCache("content", slug) });
-    return lista.length ? mapPublicidade(lista[0]!, portalId) : null;
+  async getAdvertisement(portalId: string, category: Advertisement["category"]) {
+    const slug = await this.portalSlug(portalId);
+    const page = category === "banner_lista" ? "SEARCH" : category === "banner_detalhe" ? "PROPERTY" : "HOME";
+    const kind = category === "popup_home" ? "POPUP" : "HORIZONTAL";
+    const list = await this.request<ApiAd[]>(`/public/portals/${slug}/ads/?page=${page}&kind=${kind}`, { tags: tagsCache("content", slug) });
+    return list.length ? mapAdvertisement(list[0]!, portalId) : null;
   }
 
-  async getPesquisasPopulares(portalId: string, limite = 15) {
-    const slug = await this.slugDoPortal(portalId);
-    const lista = await this.request<ApiTopSearch[]>(`/public/portals/${slug}/top-searches/?limit=${limite}`, { tags: tagsCache("home", slug), revalidate: 900 });
-    return lista.map(mapPesquisaPopular);
+  async getPopularSearches(portalId: string, limit = 15) {
+    const slug = await this.portalSlug(portalId);
+    const list = await this.request<ApiTopSearch[]>(`/public/portals/${slug}/top-searches/?limit=${limit}`, { tags: tagsCache("home", slug), revalidate: 900 });
+    return list.map(mapPopularSearch);
   }
 
-  async registrarCliquePublicidade(publicidadeId: string) {
-    const slug = this.portaisPorSlug.keys().next().value ?? (await this.listPortais())[0]?.slug;
+  async recordAdvertisementClick(advertisementId: string) {
+    const slug = this.portalsBySlug.keys().next().value ?? (await this.listPortals())[0]?.slug;
     if (!slug) return null;
     try {
-      const r = await this.request<{ link_url: string }>(`/public/portals/${slug}/ads/${publicidadeId}/click/`);
+      const r = await this.request<{ link_url: string }>(`/public/portals/${slug}/ads/${advertisementId}/click/`);
       return r.link_url || null;
     } catch {
       return null;
@@ -352,40 +352,40 @@ export class HttpRepository implements PortalRepository {
   }
 
   // -------------------------------------------------- busca, detalhe, favoritos
-  async buscarImoveis(portalId: string, f: BuscaFiltros): Promise<BuscaResultado> {
-    const slug = await this.slugDoPortal(portalId);
-    const portal = this.portaisPorId.get(portalId) ?? (await this.getPortalBySlug(slug));
-    const r = await this.request<ApiSearchResult>(`/public/portals/${slug}/properties/?${filtrosParaApi(f)}`);
-    const titulo = tituloBusca(f, {
-      tipos: (r.applied.property_types ?? (r.applied.property_type ? [r.applied.property_type] : [])).map((t) => t.name),
-      cidade: r.applied.city?.name,
-      bairros: (r.applied.neighborhoods ?? (r.applied.neighborhood ? [r.applied.neighborhood] : [])).map((n) => n.name),
-      cidadePadrao: portal?.cidade_principal_nome ?? "",
+  async searchProperties(portalId: string, f: SearchFilters): Promise<SearchResult> {
+    const slug = await this.portalSlug(portalId);
+    const portal = this.portalsById.get(portalId) ?? (await this.getPortalBySlug(slug));
+    const r = await this.request<ApiSearchResult>(`/public/portals/${slug}/properties/?${filtersToApi(f)}`);
+    const title = searchTitle(f, {
+      types: (r.applied.property_types ?? (r.applied.property_type ? [r.applied.property_type] : [])).map((t) => t.name),
+      city: r.applied.city?.name,
+      neighborhoods: (r.applied.neighborhoods ?? (r.applied.neighborhood ? [r.applied.neighborhood] : [])).map((n) => n.name),
+      defaultCity: portal?.main_city_name ?? "",
     });
     return {
-      resultados: r.results.map(mapImovelResumo),
+      results: r.results.map(mapPropertySummary),
       total: r.count,
-      pagina: r.page,
-      por_pagina: r.page_size,
-      total_paginas: r.total_pages,
-      contadores: { comprar: r.counters.sale, alugar: r.counters.rent, temporada: r.counters.seasonal },
-      valor_maximo: Number(r.max_price) || 0,
-      titulo,
-      descricao_seo: descricaoBusca(titulo, r.count, portal?.nome ?? ""),
+      page: r.page,
+      per_page: r.page_size,
+      total_pages: r.total_pages,
+      counters: { comprar: r.counters.sale, alugar: r.counters.rent, temporada: r.counters.seasonal },
+      max_value: Number(r.max_price) || 0,
+      title,
+      seo_description: searchDescription(title, r.count, portal?.name ?? ""),
     };
   }
 
-  async getImovel(portalId: string, slugOuId: string): Promise<ImovelDetalhe | null> {
-    const slug = await this.slugDoPortal(portalId);
+  async getProperty(portalId: string, slugOrId: string): Promise<PropertyDetail | null> {
+    const slug = await this.portalSlug(portalId);
     try {
-      // Relacionados vêm à parte (`listRelacionados`), para a página aparecer antes.
+      // Relacionados vêm à parte (`listRelated`), para a página aparecer antes.
       const r = await this.request<{ property: ApiPropertyDetail; related_links: ApiRelatedLink[] }>(
-        `/public/portals/${slug}/properties/${encodeURIComponent(slugOuId)}/?related=0`,
+        `/public/portals/${slug}/properties/${encodeURIComponent(slugOrId)}/?related=0`,
       );
       return {
-        imovel: mapImovel(r.property, portalId),
-        anunciante: mapAnuncianteResumo(r.property.advertiser),
-        links_relacionados: r.related_links.map(mapLinkRelacionado),
+        property: mapProperty(r.property, portalId),
+        advertiser: mapAdvertiserSummary(r.property.advertiser),
+        links_relacionados: r.related_links.map(mapRelatedLink),
       };
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
@@ -393,25 +393,25 @@ export class HttpRepository implements PortalRepository {
     }
   }
 
-  async listRelacionados(portalId: string, slugOuId: string) {
-    const slug = await this.slugDoPortal(portalId);
+  async listRelated(portalId: string, slugOrId: string) {
+    const slug = await this.portalSlug(portalId);
     try {
-      const lista = await this.request<ApiPropertyCard[]>(`/public/portals/${slug}/properties/${encodeURIComponent(slugOuId)}/related/`, {
+      const list = await this.request<ApiPropertyCard[]>(`/public/portals/${slug}/properties/${encodeURIComponent(slugOrId)}/related/`, {
         tags: tagsCache("listing", slug),
         revalidate: 900,
       });
-      return lista.map(mapImovelResumo);
+      return list.map(mapPropertySummary);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return [];
       throw e;
     }
   }
 
-  async listPropertyPhotos(portalId: string, slugOuId: string) {
-    const slug = await this.slugDoPortal(portalId);
+  async listPropertyPhotos(portalId: string, slugOrId: string) {
+    const slug = await this.portalSlug(portalId);
     try {
       const photos = await this.request<ApiPhoto[]>(
-        `/public/portals/${slug}/properties/${encodeURIComponent(slugOuId)}/photos/`,
+        `/public/portals/${slug}/properties/${encodeURIComponent(slugOrId)}/photos/`,
         { tags: tagsCache("listing", slug), revalidate: 900 },
       );
       return photos.map(mapPhoto);
@@ -421,50 +421,50 @@ export class HttpRepository implements PortalRepository {
     }
   }
 
-  async listImoveisPorIds(portalId: string, ids: string[]) {
+  async listPropertiesByIds(portalId: string, ids: string[]) {
     if (!ids.length) return [];
-    const slug = await this.slugDoPortal(portalId);
+    const slug = await this.portalSlug(portalId);
     const r = await this.request<ApiPropertyCard[]>(`/public/portals/${slug}/properties/by-ids/?ids=${encodeURIComponent(ids.join(","))}`);
-    return r.map(mapImovelResumo);
+    return r.map(mapPropertySummary);
   }
 
-  async listAnunciantes(portalId: string) {
-    const slug = await this.slugDoPortal(portalId);
+  async listAdvertisers(portalId: string) {
+    const slug = await this.portalSlug(portalId);
     const r = await this.request<{ agencies: ApiAdvertiser[]; brokers: ApiAdvertiser[] }>(`/public/portals/${slug}/advertisers/`);
-    return { imobiliarias: r.agencies.map(mapAnuncianteResumo), corretores: r.brokers.map(mapAnuncianteResumo) };
+    return { imobiliarias: r.agencies.map(mapAdvertiserSummary), corretores: r.brokers.map(mapAdvertiserSummary) };
   }
 
-  async getAnunciantePublico(portalId: string, anuncianteSlug: string) {
-    const slug = await this.slugDoPortal(portalId);
+  async getPublicAdvertiser(portalId: string, advertiserSlug: string) {
+    const slug = await this.portalSlug(portalId);
     try {
-      const r = await this.request<ApiAdvertiser>(`/public/portals/${slug}/advertisers/${anuncianteSlug}/`, { tags: tagsCache("advertiser", slug) });
-      return mapAnuncianteResumo(r);
+      const r = await this.request<ApiAdvertiser>(`/public/portals/${slug}/advertisers/${advertiserSlug}/`, { tags: tagsCache("advertiser", slug) });
+      return mapAdvertiserSummary(r);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
   }
 
-  async registrarClique(input: { imovelId?: string; anuncianteId: string; tipo: "telefone" | "whatsapp" }) {
-    const slug = this.portaisPorSlug.keys().next().value ?? (await this.listPortais())[0]?.slug;
+  async recordClick(input: { propertyId?: string; advertiserId: string; type: "telefone" | "whatsapp" }) {
+    const slug = this.portalsBySlug.keys().next().value ?? (await this.listPortals())[0]?.slug;
     if (!slug) return;
     await this.request(`/public/portals/${slug}/properties/contact-clicks/`, {
       method: "POST",
-      body: JSON.stringify({ property: input.imovelId ?? null, advertiser: input.anuncianteId || null, channel: input.tipo === "whatsapp" ? "WHATSAPP" : "PHONE" }),
+      body: JSON.stringify({ property: input.propertyId ?? null, advertiser: input.advertiserId || null, channel: input.type === "whatsapp" ? "WHATSAPP" : "PHONE" }),
     }).catch(() => undefined);
   }
 
-  contatarAnunciante: PortalRepository["contatarAnunciante"] = async (portalId, p) => {
-    const slug = await this.slugDoPortal(portalId);
-    const pref = p.preferencias.map((x) => (x === "whatsapp" ? "WHATSAPP" : x === "telefone" ? "PHONE" : "EMAIL"));
+  sendInquiry: PortalRepository["sendInquiry"] = async (portalId, p) => {
+    const slug = await this.portalSlug(portalId);
+    const preference = p.preferences.map((x) => (x === "whatsapp" ? "WHATSAPP" : x === "telefone" ? "PHONE" : "EMAIL"));
     try {
       await this.request(`/public/portals/${slug}/properties/inquiries/`, {
         method: "POST",
-        body: JSON.stringify({ property: p.imovel_id, name: p.nome, email: p.email, phone: p.telefone, message: p.mensagem, contact_preferences: pref, recaptcha_token: p.recaptcha_token }),
+        body: JSON.stringify({ property: p.property_id, name: p.name, email: p.email, phone: p.phone, message: p.message, contact_preferences: preference, recaptcha_token: p.recaptcha_token }),
       });
-      return { ok: true, mensagem: "Sua mensagem foi enviada ao anunciante." };
+      return { ok: true, message: "Sua mensagem foi enviada ao anunciante." };
     } catch (e) {
-      if (e instanceof ApiError) return { ok: false, mensagem: e.status === 403 ? "Não foi possível enviar sua mensagem." : e.message, erros: e.erros ?? undefined };
+      if (e instanceof ApiError) return { ok: false, message: e.status === 403 ? "Não foi possível enviar sua mensagem." : e.message, errors: e.errors ?? undefined };
       throw e;
     }
   };
@@ -477,145 +477,145 @@ export class HttpRepository implements PortalRepository {
     return this.request<T>(path, { ...init, token });
   }
 
-  private sessaoDe(me: ApiMe, tokens?: { access: string; refresh: string }): SessaoUsuario {
+  private sessionFrom(me: ApiMe, tokens?: { access: string; refresh: string }): UserSession {
     return {
-      anunciante_id: me.advertiser_id,
-      nome: me.name,
+      advertiser_id: me.advertiser_id,
+      name: me.name,
       email: me.email,
-      tipo: me.type === "OWNER" ? "proprietario" : me.type === "BROKER" ? "corretor" : "imobiliaria",
-      plano_id: me.plan?.id ?? "",
-      carga_automatica: Boolean(me.has_automatic_import),
+      type: me.type === "OWNER" ? "proprietario" : me.type === "BROKER" ? "corretor" : "imobiliaria",
+      plan_id: me.plan?.id ?? "",
+      auto_import: Boolean(me.has_automatic_import),
       tokens,
     };
   }
 
-  async login(email: string, senha: string): Promise<ResultadoAcao<SessaoUsuario>> {
+  async login(email: string, password: string): Promise<ActionResult<UserSession>> {
     try {
       const tokens = await this.request<{ access: string; refresh: string }>("/auth/login/", {
         method: "POST",
-        body: JSON.stringify({ email: email.trim().toLowerCase(), password: hashSenha(senha) }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password: hashPassword(password) }),
       });
       const me = await this.request<ApiMe>("/advertiser/me/", { token: tokens.access });
-      return { ok: true, dados: this.sessaoDe(me, tokens) };
+      return { ok: true, data: this.sessionFrom(me, tokens) };
     } catch (e) {
       if (e instanceof ApiError) {
-        if (e.status === 401) return { ok: false, mensagem: "E-mail ou senha inválidos." };
-        if (e.status === 403 || e.status === 404) return { ok: false, mensagem: "Esta conta não é de anunciante." };
-        return { ok: false, mensagem: e.message };
+        if (e.status === 401) return { ok: false, message: "E-mail ou senha inválidos." };
+        if (e.status === 403 || e.status === 404) return { ok: false, message: "Esta conta não é de anunciante." };
+        return { ok: false, message: e.message };
       }
       throw e;
     }
   }
 
-  async getSessaoAtual(accessToken: string | null): Promise<SessaoUsuario | null> {
+  async getCurrentSession(accessToken: string | null): Promise<UserSession | null> {
     if (!accessToken) return null;
     try {
       const me = await this.request<ApiMe>("/advertiser/me/", { token: accessToken });
-      return this.sessaoDe(me);
+      return this.sessionFrom(me);
     } catch {
       return null;
     }
   }
 
-  async encerrarSessao(refreshToken: string | null) {
+  async endSession(refreshToken: string | null) {
     if (!refreshToken) return;
     await this.request("/auth/logout/", { method: "POST", body: JSON.stringify({ refresh: refreshToken }) }).catch(() => undefined);
   }
 
-  async getSessaoPorAnunciante(): Promise<SessaoUsuario | null> {
-    return this.getSessaoAtual(await getAccessToken());
+  async getSessionByAdvertiser(): Promise<UserSession | null> {
+    return this.getCurrentSession(await getAccessToken());
   }
 
-  async recuperarSenha(email: string, siteUrl?: string): Promise<ResultadoAcao> {
+  async recoverPassword(email: string, siteUrl?: string): Promise<ActionResult> {
     await this.request("/users/forgot-password/", {
       method: "POST",
       body: JSON.stringify({ email: email.trim().toLowerCase(), site_url: siteUrl ?? "" }),
     }).catch(() => undefined);
-    return { ok: true, mensagem: `Se ${email} estiver cadastrado, enviamos um link para redefinir a senha. O link vale por 1 hora.` };
+    return { ok: true, message: `Se ${email} estiver cadastrado, enviamos um link para redefinir a senha. O link vale por 1 hora.` };
   }
 
-  async redefinirSenha(email: string, hash: string, novaSenha: string): Promise<ResultadoAcao> {
+  async resetPassword(email: string, hash: string, newPassword: string): Promise<ActionResult> {
     try {
       await this.request("/users/change-password-forgot-password/", {
         method: "POST",
-        body: JSON.stringify({ email, forgot_password_hash: hash, new_password: hashSenha(novaSenha) }),
+        body: JSON.stringify({ email, forgot_password_hash: hash, new_password: hashPassword(newPassword) }),
       });
-      return { ok: true, mensagem: "Senha redefinida. Faça login com a nova senha." };
+      return { ok: true, message: "Senha redefinida. Faça login com a nova senha." };
     } catch (e) {
-      if (e instanceof ApiError) return { ok: false, mensagem: e.erros?.detail?.join(" ") ?? e.message, erros: e.erros ?? undefined };
+      if (e instanceof ApiError) return { ok: false, message: e.errors?.detail?.join(" ") ?? e.message, errors: e.errors ?? undefined };
       throw e;
     }
   }
 
-  async cadastrar(portalId: string, p: Parameters<PortalRepository["cadastrar"]>[1]): Promise<ResultadoAcao<SessaoUsuario>> {
-    const slug = await this.slugDoPortal(portalId);
-    const tipo = p.tipo === "proprietario" ? "OWNER" : p.tipo === "corretor" ? "BROKER" : "AGENCY";
+  async signUp(portalId: string, p: Parameters<PortalRepository["signUp"]>[1]): Promise<ActionResult<UserSession>> {
+    const slug = await this.portalSlug(portalId);
+    const type = p.type === "proprietario" ? "OWNER" : p.type === "corretor" ? "BROKER" : "AGENCY";
     try {
       const r = await this.request<{ advertiser_id: string; user_id: string; is_published: boolean; access: string; refresh: string }>(`/public/portals/${slug}/register/`, {
         method: "POST",
         body: JSON.stringify({
-          type: tipo,
-          plan: p.plano_id,
-          name: p.nome,
-          document: p.documento,
+          type,
+          plan: p.plan_id,
+          name: p.name,
+          document: p.document,
           email: p.email,
-          password: hashSenha(p.senha),
-          phone: p.telefone,
-          phone_secondary: p.telefone2 ?? "",
-          contact_name: p.contato ?? "",
+          password: hashPassword(p.password),
+          phone: p.phone,
+          phone_secondary: p.phone2 ?? "",
+          contact_name: p.contact ?? "",
           website: p.site ?? "",
-          address: p.endereco ?? "",
+          address: p.address ?? "",
           creci: p.creci ?? "",
-          coupon: p.cupom ?? "",
-          accepted_terms: p.aceite_termos,
+          coupon: p.coupon ?? "",
+          accepted_terms: p.accepted_terms,
           recaptcha_token: p.recaptcha_token,
         }),
       });
       const me = await this.request<ApiMe>("/advertiser/me/", { token: r.access });
       return {
         ok: true,
-        dados: this.sessaoDe(me, { access: r.access, refresh: r.refresh }),
-        mensagem: r.is_published ? "Cadastro realizado com sucesso." : "Cadastro recebido. Seu plano será ativado após confirmação.",
+        data: this.sessionFrom(me, { access: r.access, refresh: r.refresh }),
+        message: r.is_published ? "Cadastro realizado com sucesso." : "Cadastro recebido. Seu plano será ativado após confirmação.",
       };
     } catch (e) {
-      if (e instanceof ApiError) return { ok: false, mensagem: e.message, erros: traduzirErrosCadastro(e.erros) };
+      if (e instanceof ApiError) return { ok: false, message: e.message, errors: translateSignupErrors(e.errors) };
       throw e;
     }
   }
 
   // ------------------------------------------- planos e tabela de publicidade
-  async listPlanos(): Promise<Plano[]> {
-    const lista = await this.request<ApiPlan[]>("/public/plans/", { tags: tagsCache("plans") });
-    return lista.map(mapPlano);
+  async listPlans(): Promise<Plan[]> {
+    const list = await this.request<ApiPlan[]>("/public/plans/", { tags: tagsCache("plans") });
+    return list.map(mapPlan);
   }
 
-  async getTabelaPublicidade(): Promise<TabelaPublicidade[]> {
-    const lista = await this.request<ApiAdPlacement[]>("/public/ad-placements/", { tags: tagsCache("plans") });
-    return lista.map(mapTabelaPublicidade);
+  async getAdvertisingPriceTable(): Promise<AdvertisingPriceTable[]> {
+    const list = await this.request<ApiAdPlacement[]>("/public/ad-placements/", { tags: tagsCache("plans") });
+    return list.map(mapAdvertisingPriceTable);
   }
 
   // --------------------------------------------------------- blog e dicas
   /** Slug do primeiro portal conhecido (conteúdo é global ou do portal; não há portalId no contrato). */
-  private async slugPadrao() {
-    return this.portaisPorSlug.keys().next().value ?? (await this.listPortais())[0]?.slug;
+  private async defaultSlug() {
+    return this.portalsBySlug.keys().next().value ?? (await this.listPortals())[0]?.slug;
   }
 
-  async listPosts(pagina: number, porPagina = 9): Promise<Paginado<Post>> {
-    const vazio: Paginado<Post> = { resultados: [], total: 0, pagina, por_pagina: porPagina, total_paginas: 0 };
-    const slug = await this.slugPadrao();
-    if (!slug) return vazio;
+  async listPosts(page: number, perPage = 9): Promise<Paginated<Post>> {
+    const empty: Paginated<Post> = { results: [], total: 0, page, per_page: perPage, total_pages: 0 };
+    const slug = await this.defaultSlug();
+    if (!slug) return empty;
     try {
-      const r = await this.request<ApiPaginado<ApiPostCard>>(`/public/portals/${slug}/posts/?page=${pagina}&page_size=${porPagina}`, { tags: tagsCache("content", slug) });
-      return mapPaginado(r, mapPost);
+      const r = await this.request<ApiPaginated<ApiPostCard>>(`/public/portals/${slug}/posts/?page=${page}&page_size=${perPage}`, { tags: tagsCache("content", slug) });
+      return mapPaginated(r, mapPost);
     } catch (e) {
       // A paginação da API responde 404 para página fora do intervalo.
-      if (e instanceof ApiError && e.status === 404) return vazio;
+      if (e instanceof ApiError && e.status === 404) return empty;
       throw e;
     }
   }
 
   async getPost(slug: string): Promise<Post | null> {
-    const portal = await this.slugPadrao();
+    const portal = await this.defaultSlug();
     if (!portal) return null;
     try {
       const r = await this.request<ApiPostDetail>(`/public/portals/${portal}/posts/${encodeURIComponent(slug)}/`, { tags: tagsCache("content", portal) });
@@ -626,221 +626,221 @@ export class HttpRepository implements PortalRepository {
     }
   }
 
-  async listDicas(): Promise<Dica[]> {
-    const slug = await this.slugPadrao();
+  async listTips(): Promise<Tip[]> {
+    const slug = await this.defaultSlug();
     if (!slug) return [];
-    const lista = await this.request<ApiTip[]>(`/public/portals/${slug}/tips/`, { tags: tagsCache("content", slug) });
-    return lista.map(mapDica);
+    const list = await this.request<ApiTip[]>(`/public/portals/${slug}/tips/`, { tags: tagsCache("content", slug) });
+    return list.map(mapTip);
   }
 
   // ------------------------------------------------------ formulários públicos
   /** POST de formulário público: 403 (remetente bloqueado) vira mensagem genérica; 400 traduz os campos. */
-  private async postarFormulario(path: string, body: unknown, ok: string, bloqueado: string, campos: Record<string, string>): Promise<ResultadoAcao> {
+  private async postForm(path: string, body: unknown, ok: string, blocked: string, fields: Record<string, string>): Promise<ActionResult> {
     try {
       await this.request(path, { method: "POST", body: JSON.stringify(body) });
-      return { ok: true, mensagem: ok };
+      return { ok: true, message: ok };
     } catch (e) {
       if (e instanceof ApiError) {
-        if (e.status === 403) return { ok: false, mensagem: bloqueado };
-        return { ok: false, mensagem: e.message, erros: traduzirErros(e.erros, campos) };
+        if (e.status === 403) return { ok: false, message: blocked };
+        return { ok: false, message: e.message, errors: translateErrors(e.errors, fields) };
       }
       throw e;
     }
   }
 
-  enviarContato: PortalRepository["enviarContato"] = async (portalId, p) => {
-    const slug = await this.slugDoPortal(portalId);
-    return this.postarFormulario(`/public/portals/${slug}/contact-messages/`, contatoParaApi(p), "Mensagem enviada. Responderemos em breve.", "Não foi possível enviar sua mensagem.", CAMPOS_CONTATO);
+  sendContact: PortalRepository["sendContact"] = async (portalId, p) => {
+    const slug = await this.portalSlug(portalId);
+    return this.postForm(`/public/portals/${slug}/contact-messages/`, contactToApi(p), "Mensagem enviada. Responderemos em breve.", "Não foi possível enviar sua mensagem.", CONTACT_FIELDS);
   };
 
-  enviarEncomenda: PortalRepository["enviarEncomenda"] = async (portalId, p) => {
-    const slug = await this.slugDoPortal(portalId);
-    return this.postarFormulario(
+  sendPropertyRequest: PortalRepository["sendPropertyRequest"] = async (portalId, p) => {
+    const slug = await this.portalSlug(portalId);
+    return this.postForm(
       `/public/portals/${slug}/property-requests/`,
-      encomendaParaApi(p),
-      p.parceiro ? "Encomenda enviada às imobiliárias parceiras." : "Encomenda registrada. Entraremos em contato.",
+      propertyRequestToApi(p),
+      p.partner ? "Encomenda enviada às imobiliárias parceiras." : "Encomenda registrada. Entraremos em contato.",
       "Não foi possível enviar sua encomenda.",
-      CAMPOS_ENCOMENDA,
+      PROPERTY_REQUEST_FIELDS,
     );
   };
 
-  enviarLeadSite: PortalRepository["enviarLeadSite"] = async (portalId, p) => {
-    const slug = await this.slugDoPortal(portalId);
-    return this.postarFormulario(`/public/portals/${slug}/advertiser-leads/`, leadSiteParaApi(p), "Recebemos seu interesse. Nossa equipe vai entrar em contato.", "Não foi possível enviar seu contato.", CAMPOS_LEAD_SITE);
+  sendLeadSite: PortalRepository["sendLeadSite"] = async (portalId, p) => {
+    const slug = await this.portalSlug(portalId);
+    return this.postForm(`/public/portals/${slug}/advertiser-leads/`, leadSiteParaApi(p), "Recebemos seu interesse. Nossa equipe vai entrar em contato.", "Não foi possível enviar seu contato.", SITE_LEAD_FIELDS);
   };
 
   // ------------------------------------------------------ painel: anunciante
-  // O anunciante é sempre o da sessão (token); o `anuncianteId` do contrato só
+  // O anunciante é sempre o da sessão (token); o `advertiserId` do contrato só
   // preenche os campos de referência dos objetos devolvidos.
-  private static readonly PAINEL = "/advertiser";
+  private static readonly PANEL = "/advertiser";
 
-  /** Erro 400 da API → `ResultadoAcao` com os campos traduzidos; demais erros propagam. */
-  private falha(e: unknown, campos: Record<string, string> = {}): ResultadoAcao<never> {
+  /** Erro 400 da API → `ActionResult` com os campos traduzidos; demais erros propagam. */
+  private failure(e: unknown, fields: Record<string, string> = {}): ActionResult<never> {
     if (!(e instanceof ApiError)) throw e;
-    const erros = traduzirErros(e.erros, campos);
-    const detalhe = erros ? Object.values(erros).flat().join(" ") : "";
-    return { ok: false, mensagem: e.status === 404 ? "Imóvel não encontrado." : detalhe || e.message, erros };
+    const errors = translateErrors(e.errors, fields);
+    const detail = errors ? Object.values(errors).flat().join(" ") : "";
+    return { ok: false, message: e.status === 404 ? "Imóvel não encontrado." : detail || e.message, errors };
   }
 
-  async getAnunciante(): Promise<Anunciante | null> {
+  async getAdvertiser(): Promise<Advertiser | null> {
     try {
-      return mapAnunciante(await this.requestAuth<ApiMe>(`${HttpRepository.PAINEL}/me/`));
+      return mapAdvertiser(await this.requestAuth<ApiMe>(`${HttpRepository.PANEL}/me/`));
     } catch (e) {
       if (e instanceof ApiError && (e.status === 401 || e.status === 404)) return null;
       throw e;
     }
   }
 
-  async atualizarPerfil(_anuncianteId: string, payload: PerfilPayload): Promise<ResultadoAcao<Anunciante>> {
+  async updateProfile(_advertiserId: string, payload: ProfilePayload): Promise<ActionResult<Advertiser>> {
     try {
-      const me = await this.requestAuth<ApiMe>(`${HttpRepository.PAINEL}/me/`, { method: "PATCH", body: JSON.stringify(perfilParaApi(payload)) });
-      return { ok: true, dados: mapAnunciante(me), mensagem: "Cadastro atualizado." };
+      const me = await this.requestAuth<ApiMe>(`${HttpRepository.PANEL}/me/`, { method: "PATCH", body: JSON.stringify(profileToApi(payload)) });
+      return { ok: true, data: mapAdvertiser(me), message: "Cadastro atualizado." };
     } catch (e) {
-      return this.falha(e, CAMPOS_PERFIL);
+      return this.failure(e, PROFILE_FIELDS);
     }
   }
 
-  async alterarSenha(_anuncianteId: string, atual: string, nova: string): Promise<ResultadoAcao> {
+  async changePassword(_advertiserId: string, current: string, newPassword: string): Promise<ActionResult> {
     try {
-      await this.requestAuth(`${HttpRepository.PAINEL}/me/change-password/`, {
+      await this.requestAuth(`${HttpRepository.PANEL}/me/change-password/`, {
         method: "POST",
-        body: JSON.stringify({ old_password: hashSenha(atual), new_password: hashSenha(nova) }),
+        body: JSON.stringify({ old_password: hashPassword(current), new_password: hashPassword(newPassword) }),
       });
-      return { ok: true, mensagem: "Senha alterada com sucesso." };
+      return { ok: true, message: "Senha alterada com sucesso." };
     } catch (e) {
-      return this.falha(e, { old_password: "senha_atual", new_password: "senha_nova" });
+      return this.failure(e, { old_password: "current_password", new_password: "new_password" });
     }
   }
 
-  async getUsoPlano(): Promise<UsoPlano> {
-    return mapUsoPlano(await this.requestAuth<ApiPlanUsage>(`${HttpRepository.PAINEL}/me/plan-usage/`));
+  async getPlanUsage(): Promise<PlanUsage> {
+    return mapPlanUsage(await this.requestAuth<ApiPlanUsage>(`${HttpRepository.PANEL}/me/plan-usage/`));
   }
 
   // -------------------------------------------------------- painel: imóveis
-  private imovelUrl(imovelId: string, sufixo = "") {
-    return `${HttpRepository.PAINEL}/properties/${encodeURIComponent(imovelId)}/${sufixo}`;
+  private propertyUrl(propertyId: string, suffix = "") {
+    return `${HttpRepository.PANEL}/properties/${encodeURIComponent(propertyId)}/${suffix}`;
   }
 
-  async listMeusImoveis(anuncianteId: string, filtros: FiltrosMeusImoveis): Promise<Paginado<Imovel>> {
-    const vazio: Paginado<Imovel> = { resultados: [], total: 0, pagina: filtros.pagina, por_pagina: filtros.por_pagina, total_paginas: 0 };
+  async listMyProperties(advertiserId: string, filters: MyPropertiesFilters): Promise<Paginated<Property>> {
+    const empty: Paginated<Property> = { results: [], total: 0, page: filters.page, per_page: filters.per_page, total_pages: 0 };
     try {
-      const r = await this.requestAuth<ApiPaginado<ApiPropertyPainel>>(`${HttpRepository.PAINEL}/properties/?${filtrosMeusImoveisParaApi(filtros)}`);
-      return mapPaginado(r, (p) => mapImovelPainel(p, anuncianteId));
+      const r = await this.requestAuth<ApiPaginated<ApiPanelProperty>>(`${HttpRepository.PANEL}/properties/?${myPropertiesFiltersToApi(filters)}`);
+      return mapPaginated(r, (p) => mapPanelProperty(p, advertiserId));
     } catch (e) {
       // Página fora do intervalo responde 404.
-      if (e instanceof ApiError && e.status === 404) return vazio;
+      if (e instanceof ApiError && e.status === 404) return empty;
       throw e;
     }
   }
 
-  async getMeuImovel(anuncianteId: string, imovelId: string): Promise<Imovel | null> {
+  async getMyProperty(advertiserId: string, propertyId: string): Promise<Property | null> {
     try {
-      return mapImovelPainel(await this.requestAuth<ApiPropertyPainel>(this.imovelUrl(imovelId)), anuncianteId);
+      return mapPanelProperty(await this.requestAuth<ApiPanelProperty>(this.propertyUrl(propertyId)), advertiserId);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
     }
   }
 
-  private async salvarImovel(anuncianteId: string, imovelId: string | null, payload: ImovelPayload): Promise<ResultadoAcao<Imovel>> {
-    const catalogo = await this.listInfraestruturas();
-    const body = JSON.stringify(imovelParaApi(payload, catalogo));
+  private async saveProperty(advertiserId: string, propertyId: string | null, payload: PropertyPayload): Promise<ActionResult<Property>> {
+    const catalog = await this.listAmenities();
+    const body = JSON.stringify(propertyToApi(payload, catalog));
     try {
-      const r = imovelId
-        ? await this.requestAuth<ApiPropertyPainel>(this.imovelUrl(imovelId), { method: "PATCH", body })
-        : await this.requestAuth<ApiPropertyPainel>(`${HttpRepository.PAINEL}/properties/`, { method: "POST", body });
-      return { ok: true, dados: mapImovelPainel(r, anuncianteId), mensagem: imovelId ? "Imóvel atualizado." : "Imóvel cadastrado." };
+      const r = propertyId
+        ? await this.requestAuth<ApiPanelProperty>(this.propertyUrl(propertyId), { method: "PATCH", body })
+        : await this.requestAuth<ApiPanelProperty>(`${HttpRepository.PANEL}/properties/`, { method: "POST", body });
+      return { ok: true, data: mapPanelProperty(r, advertiserId), message: propertyId ? "Imóvel atualizado." : "Imóvel cadastrado." };
     } catch (e) {
-      const r = this.falha(e, CAMPOS_IMOVEL);
-      return r.erros ? { ...r, mensagem: "Verifique os campos destacados." } : r;
+      const r = this.failure(e, PROPERTY_FIELDS);
+      return r.errors ? { ...r, message: "Verifique os campos destacados." } : r;
     }
   }
 
-  criarImovel(anuncianteId: string, payload: ImovelPayload) {
-    return this.salvarImovel(anuncianteId, null, payload);
+  createProperty(advertiserId: string, payload: PropertyPayload) {
+    return this.saveProperty(advertiserId, null, payload);
   }
 
-  atualizarImovel(anuncianteId: string, imovelId: string, payload: ImovelPayload) {
-    return this.salvarImovel(anuncianteId, imovelId, payload);
+  updateProperty(advertiserId: string, propertyId: string, payload: PropertyPayload) {
+    return this.saveProperty(advertiserId, propertyId, payload);
   }
 
-  async excluirImovel(_anuncianteId: string, imovelId: string): Promise<ResultadoAcao> {
+  async deleteProperty(_advertiserId: string, propertyId: string): Promise<ActionResult> {
     try {
-      await this.requestAuth(this.imovelUrl(imovelId), { method: "DELETE" });
-      return { ok: true, mensagem: "Imóvel excluído." };
+      await this.requestAuth(this.propertyUrl(propertyId), { method: "DELETE" });
+      return { ok: true, message: "Imóvel excluído." };
     } catch (e) {
-      return this.falha(e);
+      return this.failure(e);
     }
   }
 
   // ---------------------------------------------------------- painel: fotos
   /** Executa a ação nas fotos e devolve o imóvel atualizado (os endpoints só retornam a lista de fotos). */
-  private async acaoFotos(anuncianteId: string, imovelId: string, sufixo: string, init: RequestInit): Promise<ResultadoAcao<Imovel>> {
+  private async photosAction(advertiserId: string, propertyId: string, suffix: string, init: RequestInit): Promise<ActionResult<Property>> {
     try {
-      await this.requestAuth(this.imovelUrl(imovelId, sufixo), init);
+      await this.requestAuth(this.propertyUrl(propertyId, suffix), init);
     } catch (e) {
-      return this.falha(e);
+      return this.failure(e);
     }
-    const imovel = await this.getMeuImovel(anuncianteId, imovelId);
-    return imovel ? { ok: true, dados: imovel } : { ok: false, mensagem: "Imóvel não encontrado." };
+    const property = await this.getMyProperty(advertiserId, propertyId);
+    return property ? { ok: true, data: property } : { ok: false, message: "Imóvel não encontrado." };
   }
 
-  adicionarFotos(anuncianteId: string, imovelId: string, urls: string[]) {
+  addPhotos(advertiserId: string, propertyId: string, urls: string[]) {
     const form = new FormData();
-    urls.forEach((u, k) => form.append("images", arquivoDeDataUrl(u, `foto-${k + 1}`)));
-    return this.acaoFotos(anuncianteId, imovelId, "photos/", { method: "POST", body: form });
+    urls.forEach((u, k) => form.append("images", fileFromDataUrl(u, `foto-${k + 1}`)));
+    return this.photosAction(advertiserId, propertyId, "photos/", { method: "POST", body: form });
   }
 
-  removerFoto(anuncianteId: string, imovelId: string, fotoId: string) {
-    return this.acaoFotos(anuncianteId, imovelId, `photos/${encodeURIComponent(fotoId)}/`, { method: "DELETE" });
+  removePhoto(advertiserId: string, propertyId: string, photoId: string) {
+    return this.photosAction(advertiserId, propertyId, `photos/${encodeURIComponent(photoId)}/`, { method: "DELETE" });
   }
 
-  removerTodasFotos(anuncianteId: string, imovelId: string) {
-    return this.acaoFotos(anuncianteId, imovelId, "photos/", { method: "DELETE" });
+  removeAllPhotos(advertiserId: string, propertyId: string) {
+    return this.photosAction(advertiserId, propertyId, "photos/", { method: "DELETE" });
   }
 
-  definirFotoPrincipal(anuncianteId: string, imovelId: string, fotoId: string) {
-    return this.acaoFotos(anuncianteId, imovelId, `photos/${encodeURIComponent(fotoId)}/cover/`, { method: "POST" });
+  setMainPhoto(advertiserId: string, propertyId: string, photoId: string) {
+    return this.photosAction(advertiserId, propertyId, `photos/${encodeURIComponent(photoId)}/cover/`, { method: "POST" });
   }
 
-  reordenarFotos(anuncianteId: string, imovelId: string, fotoIds: string[]) {
-    return this.acaoFotos(anuncianteId, imovelId, "photos/reorder/", { method: "POST", body: JSON.stringify({ ids: fotoIds }) });
+  reorderPhotos(advertiserId: string, propertyId: string, photoIds: string[]) {
+    return this.photosAction(advertiserId, propertyId, "photos/reorder/", { method: "POST", body: JSON.stringify({ ids: photoIds }) });
   }
 
   // ------------------------------------- painel: ofertas, encomendas, relatórios
-  async listMensagens(_anuncianteId: string, opts: { inicio?: string; fim?: string; pagina: number; por_pagina: number }): Promise<Paginado<Mensagem>> {
+  async listMessages(_advertiserId: string, opts: { start?: string; end?: string; page: number; per_page: number }): Promise<Paginated<Message>> {
     const q = new URLSearchParams();
-    if (opts.inicio) q.set("created_at__gte", opts.inicio);
+    if (opts.start) q.set("created_at__gte", opts.start);
     // Data pura no `__lte` é interpretada como 00:00: inclui o dia final inteiro.
-    if (opts.fim) q.set("created_at__lte", /^\d{4}-\d{2}-\d{2}$/.test(opts.fim) ? `${opts.fim}T23:59:59` : opts.fim);
-    q.set("page", String(opts.pagina));
-    q.set("page_size", String(opts.por_pagina));
+    if (opts.end) q.set("created_at__lte", /^\d{4}-\d{2}-\d{2}$/.test(opts.end) ? `${opts.end}T23:59:59` : opts.end);
+    q.set("page", String(opts.page));
+    q.set("page_size", String(opts.per_page));
     try {
-      return mapPaginado(await this.requestAuth<ApiPaginado<ApiInquiry>>(`${HttpRepository.PAINEL}/inquiries/?${q}`), mapMensagem);
+      return mapPaginated(await this.requestAuth<ApiPaginated<ApiInquiry>>(`${HttpRepository.PANEL}/inquiries/?${q}`), mapMessage);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 404) return { resultados: [], total: 0, pagina: opts.pagina, por_pagina: opts.por_pagina, total_paginas: 0 };
+      if (e instanceof ApiError && e.status === 404) return { results: [], total: 0, page: opts.page, per_page: opts.per_page, total_pages: 0 };
       throw e;
     }
   }
 
-  async listEncomendasRecebidas(): Promise<Encomenda[]> {
-    const r = await this.requestAuth<ApiPaginado<ApiPropertyRequest>>(`${HttpRepository.PAINEL}/property-requests/?page_size=100`);
-    return r.results.map(mapEncomenda);
+  async listReceivedPropertyRequests(): Promise<PropertyRequest[]> {
+    const r = await this.requestAuth<ApiPaginated<ApiPropertyRequest>>(`${HttpRepository.PANEL}/property-requests/?page_size=100`);
+    return r.results.map(mapPropertyRequest);
   }
 
-  async getEstatisticasMensais(_anuncianteId: string, meses = 3): Promise<EstatisticaMensal[]> {
-    const lista = await this.requestAuth<ApiMonthlyStat[]>(`${HttpRepository.PAINEL}/stats/monthly/?months=${Math.min(24, Math.max(1, meses))}`);
-    return lista.map(mapEstatisticaMensal);
+  async getMonthlyStatistics(_advertiserId: string, months = 3): Promise<MonthlyStatistic[]> {
+    const list = await this.requestAuth<ApiMonthlyStat[]>(`${HttpRepository.PANEL}/stats/monthly/?months=${Math.min(24, Math.max(1, months))}`);
+    return list.map(mapMonthlyStatistic);
   }
 
-  async getEstatisticasPeriodo(anuncianteId: string, inicio: string, fim: string): Promise<EstatisticaPeriodo> {
-    const q = new URLSearchParams({ start: inicio, end: fim });
-    return mapEstatisticaPeriodo(await this.requestAuth<ApiPeriodStat>(`${HttpRepository.PAINEL}/stats/period/?${q}`), anuncianteId);
+  async getPeriodStatistics(advertiserId: string, start: string, end: string): Promise<PeriodStatistic> {
+    const q = new URLSearchParams({ start, end });
+    return mapPeriodStatistic(await this.requestAuth<ApiPeriodStat>(`${HttpRepository.PANEL}/stats/period/?${q}`), advertiserId);
   }
 
-  async getRelatorioImportacao(anuncianteId: string): Promise<RelatorioImportacao | null> {
+  async getImportReport(advertiserId: string): Promise<ImportReport | null> {
     try {
-      return mapRelatorioImportacao(await this.requestAuth<ApiImportReport>(`${HttpRepository.PAINEL}/import-report/`), anuncianteId);
+      return mapImportReport(await this.requestAuth<ApiImportReport>(`${HttpRepository.PANEL}/import-report/`), advertiserId);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) return null;
       throw e;
@@ -848,26 +848,26 @@ export class HttpRepository implements PortalRepository {
   }
 }
 
-const CAMPOS_CADASTRO: Record<string, string> = {
-  type: "tipo",
-  plan: "plano_id",
-  name: "nome",
-  document: "documento",
+const SIGNUP_FIELDS: Record<string, string> = {
+  type: "type",
+  plan: "plan_id",
+  name: "name",
+  document: "document",
   email: "email",
-  password: "senha",
-  phone: "telefone",
-  phone_secondary: "telefone2",
-  contact_name: "contato",
+  password: "password",
+  phone: "phone",
+  phone_secondary: "phone2",
+  contact_name: "contact",
   website: "site",
-  address: "endereco",
+  address: "address",
   creci: "creci",
-  coupon: "cupom",
-  accepted_terms: "aceite_termos",
+  coupon: "coupon",
+  accepted_terms: "accepted_terms",
 };
 
-function traduzirErrosCadastro(erros: Record<string, string[]> | null) {
-  if (!erros) return undefined;
+function translateSignupErrors(errors: Record<string, string[]> | null) {
+  if (!errors) return undefined;
   const out: Record<string, string[]> = {};
-  for (const [k, v] of Object.entries(erros)) out[CAMPOS_CADASTRO[k] ?? k] = v;
+  for (const [k, v] of Object.entries(errors)) out[SIGNUP_FIELDS[k] ?? k] = v;
   return out;
 }

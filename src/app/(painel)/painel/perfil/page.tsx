@@ -2,34 +2,34 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getRepository } from "@/lib/api";
-import { exigirSessao } from "@/lib/auth/session";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { requireSession } from "@/lib/auth/session";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { formatarDataLonga, formatarDocumento } from "@/lib/utils/format";
-import { PainelHeader } from "@/features/painel/components/painel-header";
-import { PerfilForm } from "@/features/painel/components/perfil-form";
+import { formatLongDate, formatDocument } from "@/lib/utils/format";
+import { PanelHeader } from "@/features/panel/components/panel-header";
+import { ProfileForm } from "@/features/panel/components/profile-form";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, { titulo: "Meu cadastro", noindex: true, path: "/painel/perfil" });
+  return buildMetadata(portal, { title: "Meu cadastro", noindex: true, path: "/painel/perfil" });
 }
 
-const TIPO_LABEL = { proprietario: "Proprietário", corretor: "Corretor", imobiliaria: "Imobiliária" } as const;
+const TYPE_LABEL = { proprietario: "Proprietário", corretor: "Corretor", imobiliaria: "Imobiliária" } as const;
 
-export default async function PerfilPage() {
-  const sessao = await exigirSessao("/painel/perfil");
+export default async function ProfilePage() {
+  const session = await requireSession("/painel/perfil");
   const repo = await getRepository();
-  const [anunciante, planos] = await Promise.all([repo.getAnunciante(sessao.anunciante_id), repo.listPlanos()]);
-  if (!anunciante) notFound();
-  const plano = planos.find((p) => p.id === anunciante.plano_id);
+  const [advertiser, plans] = await Promise.all([repo.getAdvertiser(session.advertiser_id), repo.listPlans()]);
+  if (!advertiser) notFound();
+  const plan = plans.find((p) => p.id === advertiser.plan_id);
 
   return (
     <div className="flex flex-col gap-6">
-      <PainelHeader titulo="Meu cadastro" descricao="Atualize seus dados de contato. Documento, tipo de conta e plano não podem ser alterados por aqui." crumbs={[{ nome: "Meu cadastro" }]} />
+      <PanelHeader title="Meu cadastro" description="Atualize seus dados de contato. Documento, tipo de conta e plano não podem ser alterados por aqui." crumbs={[{ name: "Meu cadastro" }]} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <PerfilForm anunciante={anunciante} />
+          <ProfileForm advertiser={advertiser} />
         </div>
         <Card className="h-fit">
           <CardHeader>
@@ -39,25 +39,25 @@ export default async function PerfilPage() {
             <dl className="grid gap-3 text-sm">
               <div>
                 <dt className="text-xs text-muted-foreground">Tipo de conta</dt>
-                <dd className="font-medium">{TIPO_LABEL[anunciante.tipo]}</dd>
+                <dd className="font-medium">{TYPE_LABEL[advertiser.type]}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">{anunciante.tipo === "imobiliaria" ? "CNPJ" : "CPF"}</dt>
-                <dd className="font-medium tabular-nums">{formatarDocumento(anunciante.documento)}</dd>
+                <dt className="text-xs text-muted-foreground">{advertiser.type === "imobiliaria" ? "CNPJ" : "CPF"}</dt>
+                <dd className="font-medium tabular-nums">{formatDocument(advertiser.document)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Plano</dt>
-                <dd className="font-medium">{plano?.nome ?? "--"}</dd>
+                <dd className="font-medium">{plan?.name ?? "--"}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">Cadastrado em</dt>
-                <dd className="font-medium">{formatarDataLonga(anunciante.cadastrado_em)}</dd>
+                <dd className="font-medium">{formatLongDate(advertiser.registered_at)}</dd>
               </div>
-              {anunciante.url_xml && (
+              {advertiser.url_xml && (
                 <div>
                   <dt className="text-xs text-muted-foreground">Integração XML</dt>
-                  <dd className="truncate font-medium" title={anunciante.url_xml}>
-                    {anunciante.url_xml}
+                  <dd className="truncate font-medium" title={advertiser.url_xml}>
+                    {advertiser.url_xml}
                   </dd>
                 </div>
               )}

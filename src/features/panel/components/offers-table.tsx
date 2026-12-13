@@ -7,25 +7,25 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { Mensagem } from "@/lib/api/types";
-import { formatarTelefone, linkWhatsApp, truncar } from "@/lib/utils/format";
-import { PREFERENCIAS_LABEL, formatarDataHora } from "../utils";
+import type { Message } from "@/lib/api/types";
+import { formatPhone, linkWhatsApp, truncate } from "@/lib/utils/format";
+import { PREFERENCE_LABELS, formatDateTime } from "../utils";
 
-const ORIGEM_LABEL: Record<Mensagem["origem"], string> = { imovel: "Anúncio", hotsite: "Hotsite", mobile: "Celular" };
+const ORIGIN_LABEL: Record<Message["origin"], string> = { imovel: "Anúncio", hotsite: "Hotsite", mobile: "Celular" };
 
-function Contatos({ m, compacto }: { m: Mensagem; compacto?: boolean }) {
-  const tel = m.telefone.replace(/\D/g, "");
+function Contacts({ m, compact }: { m: Message; compact?: boolean }) {
+  const phone = m.phone.replace(/\D/g, "");
   return (
-    <div className={compacto ? "flex flex-wrap gap-1.5" : "flex flex-col gap-1 text-sm"}>
+    <div className={compact ? "flex flex-wrap gap-1.5" : "flex flex-col gap-1 text-sm"}>
       <a href={`mailto:${m.email}`} className="inline-flex items-center gap-1.5 text-brand hover:underline">
         <Mail className="size-3.5" aria-hidden /> <span className="truncate">{m.email}</span>
       </a>
-      {tel && (
+      {phone && (
         <span className="inline-flex items-center gap-2">
-          <a href={`tel:+55${tel}`} className="inline-flex items-center gap-1.5 hover:underline">
-            <Phone className="size-3.5" aria-hidden /> {formatarTelefone(m.telefone)}
+          <a href={`tel:+55${phone}`} className="inline-flex items-center gap-1.5 hover:underline">
+            <Phone className="size-3.5" aria-hidden /> {formatPhone(m.phone)}
           </a>
-          <a href={linkWhatsApp(tel, `Olá ${m.nome.split(" ")[0]}, recebi seu contato sobre o imóvel ${m.imovel_codigo ?? ""}.`)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-success hover:underline" aria-label={`Abrir WhatsApp de ${m.nome}`}>
+          <a href={linkWhatsApp(phone, `Olá ${m.name.split(" ")[0]}, recebi seu contato sobre o imóvel ${m.property_code ?? ""}.`)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-success hover:underline" aria-label={`Abrir WhatsApp de ${m.name}`}>
             <MessageCircle className="size-3.5" aria-hidden /> WhatsApp
           </a>
         </span>
@@ -34,37 +34,37 @@ function Contatos({ m, compacto }: { m: Mensagem; compacto?: boolean }) {
   );
 }
 
-function Preferencias({ m }: { m: Mensagem }) {
-  if (m.preferencias.length === 0) return <span className="text-xs text-muted-foreground">--</span>;
+function Preferences({ m }: { m: Message }) {
+  if (m.preferences.length === 0) return <span className="text-xs text-muted-foreground">--</span>;
   return (
     <div className="flex flex-wrap gap-1">
-      {m.preferencias.map((p) => (
+      {m.preferences.map((p) => (
         <Badge key={p} variant="outline" className="h-4.5 text-[10px]">
-          {PREFERENCIAS_LABEL[p]}
+          {PREFERENCE_LABELS[p]}
         </Badge>
       ))}
     </div>
   );
 }
 
-function ImovelRef({ m }: { m: Mensagem }) {
-  if (!m.imovel_codigo) return <span className="text-muted-foreground">Contato geral</span>;
+function PropertyRef({ m }: { m: Message }) {
+  if (!m.property_code) return <span className="text-muted-foreground">Contato geral</span>;
   return (
     <div className="min-w-0">
-      <span className="font-medium">{m.imovel_codigo}</span>
-      {m.imovel_titulo && (
-        <p className="truncate text-xs text-muted-foreground" title={m.imovel_titulo}>
-          {m.imovel_titulo}
+      <span className="font-medium">{m.property_code}</span>
+      {m.property_title && (
+        <p className="truncate text-xs text-muted-foreground" title={m.property_title}>
+          {m.property_title}
         </p>
       )}
     </div>
   );
 }
 
-export function OfertasTabela({ mensagens, slugs }: { mensagens: Mensagem[]; slugs: Record<string, string> }) {
-  const [aberta, setAberta] = useState<Mensagem | null>(null);
+export function OffersTable({ messages, slugs }: { messages: Message[]; slugs: Record<string, string> }) {
+  const [isOpen, setIsOpen] = useState<Message | null>(null);
 
-  const linkImovel = (m: Mensagem) => (m.imovel_id && slugs[m.imovel_id] ? `/imovel/${slugs[m.imovel_id]}` : null);
+  const propertyLink = (m: Message) => (m.property_id && slugs[m.property_id] ? `/imovel/${slugs[m.property_id]}` : null);
 
   return (
     <>
@@ -81,32 +81,32 @@ export function OfertasTabela({ mensagens, slugs }: { mensagens: Mensagem[]; slu
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mensagens.map((m) => {
-              const href = linkImovel(m);
+            {messages.map((m) => {
+              const href = propertyLink(m);
               return (
                 <TableRow key={m.id}>
                   <TableCell className="text-muted-foreground tabular-nums">
-                    <time dateTime={m.criado_em}>{formatarDataHora(m.criado_em)}</time>
+                    <time dateTime={m.created_at}>{formatDateTime(m.created_at)}</time>
                   </TableCell>
                   <TableCell className="max-w-56">
                     {href ? (
                       <Link href={href} target="_blank" rel="noopener" className="block hover:text-brand">
-                        <ImovelRef m={m} />
+                        <PropertyRef m={m} />
                       </Link>
                     ) : (
-                      <ImovelRef m={m} />
+                      <PropertyRef m={m} />
                     )}
                   </TableCell>
-                  <TableCell className="font-medium">{m.nome}</TableCell>
+                  <TableCell className="font-medium">{m.name}</TableCell>
                   <TableCell className="max-w-60">
-                    <Contatos m={m} />
+                    <Contacts m={m} />
                   </TableCell>
                   <TableCell>
-                    <Preferencias m={m} />
+                    <Preferences m={m} />
                   </TableCell>
                   <TableCell className="max-w-xs whitespace-normal">
-                    <p className="text-sm text-foreground/80">{truncar(m.mensagem, 90)}</p>
-                    <Button variant="link" size="xs" className="h-auto px-0" onClick={() => setAberta(m)}>
+                    <p className="text-sm text-foreground/80">{truncate(m.message, 90)}</p>
+                    <Button variant="link" size="xs" className="h-auto px-0" onClick={() => setIsOpen(m)}>
                       Ver detalhes
                     </Button>
                   </TableCell>
@@ -118,33 +118,33 @@ export function OfertasTabela({ mensagens, slugs }: { mensagens: Mensagem[]; slu
       </div>
 
       <ul className="flex flex-col gap-3 md:hidden">
-        {mensagens.map((m) => {
-          const href = linkImovel(m);
+        {messages.map((m) => {
+          const href = propertyLink(m);
           return (
             <li key={m.id} className="card-elevated flex flex-col gap-2 p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-medium">{m.nome}</p>
-                  <time dateTime={m.criado_em} className="text-xs text-muted-foreground tabular-nums">
-                    {formatarDataHora(m.criado_em)}
+                  <p className="font-medium">{m.name}</p>
+                  <time dateTime={m.created_at} className="text-xs text-muted-foreground tabular-nums">
+                    {formatDateTime(m.created_at)}
                   </time>
                 </div>
-                <Badge variant="secondary">{ORIGEM_LABEL[m.origem]}</Badge>
+                <Badge variant="secondary">{ORIGIN_LABEL[m.origin]}</Badge>
               </div>
               {href ? (
                 <Link href={href} target="_blank" rel="noopener" className="text-sm hover:text-brand">
-                  <ImovelRef m={m} />
+                  <PropertyRef m={m} />
                 </Link>
               ) : (
                 <div className="text-sm">
-                  <ImovelRef m={m} />
+                  <PropertyRef m={m} />
                 </div>
               )}
-              <p className="text-sm text-foreground/80">{truncar(m.mensagem, 160)}</p>
-              <Contatos m={m} compacto />
+              <p className="text-sm text-foreground/80">{truncate(m.message, 160)}</p>
+              <Contacts m={m} compact />
               <div className="flex items-center justify-between gap-2 pt-1">
-                <Preferencias m={m} />
-                <Button variant="outline" size="sm" onClick={() => setAberta(m)}>
+                <Preferences m={m} />
+                <Button variant="outline" size="sm" onClick={() => setIsOpen(m)}>
                   Detalhes
                 </Button>
               </div>
@@ -153,47 +153,47 @@ export function OfertasTabela({ mensagens, slugs }: { mensagens: Mensagem[]; slu
         })}
       </ul>
 
-      <Dialog open={aberta !== null} onOpenChange={(o) => !o && setAberta(null)}>
+      <Dialog open={isOpen !== null} onOpenChange={(o) => !o && setIsOpen(null)}>
         <DialogContent className="sm:max-w-lg">
-          {aberta && (
+          {isOpen && (
             <>
               <DialogHeader>
-                <DialogTitle>Mensagem de {aberta.nome}</DialogTitle>
+                <DialogTitle>Mensagem de {isOpen.name}</DialogTitle>
                 <DialogDescription>
-                  Recebida em {formatarDataHora(aberta.criado_em)} via {ORIGEM_LABEL[aberta.origem].toLowerCase()}
-                  {aberta.imovel_codigo && (
+                  Recebida em {formatDateTime(isOpen.created_at)} via {ORIGIN_LABEL[isOpen.origin].toLowerCase()}
+                  {isOpen.property_code && (
                     <>
                       {" "}
-                      sobre o imóvel <strong>{aberta.imovel_codigo}</strong>
+                      sobre o imóvel <strong>{isOpen.property_code}</strong>
                     </>
                   )}
                   .
                 </DialogDescription>
               </DialogHeader>
               <div className="flex flex-col gap-4 text-sm">
-                {aberta.imovel_titulo && (
+                {isOpen.property_title && (
                   <div>
                     <p className="text-xs text-muted-foreground">Imóvel</p>
-                    {linkImovel(aberta) ? (
-                      <Link href={linkImovel(aberta)!} target="_blank" rel="noopener" className="font-medium text-brand hover:underline">
-                        {aberta.imovel_titulo}
+                    {propertyLink(isOpen) ? (
+                      <Link href={propertyLink(isOpen)!} target="_blank" rel="noopener" className="font-medium text-brand hover:underline">
+                        {isOpen.property_title}
                       </Link>
                     ) : (
-                      <p className="font-medium">{aberta.imovel_titulo}</p>
+                      <p className="font-medium">{isOpen.property_title}</p>
                     )}
                   </div>
                 )}
                 <div>
                   <p className="text-xs text-muted-foreground">Contato</p>
-                  <Contatos m={aberta} />
+                  <Contacts m={isOpen} />
                 </div>
                 <div>
                   <p className="mb-1 text-xs text-muted-foreground">Prefere ser contatado por</p>
-                  <Preferencias m={aberta} />
+                  <Preferences m={isOpen} />
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">Mensagem</p>
-                  <p className="mt-1 rounded-lg bg-muted/60 p-3 leading-relaxed whitespace-pre-line">{aberta.mensagem}</p>
+                  <p className="mt-1 rounded-lg bg-muted/60 p-3 leading-relaxed whitespace-pre-line">{isOpen.message}</p>
                 </div>
               </div>
             </>

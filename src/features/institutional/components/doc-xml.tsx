@@ -2,18 +2,18 @@ import Link from "next/link";
 import { AlertTriangle, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { Bairro, Cidade, ImovelTipo } from "@/lib/api/types";
+import type { Neighborhood, City, PropertyType } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { CAMPOS_XML, XML_EXEMPLO } from "../xml-exemplo";
-import { CopiarCodigo } from "./copiar-codigo";
+import { XML_FIELDS, XML_EXAMPLE } from "../xml-example";
+import { CopyCode } from "./copy-code";
 
-export const SECOES_DOC = [
-  { id: "introducao", titulo: "Introdução" },
-  { id: "como-funciona", titulo: "Como funciona" },
-  { id: "estrutura", titulo: "Estrutura do XML" },
-  { id: "exemplo", titulo: "Exemplo" },
-  { id: "valores-aceitos", titulo: "Valores aceitos" },
-  { id: "observacoes", titulo: "Observações" },
+export const DOC_SECTIONS = [
+  { id: "introducao", title: "Introdução" },
+  { id: "como-funciona", title: "Como funciona" },
+  { id: "estrutura", title: "Estrutura do XML" },
+  { id: "exemplo", title: "Exemplo" },
+  { id: "valores-aceitos", title: "Valores aceitos" },
+  { id: "observacoes", title: "Observações" },
 ] as const;
 
 export function DocNav() {
@@ -21,11 +21,11 @@ export function DocNav() {
     <nav aria-label="Seções da documentação" className="card-elevated p-4">
       <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Nesta página</p>
       <ol className="space-y-0.5 text-sm">
-        {SECOES_DOC.map((s, i) => (
+        {DOC_SECTIONS.map((s, i) => (
           <li key={s.id}>
             <a href={`#${s.id}`} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-foreground/80 hover:bg-muted hover:text-foreground">
               <span className="w-4 text-xs text-muted-foreground">{i + 1}.</span>
-              {s.titulo}
+              {s.title}
             </a>
           </li>
         ))}
@@ -41,37 +41,37 @@ export function DocNav() {
   );
 }
 
-function Secao({ id, titulo, children }: { id: string; titulo: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-28">
       <h2 id={`${id}-titulo`} className="border-b pb-2 text-2xl font-bold text-brand">
-        {titulo}
+        {title}
       </h2>
       <div className="prose-portal mt-4">{children}</div>
     </section>
   );
 }
 
-function Obrigatorio({ valor }: { valor: string }) {
-  const sim = valor.startsWith("Sim");
-  return <span className={cn("font-semibold", sim ? "text-destructive" : "text-success")}>{valor}</span>;
+function Required({ value }: { value: string }) {
+  const yes = value.startsWith("Sim");
+  return <span className={cn("font-semibold", yes ? "text-destructive" : "text-success")}>{value}</span>;
 }
 
 interface Props {
-  portalNome: string;
-  tipos: ImovelTipo[];
-  cidades: Cidade[];
-  bairros: Bairro[];
+  portalName: string;
+  types: PropertyType[];
+  cities: City[];
+  neighborhoods: Neighborhood[];
 }
 
-export function DocXml({ portalNome, tipos, cidades, bairros }: Props) {
-  const porCidade = cidades.map((c) => ({ cidade: c, bairros: bairros.filter((b) => b.cidade_id === c.id) })).filter((g) => g.bairros.length > 0);
+export function DocXml({ portalName, types, cities, neighborhoods }: Props) {
+  const byCity = cities.map((c) => ({ cidade: c, neighborhoods: neighborhoods.filter((b) => b.city_id === c.id) })).filter((g) => g.neighborhoods.length > 0);
 
   return (
     <div className="space-y-14">
-      <Secao id="introducao" titulo="1. Introdução">
+      <Section id="introducao" title="1. Introdução">
         <p>
-          A integração entre o {portalNome} e o sistema do anunciante acontece por meio de um arquivo <strong>XML</strong> disponibilizado no servidor do próprio
+          A integração entre o {portalName} e o sistema do anunciante acontece por meio de um arquivo <strong>XML</strong> disponibilizado no servidor do próprio
           anunciante, obedecendo ao formato descrito neste manual.
         </p>
         <p>As atualizações são feitas automaticamente a cada 24 horas: imóveis novos entram, alterados são atualizados e os que saírem do XML são removidos do portal.</p>
@@ -79,9 +79,9 @@ export function DocXml({ portalNome, tipos, cidades, bairros }: Props) {
           A carga automática está disponível nos planos que incluem integração. Veja os <Link href="/planos">planos</Link> ou{" "}
           <Link href="/contato?assunto=Quero%20anunciar">fale com a equipe</Link> para ativar a sua.
         </p>
-      </Secao>
+      </Section>
 
-      <Secao id="como-funciona" titulo="2. Como funciona">
+      <Section id="como-funciona" title="2. Como funciona">
         <ol>
           <li>Você publica um arquivo XML no padrão abaixo em uma URL pública (ex.: <code className="rounded bg-muted px-1.5 py-0.5 text-sm">https://www.suaimobiliaria.com.br/portal.xml</code>).</li>
           <li>Informa essa URL à equipe do portal, que a associa ao seu cadastro.</li>
@@ -93,9 +93,9 @@ export function DocXml({ portalNome, tipos, cidades, bairros }: Props) {
           <Info className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden />
           <p>Com a carga automática ativa, os menus <em>Meu cadastro</em> e <em>Meus imóveis</em> do painel ficam ocultos: as alterações devem ser feitas no seu sistema de origem.</p>
         </div>
-      </Secao>
+      </Section>
 
-      <Secao id="estrutura" titulo="3. Estrutura do XML">
+      <Section id="estrutura" title="3. Estrutura do XML">
         <div className="not-prose mb-4 flex gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
           <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />
           <p>
@@ -112,21 +112,21 @@ export function DocXml({ portalNome, tipos, cidades, bairros }: Props) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {CAMPOS_XML.map((c) => (
-                <TableRow key={c.elemento} className={cn(c.novo && "bg-highlight/10 hover:bg-highlight/15")}>
-                  <TableCell className={cn("font-mono text-xs sm:text-sm", c.filho && "pl-8")}>
-                    {c.filho && <span className="mr-1 text-muted-foreground">↳</span>}
-                    {c.elemento}
-                    {c.novo && (
+              {XML_FIELDS.map((c) => (
+                <TableRow key={c.element} className={cn(c.isNew && "bg-highlight/10 hover:bg-highlight/15")}>
+                  <TableCell className={cn("font-mono text-xs sm:text-sm", c.child && "pl-8")}>
+                    {c.child && <span className="mr-1 text-muted-foreground">↳</span>}
+                    {c.element}
+                    {c.isNew && (
                       <Badge variant="secondary" className="ml-2 bg-highlight/30 text-foreground">
                         novo
                       </Badge>
                     )}
                   </TableCell>
                   <TableCell>
-                    <Obrigatorio valor={c.obrigatorio} />
+                    <Required value={c.required} />
                   </TableCell>
-                  <TableCell className="text-sm text-foreground/90">{c.formato}</TableCell>
+                  <TableCell className="text-sm text-foreground/90">{c.format}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -137,30 +137,30 @@ export function DocXml({ portalNome, tipos, cidades, bairros }: Props) {
           <br />
           ** Obrigatório somente quando o elemento pai (<code>Taxas</code> ou <code>Fotos</code>) estiver presente.
         </p>
-      </Secao>
+      </Section>
 
-      <Secao id="exemplo" titulo="4. Exemplo do XML">
+      <Section id="exemplo" title="4. Exemplo do XML">
         <p>Arquivo completo com dois imóveis. Use-o como ponto de partida para gerar o seu.</p>
         <div className="not-prose relative">
           <div className="absolute top-3 right-3 z-10">
-            <CopiarCodigo texto={XML_EXEMPLO} />
+            <CopyCode text={XML_EXAMPLE} />
           </div>
           <pre className="max-h-[560px] overflow-auto rounded-xl bg-[oklch(0.2_0.03_245)] p-5 text-[13px] leading-relaxed text-[oklch(0.92_0.01_240)]">
-            <code>{XML_EXEMPLO}</code>
+            <code>{XML_EXAMPLE}</code>
           </pre>
         </div>
-      </Secao>
+      </Section>
 
-      <Secao id="valores-aceitos" titulo="5. Valores aceitos">
+      <Section id="valores-aceitos" title="5. Valores aceitos">
         <p>
           Os elementos <code>TipoImovel</code>, <code>Cidade</code> e <code>Bairro</code> precisam usar exatamente os textos abaixo (acentos incluídos). Imóveis com valores fora da lista são rejeitados.
         </p>
 
         <h3 id="tipos-aceitos">Tipos de imóvel</h3>
         <ul className="not-prose flex flex-wrap gap-2">
-          {tipos.map((t) => (
+          {types.map((t) => (
             <li key={t.id} className="rounded-full border bg-card px-3 py-1 text-sm">
-              {t.nome}
+              {t.name}
             </li>
           ))}
         </ul>
@@ -175,20 +175,20 @@ export function DocXml({ portalNome, tipos, cidades, bairros }: Props) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {porCidade.map(({ cidade, bairros: lista }) => (
-                <TableRow key={cidade.id} className="align-top">
+              {byCity.map(({ cidade: city, neighborhoods: list }) => (
+                <TableRow key={city.id} className="align-top">
                   <TableCell className="py-3 font-semibold">
-                    {cidade.nome} <span className="text-xs font-normal text-muted-foreground">- {cidade.uf}</span>
+                    {city.name} <span className="text-xs font-normal text-muted-foreground">- {city.uf}</span>
                   </TableCell>
-                  <TableCell className="py-3 text-sm leading-relaxed whitespace-normal text-foreground/90">{lista.map((b) => b.nome).join(" · ")}</TableCell>
+                  <TableCell className="py-3 text-sm leading-relaxed whitespace-normal text-foreground/90">{list.map((b) => b.name).join(" · ")}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
-      </Secao>
+      </Section>
 
-      <Secao id="observacoes" titulo="6. Observações importantes">
+      <Section id="observacoes" title="6. Observações importantes">
         <ul>
           <li>
             O arquivo XML deve utilizar encoding <strong>UTF-8</strong>.
@@ -200,7 +200,7 @@ export function DocXml({ portalNome, tipos, cidades, bairros }: Props) {
             Os campos <code>QtdSuites</code> e <code>DestaquePortal</code> são novos e opcionais; arquivos antigos continuam válidos.
           </li>
         </ul>
-      </Secao>
+      </Section>
     </div>
   );
 }

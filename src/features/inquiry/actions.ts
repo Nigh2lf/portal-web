@@ -1,21 +1,21 @@
 "use server";
 
 import { getRepository } from "@/lib/api";
-import type { ResultadoAcao } from "@/lib/api/types";
+import type { ActionResult } from "@/lib/api/types";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { contatarSchema, type ContatarValores } from "./schemas";
+import { inquirySchema, type InquiryValues } from "./schemas";
 
 /** "Fale com o anunciante" (substitui `Contactar.php`). Mesmo schema do formulário. */
-export async function contatarAnunciante(valores: ContatarValores): Promise<ResultadoAcao> {
-  const parsed = contatarSchema.safeParse(valores);
+export async function sendInquiry(values: InquiryValues): Promise<ActionResult> {
+  const parsed = inquirySchema.safeParse(values);
   if (!parsed.success) {
-    const erros: Record<string, string[]> = {};
+    const errors: Record<string, string[]> = {};
     for (const issue of parsed.error.issues) {
-      const chave = String(issue.path[0] ?? "form");
-      (erros[chave] ??= []).push(issue.message);
+      const key = String(issue.path[0] ?? "form");
+      (errors[key] ??= []).push(issue.message);
     }
-    return { ok: false, mensagem: "Verifique os campos destacados.", erros };
+    return { ok: false, message: "Verifique os campos destacados.", errors };
   }
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
-  return repo.contatarAnunciante(portal.id, parsed.data);
+  return repo.sendInquiry(portal.id, parsed.data);
 }

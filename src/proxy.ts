@@ -1,15 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { PORTAL_PADRAO, slugPorHost, slugValido } from "@/lib/tenant/dominios";
-import { REDIRECTS_LEGADO, resolverRedirectLegado } from "@/config/redirects";
+import { DEFAULT_PORTAL, slugByHost, isValidSlug } from "@/lib/tenant/domains";
+import { LEGACY_REDIRECTS, resolveLegacyRedirect } from "@/config/redirects";
 
 export const PORTAL_HEADER = "x-portal-slug";
 export const PORTAL_COOKIE = "portal";
 const ACCESS_COOKIE = "access";
 const REFRESH_COOKIE = "refresh";
-const MARGEM_RENOVACAO_MS = 120_000;
+const RENEWAL_MARGIN_MS = 120_000;
 const API_BASE_URL = (process.env.API_BASE_URL ?? "http://localhost:8000/api/v1").replace(/\/$/, "");
 
-function expiraEm(token: string | undefined) {
+function expiresAt(token: string | undefined) {
   if (!token) return 0;
   try {
     const payload = JSON.parse(atob(token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/"))) as {
@@ -34,11 +34,11 @@ function visitorIpHeaders(request: NextRequest): Record<string, string> {
  * Renova o access token do anunciante (modo API) quando está perto de expirar,
  * gravando os cookies na resposta. Falha silenciosa: a página vai pedir login.
  */
-async function renovarSessao(request: NextRequest, response: NextResponse) {
+async function renewSession(request: NextRequest, response: NextResponse) {
   if ((process.env.DATA_SOURCE ?? "mock") !== "api") return response;
   const access = request.cookies.get(ACCESS_COOKIE)?.value;
   const refresh = request.cookies.get(REFRESH_COOKIE)?.value;
-  if (!refresh || expiraEm(access) > Date.now() + MARGEM_RENOVACAO_MS) return response;
+  if (!refresh || expiresAt(access) > Date.now() + RENEWAL_MARGIN_MS) return response;
   try {
     const res = await fetch(`${API_BASE_URL}/auth/refresh/`, {
       method: "POST",
@@ -58,7 +58,7 @@ async function renovarSessao(request: NextRequest, response: NextResponse) {
       sameSite: "lax",
       secure,
       path: "/",
-      expires: new Date(expiraEm(tokens.access) || Date.now() + 3_600_000),
+      expires: new Date(expiresAt(tokens.access) || Date.now() + 3_600_000),
     });
     if (tokens.refresh)
       response.cookies.set(REFRESH_COOKIE, tokens.refresh, {
@@ -83,29 +83,29 @@ async function renovarSessao(request: NextRequest, response: NextResponse) {
 export async function proxy(request: NextRequest) {
   const url = request.nextUrl;
 
-  const legado = resolverRedirectLegado(url.pathname);
-  if (legado) return NextResponse.redirect(new URL(legado, url), 301);
+  const legacy = resolveLegacyRedirect(url.pathname);
+  if (legacy) return NextResponse.redirect(new URL(legacy, url), 301);
 
-  const porHost = await slugPorHost(request.headers.get("host") ?? "");
-  const porQuery = url.searchParams.get("portal");
-  const porCookie = request.cookies.get(PORTAL_COOKIE)?.value;
+  const byHost = await slugByHost(request.headers.get("host") ?? "");
+  const byQuery = url.searchParams.get("portal");
+  const byCookie = request.cookies.get(PORTAL_COOKIE)?.value;
 
   // `?portal=` e o cookie só valem fora dos domínios dos portais (localhost, Railway).
   // Slug inexistente cai no portal padrão em `getPortal()`.
   const slug =
-    porHost ?? (slugValido(porQuery) ? porQuery : slugValido(porCookie) ? porCookie : PORTAL_PADRAO);
+    byHost ?? (isValidSlug(byQuery) ? byQuery : isValidSlug(byCookie) ? byCookie : DEFAULT_PORTAL);
 
   const headers = new Headers(request.headers);
   headers.set(PORTAL_HEADER, slug);
 
-  if (slugValido(porQuery) && !porHost) {
+  if (isValidSlug(byQuery) && !byHost) {
     url.searchParams.delete("portal");
     const res = NextResponse.redirect(url);
-    res.cookies.set(PORTAL_COOKIE, porQuery, { path: "/", maxAge: 60 * 60 * 24 * 30 });
+    res.cookies.set(PORTAL_COOKIE, byQuery, { path: "/", maxAge: 60 * 60 * 24 * 30 });
     return res;
   }
 
-  return renovarSessao(request, NextResponse.next({ request: { headers } }));
+  return renewSession(request, NextResponse.next({ request: { headers } }));
 }
 
 export const config = {
@@ -114,4 +114,4 @@ export const config = {
   ],
 };
 
-export { REDIRECTS_LEGADO };
+export { LEGACY_REDIRECTS as REDIRECTS_LEGADO };

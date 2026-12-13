@@ -3,83 +3,83 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getRepository } from "@/lib/api";
-import type { CadastroPayload, ResultadoAcao } from "@/lib/api/types";
-import { iniciarSessao } from "@/lib/auth/session";
+import type { SignupPayload, ActionResult } from "@/lib/api/types";
+import { startSession } from "@/lib/auth/session";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { errosDoZod } from "@/features/contato/lib/form";
-import { somenteDigitos } from "@/features/contato/lib/mascaras";
-import { cadastroSchema, loginSchema, recuperarSenhaSchema, redefinirSenhaSchema, type CadastroForm, type RedefinirSenhaForm } from "./schemas";
+import { zodErrors } from "@/features/contact/lib/form";
+import { onlyDigits } from "@/features/contact/lib/masks";
+import { signupSchema, loginSchema, recoverPasswordSchema, resetPasswordSchema, type SignupForm, type ResetPasswordForm } from "./schemas";
 
 /** Só aceita caminhos internos como destino pós-login (evita open redirect). */
-function destinoSeguro(next: string | undefined) {
+function safeDestination(next: string | undefined) {
   if (!next || !next.startsWith("/") || next.startsWith("//")) return "/painel";
   return next;
 }
 
 /** Login do anunciante (`Anunciar.php`, Tipo=Login). Usado com `useActionState`. */
-export async function entrar(_prev: ResultadoAcao | undefined, formData: FormData): Promise<ResultadoAcao> {
+export async function signIn(_prev: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
-    senha: formData.get("senha"),
+    password: formData.get("password"),
     next: formData.get("next") || undefined,
   });
-  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+  if (!parsed.success) return { ok: false, errors: zodErrors(parsed.error) };
 
   const repo = await getRepository();
-  const r = await repo.login(parsed.data.email, parsed.data.senha);
-  if (!r.ok || !r.dados) return { ok: false, mensagem: r.mensagem ?? "E-mail ou senha inválidos." };
+  const r = await repo.login(parsed.data.email, parsed.data.password);
+  if (!r.ok || !r.data) return { ok: false, message: r.message ?? "E-mail ou senha inválidos." };
 
-  await iniciarSessao(r.dados);
-  redirect(destinoSeguro(parsed.data.next));
+  await startSession(r.data);
+  redirect(safeDestination(parsed.data.next));
 }
 
 /** Cadastro de anunciante (`Cadastro.php`). Em sucesso inicia a sessão e redireciona ao painel. */
-export async function cadastrar(dados: CadastroForm): Promise<ResultadoAcao> {
-  const parsed = cadastroSchema.safeParse(dados);
-  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+export async function signUp(data: SignupForm): Promise<ActionResult> {
+  const parsed = signupSchema.safeParse(data);
+  if (!parsed.success) return { ok: false, errors: zodErrors(parsed.error) };
   const d = parsed.data;
 
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
 
-  const planos = await repo.listPlanos();
-  const plano = planos.find((p) => p.id === d.plano_id);
-  if (!plano) return { ok: false, erros: { plano_id: ["Plano inválido."] } };
-  if (d.tipo === "proprietario" && !plano.exclusivo_proprietario) return { ok: false, erros: { plano_id: ["Proprietários usam o plano gratuito."] } };
-  if (d.tipo !== "proprietario" && plano.exclusivo_proprietario) return { ok: false, erros: { plano_id: ["Este plano é exclusivo para proprietários."] } };
+  const plans = await repo.listPlans();
+  const plan = plans.find((p) => p.id === d.plan_id);
+  if (!plan) return { ok: false, errors: { plan_id: ["Plano inválido."] } };
+  if (d.type === "proprietario" && !plan.owner_only) return { ok: false, errors: { plan_id: ["Proprietários usam o plano gratuito."] } };
+  if (d.type !== "proprietario" && plan.owner_only) return { ok: false, errors: { plan_id: ["Este plano é exclusivo para proprietários."] } };
 
-  const proprietario = d.tipo === "proprietario";
-  const limpar = (v?: string) => (v && v.trim() ? v.trim() : undefined);
-  const payload: CadastroPayload = {
-    tipo: d.tipo,
-    plano_id: plano.id,
-    nome: d.nome,
-    documento: somenteDigitos(d.documento),
+  const owner = d.type === "proprietario";
+  const clear = (v?: string) => (v && v.trim() ? v.trim() : undefined);
+  const payload: SignupPayload = {
+    type: d.type,
+    plan_id: plan.id,
+    name: d.name,
+    document: onlyDigits(d.document),
     email: d.email.toLowerCase(),
-    senha: d.senha,
-    telefone: d.telefone,
-    telefone2: limpar(d.telefone2),
-    contato: proprietario ? undefined : limpar(d.contato),
-    site: proprietario ? undefined : limpar(d.site),
-    endereco: proprietario ? undefined : limpar(d.endereco),
-    creci: proprietario ? undefined : limpar(d.creci),
-    cupom: proprietario ? undefined : limpar(d.cupom),
-    aceite_termos: d.aceite_termos,
+    password: d.password,
+    phone: d.phone,
+    phone2: clear(d.phone2),
+    contact: owner ? undefined : clear(d.contact),
+    site: owner ? undefined : clear(d.site),
+    address: owner ? undefined : clear(d.address),
+    creci: owner ? undefined : clear(d.creci),
+    coupon: owner ? undefined : clear(d.coupon),
+    accepted_terms: d.accepted_terms,
     recaptcha_token: d.recaptcha_token,
   };
 
-  const r = await repo.cadastrar(portal.id, payload);
-  if (!r.ok || !r.dados) return { ok: false, mensagem: r.mensagem, erros: r.erros };
+  const r = await repo.signUp(portal.id, payload);
+  if (!r.ok || !r.data) return { ok: false, message: r.message, errors: r.errors };
 
-  await iniciarSessao(r.dados);
-  redirect(`/painel?bemvindo=1${plano.preco_mensal ? "&ativacao=pendente" : ""}`);
+  await startSession(r.data);
+  redirect(`/painel?bemvindo=1${plan.monthly_price ? "&ativacao=pendente" : ""}`);
 }
 
 /** `RecuperarSenha.php`: pede o link de redefinição. */
-export async function recuperarSenha(dados: { email: string }): Promise<ResultadoAcao> {
-  const parsed = recuperarSenhaSchema.safeParse(dados);
-  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+export async function recoverPassword(data: { email: string }): Promise<ActionResult> {
+  const parsed = recoverPasswordSchema.safeParse(data);
+  if (!parsed.success) return { ok: false, errors: zodErrors(parsed.error) };
   const repo = await getRepository();
-  return repo.recuperarSenha(parsed.data.email, await currentSiteUrl());
+  return repo.recoverPassword(parsed.data.email, await currentSiteUrl());
 }
 
 /**
@@ -96,9 +96,9 @@ async function currentSiteUrl(): Promise<string | undefined> {
 }
 
 /** Página do link enviado por e-mail: grava a nova senha a partir de `email` + `hash`. */
-export async function redefinirSenha(dados: RedefinirSenhaForm): Promise<ResultadoAcao> {
-  const parsed = redefinirSenhaSchema.safeParse(dados);
-  if (!parsed.success) return { ok: false, erros: errosDoZod(parsed.error) };
+export async function resetPassword(data: ResetPasswordForm): Promise<ActionResult> {
+  const parsed = resetPasswordSchema.safeParse(data);
+  if (!parsed.success) return { ok: false, errors: zodErrors(parsed.error) };
   const repo = await getRepository();
-  return repo.redefinirSenha(parsed.data.email.toLowerCase(), parsed.data.hash, parsed.data.senha);
+  return repo.resetPassword(parsed.data.email.toLowerCase(), parsed.data.hash, parsed.data.password);
 }

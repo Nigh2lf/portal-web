@@ -4,12 +4,12 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Mensagem } from "@/lib/api/types";
-import { iniciais, truncar } from "@/lib/utils/format";
-import { PREFERENCIAS_LABEL, formatarDataHora } from "../utils";
+import type { Message } from "@/lib/api/types";
+import { initials, truncate } from "@/lib/utils/format";
+import { PREFERENCE_LABELS, formatDateTime } from "../utils";
 import { EmptyState } from "./empty-state";
 
-export function LeadsRecentes({ mensagens, className }: { mensagens: Mensagem[]; className?: string }) {
+export function RecentLeads({ messages, className }: { messages: Message[]; className?: string }) {
   return (
     <Card className={className}>
       <CardHeader>
@@ -24,34 +24,34 @@ export function LeadsRecentes({ mensagens, className }: { mensagens: Mensagem[];
         </CardAction>
       </CardHeader>
       <CardContent>
-        {mensagens.length === 0 ? (
-          <EmptyState icon={Inbox} titulo="Nenhuma mensagem ainda" descricao="Quando alguém se interessar por um imóvel seu, o contato aparece aqui." className="py-8" />
+        {messages.length === 0 ? (
+          <EmptyState icon={Inbox} title="Nenhuma mensagem ainda" description="Quando alguém se interessar por um imóvel seu, o contato aparece aqui." className="py-8" />
         ) : (
           <ul className="divide-y">
-            {mensagens.map((m) => (
+            {messages.map((m) => (
               <li key={m.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
                 <Avatar>
-                  <AvatarFallback className="bg-brand-soft text-brand text-xs font-semibold">{iniciais(m.nome)}</AvatarFallback>
+                  <AvatarFallback className="bg-brand-soft text-brand text-xs font-semibold">{initials(m.name)}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <p className="truncate text-sm font-medium">{m.nome}</p>
-                    <time dateTime={m.criado_em} className="text-xs text-muted-foreground tabular-nums">
-                      {formatarDataHora(m.criado_em)}
+                    <p className="truncate text-sm font-medium">{m.name}</p>
+                    <time dateTime={m.created_at} className="text-xs text-muted-foreground tabular-nums">
+                      {formatDateTime(m.created_at)}
                     </time>
                   </div>
-                  {m.imovel_codigo && (
+                  {m.property_code && (
                     <p className="truncate text-xs text-muted-foreground">
-                      Imóvel <span className="font-medium text-foreground">{m.imovel_codigo}</span>
-                      {m.imovel_titulo ? ` · ${m.imovel_titulo}` : ""}
+                      Imóvel <span className="font-medium text-foreground">{m.property_code}</span>
+                      {m.property_title ? ` · ${m.property_title}` : ""}
                     </p>
                   )}
-                  <p className="mt-1 text-sm text-foreground/80">{truncar(m.mensagem, 140)}</p>
-                  {m.preferencias.length > 0 && (
+                  <p className="mt-1 text-sm text-foreground/80">{truncate(m.message, 140)}</p>
+                  {m.preferences.length > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1">
-                      {m.preferencias.map((p) => (
+                      {m.preferences.map((p) => (
                         <Badge key={p} variant="outline" className="h-4.5 text-[10px]">
-                          {PREFERENCIAS_LABEL[p]}
+                          {PREFERENCE_LABELS[p]}
                         </Badge>
                       ))}
                     </div>

@@ -1,10 +1,10 @@
 import { Container } from "@/components/layout/container";
 import { PageHeaderSkeleton } from "@/components/layout/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ListaImoveisSkeleton } from "./imovel-card-skeleton";
+import { PropertyListSkeleton } from "./property-card-skeleton";
 
 /** Filtros + resultados da busca enquanto carregam (sem Container; usado na busca e no hotsite). */
-export function BuscaCorpoSkeleton() {
+export function SearchBodySkeleton() {
   return (
     <div className="grid gap-6 lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-8" aria-busy="true" aria-label="Carregando imóveis">
       <div className="card-elevated hidden h-[560px] p-5 lg:block">
@@ -24,19 +24,19 @@ export function BuscaCorpoSkeleton() {
           <Skeleton className="hidden h-9 w-44 sm:block" />
         </div>
         <Skeleton className="h-4 w-56" />
-        <ListaImoveisSkeleton quantidade={9} />
+        <PropertyListSkeleton quantity={9} />
       </div>
     </div>
   );
 }
 
 /** Página `/imoveis` inteira (cabeçalho + corpo). Serve ao `loading.tsx` e à troca de filtros. */
-export function BuscaPaginaSkeleton() {
+export function SearchPageSkeleton() {
   return (
     <div aria-busy="true" aria-label="Carregando imóveis">
-      <PageHeaderSkeleton compacto />
+      <PageHeaderSkeleton compact />
       <Container className="py-6 sm:py-8">
-        <BuscaCorpoSkeleton />
+        <SearchBodySkeleton />
       </Container>
     </div>
   );

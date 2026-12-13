@@ -6,33 +6,33 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { getRepository } from "@/lib/api";
-import { exigirSessao } from "@/lib/auth/session";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { requireSession } from "@/lib/auth/session";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
-import { EmptyState } from "@/features/painel/components/empty-state";
-import { KpiTile } from "@/features/painel/components/kpi-tile";
-import { PainelHeader } from "@/features/painel/components/painel-header";
-import { formatarDataHora } from "@/features/painel/utils";
+import { EmptyState } from "@/features/panel/components/empty-state";
+import { KpiTile } from "@/features/panel/components/kpi-tile";
+import { PanelHeader } from "@/features/panel/components/panel-header";
+import { formatDateTime } from "@/features/panel/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, { titulo: "Importação XML", noindex: true, path: "/painel/importacao" });
+  return buildMetadata(portal, { title: "Importação XML", noindex: true, path: "/painel/importacao" });
 }
 
-export default async function ImportacaoPage() {
-  const sessao = await exigirSessao("/painel/importacao");
+export default async function ImportPage() {
+  const session = await requireSession("/painel/importacao");
   const repo = await getRepository();
-  const relatorio = await repo.getRelatorioImportacao(sessao.anunciante_id);
+  const report = await repo.getImportReport(session.advertiser_id);
 
-  if (!relatorio) {
+  if (!report) {
     return (
       <div className="flex flex-col gap-6">
-        <PainelHeader titulo="Importação XML" descricao="Integre o sistema da sua imobiliária ao portal e mantenha os anúncios sincronizados automaticamente." crumbs={[{ nome: "Importação XML" }]} />
+        <PanelHeader title="Importação XML" description="Integre o sistema da sua imobiliária ao portal e mantenha os anúncios sincronizados automaticamente." crumbs={[{ name: "Importação XML" }]} />
         <EmptyState
           icon={FileCode2}
-          titulo="Sua conta ainda não tem integração XML"
-          descricao="Com a integração, os imóveis do seu sistema são importados e atualizados automaticamente, sem cadastro manual. Veja o padrão aceito e como solicitar a ativação."
-          acao={
+          title="Sua conta ainda não tem integração XML"
+          description="Com a integração, os imóveis do seu sistema são importados e atualizados automaticamente, sem cadastro manual. Veja o padrão aceito e como solicitar a ativação."
+          action={
             <Button asChild>
               <Link href="/integracao-xml">
                 Conhecer a integração XML <ArrowUpRight data-icon="inline-end" />
@@ -44,11 +44,11 @@ export default async function ImportacaoPage() {
     );
   }
 
-  const totalInvalidos = relatorio.invalidos.length;
+  const invalidTotal = report.invalid.length;
 
   return (
     <div className="flex flex-col gap-6">
-      <PainelHeader titulo="Importação XML" descricao="Resultado da última leitura do seu arquivo XML." crumbs={[{ nome: "Importação XML" }]} />
+      <PanelHeader title="Importação XML" description="Resultado da última leitura do seu arquivo XML." crumbs={[{ name: "Importação XML" }]} />
 
       <Alert>
         <Clock />
@@ -59,18 +59,18 @@ export default async function ImportacaoPage() {
       </Alert>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <KpiTile rotulo="Imóveis no XML" valor={relatorio.total_xml} icon={FileDown} />
-        <KpiTile rotulo="Válidos" valor={relatorio.validos} icon={CircleCheck} detalhe="publicados no portal" />
-        <KpiTile rotulo="Inválidos" valor={totalInvalidos} icon={CircleAlert} detalhe={totalInvalidos ? "exigem correção" : "nenhum problema"} className={totalInvalidos ? "ring-1 ring-destructive/30" : undefined} />
-        <KpiTile rotulo="Última importação" valor={relatorio.ultima_importacao ? formatarDataHora(relatorio.ultima_importacao) : "--"} icon={Clock} className="[&>span:nth-child(2)]:text-lg" />
+        <KpiTile label="Imóveis no XML" value={report.total_xml} icon={FileDown} />
+        <KpiTile label="Válidos" value={report.valid} icon={CircleCheck} detail="publicados no portal" />
+        <KpiTile label="Inválidos" value={invalidTotal} icon={CircleAlert} detail={invalidTotal ? "exigem correção" : "nenhum problema"} className={invalidTotal ? "ring-1 ring-destructive/30" : undefined} />
+        <KpiTile label="Última importação" value={report.last_import ? formatDateTime(report.last_import) : "--"} icon={Clock} className="[&>span:nth-child(2)]:text-lg" />
       </div>
 
       <Card size="sm">
         <CardContent className="flex flex-wrap items-center gap-2 text-sm">
           <Link2 className="size-4 text-muted-foreground" aria-hidden />
           <span className="text-muted-foreground">URL do XML:</span>
-          <a href={relatorio.url_xml} target="_blank" rel="noopener noreferrer" className="truncate font-medium text-brand hover:underline">
-            {relatorio.url_xml}
+          <a href={report.url_xml} target="_blank" rel="noopener noreferrer" className="truncate font-medium text-brand hover:underline">
+            {report.url_xml}
           </a>
         </CardContent>
       </Card>
@@ -87,7 +87,7 @@ export default async function ImportacaoPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {totalInvalidos === 0 ? (
+          {invalidTotal === 0 ? (
             <p className="flex items-center gap-2 text-sm text-success">
               <CircleCheck className="size-4" aria-hidden /> Todos os imóveis do XML foram importados.
             </p>
@@ -100,10 +100,10 @@ export default async function ImportacaoPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {relatorio.invalidos.map((i) => (
-                  <TableRow key={i.codigo}>
-                    <TableCell className="font-medium">{i.codigo}</TableCell>
-                    <TableCell className="whitespace-normal">{i.motivo}</TableCell>
+                {report.invalid.map((i) => (
+                  <TableRow key={i.code}>
+                    <TableCell className="font-medium">{i.code}</TableCell>
+                    <TableCell className="whitespace-normal">{i.reason}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -112,7 +112,7 @@ export default async function ImportacaoPage() {
         </CardContent>
       </Card>
 
-      {relatorio.erros.length > 0 && (
+      {report.errors.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle>Avisos da importação</CardTitle>
@@ -120,14 +120,14 @@ export default async function ImportacaoPage() {
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col gap-2">
-              {relatorio.erros.map((e, k) => (
+              {report.errors.map((e, k) => (
                 <li key={`${e.data}-${k}`} className="flex items-start gap-2 rounded-lg bg-warning/10 p-3 text-sm">
                   <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                   <div>
                     <time dateTime={e.data} className="text-xs text-muted-foreground tabular-nums">
-                      {formatarDataHora(e.data)}
+                      {formatDateTime(e.data)}
                     </time>
-                    <p>{e.mensagem}</p>
+                    <p>{e.message}</p>
                   </div>
                 </li>
               ))}

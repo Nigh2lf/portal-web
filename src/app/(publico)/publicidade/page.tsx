@@ -4,38 +4,38 @@ import { BarChart3, Megaphone, MousePointerClick, Target } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { TabelaPrecosPublicidade } from "@/features/publicidade/components/tabela-publicidade";
+import { AdvertisingPricesTable } from "@/features/advertising/components/advertising-price-table";
 import { getRepository } from "@/lib/api";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, {
-    titulo: "Publicidade",
-    descricao: `Anuncie sua marca no ${portal.nome}: banners na home, na lista e no detalhe dos imóveis. Tabela de preços e formatos.`,
+  return buildMetadata(portal, {
+    title: "Publicidade",
+    description: `Anuncie sua marca no ${portal.name}: banners na home, na lista e no detalhe dos imóveis. Tabela de preços e formatos.`,
     path: "/publicidade",
   });
 }
 
-const vantagens = [
-  { icone: Target, titulo: "Público segmentado", texto: "Pessoas comprando, vendendo ou alugando imóveis na região." },
-  { icone: MousePointerClick, titulo: "Cliques medidos", texto: "Cada clique no banner é registrado e redirecionado para o seu site." },
-  { icone: BarChart3, titulo: "Relatório mensal", texto: "Você recebe o desempenho da campanha todo mês." },
+const advantages = [
+  { icon: Target, title: "Público segmentado", text: "Pessoas comprando, vendendo ou alugando imóveis na região." },
+  { icon: MousePointerClick, title: "Cliques medidos", text: "Cada clique no banner é registrado e redirecionado para o seu site." },
+  { icon: BarChart3, title: "Relatório mensal", text: "Você recebe o desempenho da campanha todo mês." },
 ];
 
-export default async function PublicidadePage() {
+export default async function AdvertisingPage() {
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
-  const tabela = await repo.getTabelaPublicidade();
+  const table = await repo.getAdvertisingPriceTable();
 
   return (
     <>
       <PageHeader
-        titulo="Publicidade"
-        subtitulo={`Coloque sua marca diante de quem está decidindo onde morar em ${portal.cidade_principal_nome}.`}
-        crumbs={[{ nome: "Publicidade" }]}
-        acoes={
+        title="Publicidade"
+        subtitle={`Coloque sua marca diante de quem está decidindo onde morar em ${portal.main_city_name}.`}
+        crumbs={[{ name: "Publicidade" }]}
+        actions={
           <Button asChild>
             <Link href="/contato?assunto=Publicidade%20no%20portal">
               <Megaphone data-icon="inline-start" />
@@ -46,13 +46,13 @@ export default async function PublicidadePage() {
       />
       <Container className="py-10 sm:py-14">
         <ul className="grid gap-5 sm:grid-cols-3">
-          {vantagens.map((v) => (
-            <li key={v.titulo} className="card-elevated p-5">
+          {advantages.map((v) => (
+            <li key={v.title} className="card-elevated p-5">
               <span className="flex size-10 items-center justify-center rounded-lg bg-brand-soft text-brand">
-                <v.icone className="size-5" aria-hidden />
+                <v.icon className="size-5" aria-hidden />
               </span>
-              <h2 className="mt-4 font-semibold">{v.titulo}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{v.texto}</p>
+              <h2 className="mt-4 font-semibold">{v.title}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{v.text}</p>
             </li>
           ))}
         </ul>
@@ -62,7 +62,7 @@ export default async function PublicidadePage() {
             Formatos e valores
           </h2>
           <p className="mt-1 mb-6 text-muted-foreground">Banners para construtoras, financeiras, lojas de decoração, seguradoras e serviços ligados ao lar. Imagens em JPG ou PNG, link para o seu site.</p>
-          <TabelaPrecosPublicidade itens={tabela} />
+          <AdvertisingPricesTable items={table} />
           <p className="mt-3 text-xs text-muted-foreground">* Valores mensais. Pacotes trimestrais e semestrais com desconto. Consulte disponibilidade das posições.</p>
         </section>
 
@@ -83,7 +83,7 @@ export default async function PublicidadePage() {
           </div>
         </section>
       </Container>
-      <JsonLd data={breadcrumbJsonLd(portal, [{ nome: "Início", href: "/" }, { nome: "Publicidade", href: "/publicidade" }])} />
+      <JsonLd data={breadcrumbJsonLd(portal, [{ name: "Início", href: "/" }, { name: "Publicidade", href: "/publicidade" }])} />
     </>
   );
 }

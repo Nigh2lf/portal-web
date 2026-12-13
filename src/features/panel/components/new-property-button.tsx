@@ -2,12 +2,12 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { UsoPlano } from "@/lib/api/types";
+import type { PlanUsage } from "@/lib/api/types";
 
 /** Botão "Novo imóvel"; desabilitado (com explicação) quando a cota do plano foi atingida. */
-export function NovoImovelBotao({ uso, className }: { uso: UsoPlano; className?: string }) {
-  const limiteAtingido = uso.imoveis_usados >= uso.plano.imoveis;
-  if (!limiteAtingido) {
+export function NewPropertyButton({ usage, className }: { usage: PlanUsage; className?: string }) {
+  const limitReached = usage.properties_used >= usage.plan.properties;
+  if (!limitReached) {
     return (
       <Button asChild className={`bg-cta text-cta-foreground hover:bg-cta/90 ${className ?? ""}`}>
         <Link href="/painel/imoveis/novo">
@@ -26,7 +26,7 @@ export function NovoImovelBotao({ uso, className }: { uso: UsoPlano; className?:
         </span>
       </TooltipTrigger>
       <TooltipContent id="dica-limite-imoveis" side="bottom">
-        Você atingiu o limite de {uso.plano.imoveis} {uso.plano.imoveis === 1 ? "imóvel ativo" : "imóveis ativos"} do {uso.plano.nome}. Desative um imóvel ou mude de plano.
+        Você atingiu o limite de {usage.plan.properties} {usage.plan.properties === 1 ? "imóvel ativo" : "imóveis ativos"} do {usage.plan.name}. Desative um imóvel ou mude de plano.
       </TooltipContent>
     </Tooltip>
   );

@@ -1,59 +1,59 @@
 import type {
-  Anunciante,
-  AnuncianteResumo,
-  Bairro,
-  BuscaFiltros,
-  BuscaResultado,
-  CadastroPayload,
-  Cidade,
-  ContatarAnunciantePayload,
-  ContatoPayload,
-  Dica,
-  Encomenda,
-  EncomendaPayload,
-  EstatisticaMensal,
-  EstatisticaPeriodo,
-  BairroMaisAnunciado,
-  HomeDados,
-  HomeTopo,
-  Imovel,
-  ImovelFoto,
-  ImovelPayload,
-  ImovelResumo,
-  ImovelTipo,
-  Infraestrutura,
+  Advertiser,
+  AdvertiserSummary,
+  Neighborhood,
+  SearchFilters,
+  SearchResult,
+  SignupPayload,
+  City,
+  InquiryPayload,
+  ContactPayload,
+  Tip,
+  PropertyRequest,
+  PropertyRequestPayload,
+  MonthlyStatistic,
+  PeriodStatistic,
+  MostListedNeighborhood,
+  HomeData,
+  HomeTop,
+  Property,
+  PropertyPhoto,
+  PropertyPayload,
+  PropertySummary,
+  PropertyType,
+  Amenity,
   LeadSitePayload,
-  Mensagem,
-  Objetivo,
-  Paginado,
-  PerfilPayload,
-  PesquisaPopular,
-  Plano,
+  Message,
+  Goal,
+  Paginated,
+  ProfilePayload,
+  PopularSearch,
+  Plan,
   Portal,
   Post,
-  Publicidade,
-  RelatorioImportacao,
-  ResultadoAcao,
-  SessaoUsuario,
-  TabelaPublicidade,
-  UsoPlano,
+  Advertisement,
+  ImportReport,
+  ActionResult,
+  UserSession,
+  AdvertisingPriceTable,
+  PlanUsage,
 } from "./types";
 
-export interface ImovelDetalhe {
-  imovel: Imovel;
-  anunciante: AnuncianteResumo;
-  links_relacionados: PesquisaPopular[];
+export interface PropertyDetail {
+  property: Property;
+  advertiser: AdvertiserSummary;
+  links_relacionados: PopularSearch[];
 }
 
-export interface FiltrosMeusImoveis {
-  busca?: string;
-  objetivo?: Objetivo;
-  tipo?: string;
-  cidade?: string;
-  bairro?: string;
+export interface MyPropertiesFilters {
+  search?: string;
+  goal?: Goal;
+  type?: string;
+  city?: string;
+  neighborhood?: string;
   status?: "ativo" | "inativo" | "rascunho";
-  pagina: number;
-  por_pagina: number;
+  page: number;
+  per_page: number;
 }
 
 /**
@@ -64,73 +64,73 @@ export interface PortalRepository {
   // Portal / tenant
   getPortalByHost(host: string): Promise<Portal | null>;
   getPortalBySlug(slug: string): Promise<Portal | null>;
-  listPortais(): Promise<Portal[]>;
+  listPortals(): Promise<Portal[]>;
 
   // Catálogos
-  listCidades(portalId: string): Promise<Cidade[]>;
-  listBairros(opts: { cidadeId?: string; cidadeSlug?: string; portalId?: string; anuncianteId?: string; comImoveis?: boolean }): Promise<Bairro[]>;
-  listTipos(): Promise<ImovelTipo[]>;
-  listInfraestruturas(): Promise<Infraestrutura[]>;
-  listPlanos(): Promise<Plano[]>;
-  getTabelaPublicidade(): Promise<TabelaPublicidade[]>;
+  listCities(portalId: string): Promise<City[]>;
+  listNeighborhoods(opts: { cityId?: string; citySlug?: string; portalId?: string; advertiserId?: string; withProperties?: boolean }): Promise<Neighborhood[]>;
+  listTypes(): Promise<PropertyType[]>;
+  listAmenities(): Promise<Amenity[]>;
+  listPlans(): Promise<Plan[]>;
+  getAdvertisingPriceTable(): Promise<AdvertisingPriceTable[]>;
 
   // Público
-  getHome(portalId: string): Promise<HomeDados>;
-  getHomeTopo(portalId: string): Promise<HomeTopo>;
-  listDestaques(portalId: string): Promise<ImovelResumo[]>;
-  listBairrosMaisAnunciados(portalId: string): Promise<BairroMaisAnunciado[]>;
-  listRelacionados(portalId: string, slugOuId: string): Promise<ImovelResumo[]>;
+  getHome(portalId: string): Promise<HomeData>;
+  getHomeTop(portalId: string): Promise<HomeTop>;
+  listFeatured(portalId: string): Promise<PropertySummary[]>;
+  listMostListedNeighborhoods(portalId: string): Promise<MostListedNeighborhood[]>;
+  listRelated(portalId: string, slugOrId: string): Promise<PropertySummary[]>;
   /** Fotos do imóvel, capa primeiro: o card da listagem busca só quando o visitante passa as fotos. */
-  listPropertyPhotos(portalId: string, slugOuId: string): Promise<ImovelFoto[]>;
-  buscarImoveis(portalId: string, filtros: BuscaFiltros): Promise<BuscaResultado>;
-  getImovel(portalId: string, slugOuId: string, opts?: { preview?: boolean; anuncianteId?: string }): Promise<ImovelDetalhe | null>;
-  listImoveisPorIds(portalId: string, ids: string[]): Promise<ImovelResumo[]>;
-  listAnunciantes(portalId: string): Promise<{ imobiliarias: AnuncianteResumo[]; corretores: AnuncianteResumo[] }>;
-  getAnunciantePublico(portalId: string, slug: string): Promise<AnuncianteResumo | null>;
-  listPosts(pagina: number, porPagina?: number): Promise<Paginado<Post>>;
+  listPropertyPhotos(portalId: string, slugOrId: string): Promise<PropertyPhoto[]>;
+  searchProperties(portalId: string, filters: SearchFilters): Promise<SearchResult>;
+  getProperty(portalId: string, slugOrId: string, opts?: { preview?: boolean; advertiserId?: string }): Promise<PropertyDetail | null>;
+  listPropertiesByIds(portalId: string, ids: string[]): Promise<PropertySummary[]>;
+  listAdvertisers(portalId: string): Promise<{ imobiliarias: AdvertiserSummary[]; corretores: AdvertiserSummary[] }>;
+  getPublicAdvertiser(portalId: string, slug: string): Promise<AdvertiserSummary | null>;
+  listPosts(page: number, perPage?: number): Promise<Paginated<Post>>;
   getPost(slug: string): Promise<Post | null>;
-  listDicas(): Promise<Dica[]>;
-  getPublicidade(portalId: string, categoria: Publicidade["categoria"]): Promise<Publicidade | null>;
-  getPesquisasPopulares(portalId: string, limite?: number): Promise<PesquisaPopular[]>;
-  registrarClique(input: { imovelId?: string; anuncianteId: string; tipo: "telefone" | "whatsapp" }): Promise<void>;
-  registrarCliquePublicidade(publicidadeId: string): Promise<string | null>;
+  listTips(): Promise<Tip[]>;
+  getAdvertisement(portalId: string, category: Advertisement["category"]): Promise<Advertisement | null>;
+  getPopularSearches(portalId: string, limit?: number): Promise<PopularSearch[]>;
+  recordClick(input: { propertyId?: string; advertiserId: string; type: "telefone" | "whatsapp" }): Promise<void>;
+  recordAdvertisementClick(advertisementId: string): Promise<string | null>;
 
   // Formulários públicos
-  enviarContato(portalId: string, payload: ContatoPayload): Promise<ResultadoAcao>;
-  contatarAnunciante(portalId: string, payload: ContatarAnunciantePayload): Promise<ResultadoAcao>;
-  enviarEncomenda(portalId: string, payload: EncomendaPayload): Promise<ResultadoAcao>;
-  enviarLeadSite(portalId: string, payload: LeadSitePayload): Promise<ResultadoAcao>;
+  sendContact(portalId: string, payload: ContactPayload): Promise<ActionResult>;
+  sendInquiry(portalId: string, payload: InquiryPayload): Promise<ActionResult>;
+  sendPropertyRequest(portalId: string, payload: PropertyRequestPayload): Promise<ActionResult>;
+  sendLeadSite(portalId: string, payload: LeadSitePayload): Promise<ActionResult>;
 
   // Conta
-  login(email: string, senha: string): Promise<ResultadoAcao<SessaoUsuario>>;
-  cadastrar(portalId: string, payload: CadastroPayload): Promise<ResultadoAcao<SessaoUsuario>>;
+  login(email: string, password: string): Promise<ActionResult<UserSession>>;
+  signUp(portalId: string, payload: SignupPayload): Promise<ActionResult<UserSession>>;
   /** `siteUrl`: site em que o visitante está; o link do e-mail volta para ele. */
-  recuperarSenha(email: string, siteUrl?: string): Promise<ResultadoAcao>;
-  redefinirSenha(email: string, hash: string, novaSenha: string): Promise<ResultadoAcao>;
-  alterarSenha(anuncianteId: string, atual: string, nova: string): Promise<ResultadoAcao>;
-  getSessaoPorAnunciante(anuncianteId: string): Promise<SessaoUsuario | null>;
-  /** Modo API: sessão a partir do access token; modo mock delega a `getSessaoPorAnunciante`. */
-  getSessaoAtual(accessToken: string | null, anuncianteId: string | null): Promise<SessaoUsuario | null>;
+  recoverPassword(email: string, siteUrl?: string): Promise<ActionResult>;
+  resetPassword(email: string, hash: string, newPassword: string): Promise<ActionResult>;
+  changePassword(advertiserId: string, current: string, newPassword: string): Promise<ActionResult>;
+  getSessionByAdvertiser(advertiserId: string): Promise<UserSession | null>;
+  /** Modo API: sessão a partir do access token; modo mock delega a `getSessionByAdvertiser`. */
+  getCurrentSession(accessToken: string | null, advertiserId: string | null): Promise<UserSession | null>;
   /** Modo API: invalida o refresh token no backend. */
-  encerrarSessao(refreshToken: string | null): Promise<void>;
+  endSession(refreshToken: string | null): Promise<void>;
 
   // Painel
-  getAnunciante(anuncianteId: string): Promise<Anunciante | null>;
-  atualizarPerfil(anuncianteId: string, payload: PerfilPayload): Promise<ResultadoAcao<Anunciante>>;
-  getUsoPlano(anuncianteId: string): Promise<UsoPlano>;
-  listMeusImoveis(anuncianteId: string, filtros: FiltrosMeusImoveis): Promise<Paginado<Imovel>>;
-  getMeuImovel(anuncianteId: string, imovelId: string): Promise<Imovel | null>;
-  criarImovel(anuncianteId: string, payload: ImovelPayload): Promise<ResultadoAcao<Imovel>>;
-  atualizarImovel(anuncianteId: string, imovelId: string, payload: ImovelPayload): Promise<ResultadoAcao<Imovel>>;
-  excluirImovel(anuncianteId: string, imovelId: string): Promise<ResultadoAcao>;
-  adicionarFotos(anuncianteId: string, imovelId: string, urls: string[]): Promise<ResultadoAcao<Imovel>>;
-  removerFoto(anuncianteId: string, imovelId: string, fotoId: string): Promise<ResultadoAcao<Imovel>>;
-  removerTodasFotos(anuncianteId: string, imovelId: string): Promise<ResultadoAcao<Imovel>>;
-  definirFotoPrincipal(anuncianteId: string, imovelId: string, fotoId: string): Promise<ResultadoAcao<Imovel>>;
-  reordenarFotos(anuncianteId: string, imovelId: string, fotoIds: string[]): Promise<ResultadoAcao<Imovel>>;
-  listMensagens(anuncianteId: string, opts: { inicio?: string; fim?: string; pagina: number; por_pagina: number }): Promise<Paginado<Mensagem>>;
-  listEncomendasRecebidas(anuncianteId: string): Promise<Encomenda[]>;
-  getEstatisticasMensais(anuncianteId: string, meses?: number): Promise<EstatisticaMensal[]>;
-  getEstatisticasPeriodo(anuncianteId: string, inicio: string, fim: string): Promise<EstatisticaPeriodo>;
-  getRelatorioImportacao(anuncianteId: string): Promise<RelatorioImportacao | null>;
+  getAdvertiser(advertiserId: string): Promise<Advertiser | null>;
+  updateProfile(advertiserId: string, payload: ProfilePayload): Promise<ActionResult<Advertiser>>;
+  getPlanUsage(advertiserId: string): Promise<PlanUsage>;
+  listMyProperties(advertiserId: string, filters: MyPropertiesFilters): Promise<Paginated<Property>>;
+  getMyProperty(advertiserId: string, propertyId: string): Promise<Property | null>;
+  createProperty(advertiserId: string, payload: PropertyPayload): Promise<ActionResult<Property>>;
+  updateProperty(advertiserId: string, propertyId: string, payload: PropertyPayload): Promise<ActionResult<Property>>;
+  deleteProperty(advertiserId: string, propertyId: string): Promise<ActionResult>;
+  addPhotos(advertiserId: string, propertyId: string, urls: string[]): Promise<ActionResult<Property>>;
+  removePhoto(advertiserId: string, propertyId: string, photoId: string): Promise<ActionResult<Property>>;
+  removeAllPhotos(advertiserId: string, propertyId: string): Promise<ActionResult<Property>>;
+  setMainPhoto(advertiserId: string, propertyId: string, photoId: string): Promise<ActionResult<Property>>;
+  reorderPhotos(advertiserId: string, propertyId: string, photoIds: string[]): Promise<ActionResult<Property>>;
+  listMessages(advertiserId: string, opts: { start?: string; end?: string; page: number; per_page: number }): Promise<Paginated<Message>>;
+  listReceivedPropertyRequests(advertiserId: string): Promise<PropertyRequest[]>;
+  getMonthlyStatistics(advertiserId: string, months?: number): Promise<MonthlyStatistic[]>;
+  getPeriodStatistics(advertiserId: string, start: string, end: string): Promise<PeriodStatistic>;
+  getImportReport(advertiserId: string): Promise<ImportReport | null>;
 }

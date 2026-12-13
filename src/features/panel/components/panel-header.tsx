@@ -2,21 +2,21 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export interface CrumbPainel {
-  nome: string;
+export interface PanelCrumb {
+  name: string;
   href?: string;
 }
 
 interface Props {
-  titulo: string;
-  descricao?: React.ReactNode;
-  crumbs?: CrumbPainel[];
-  acoes?: React.ReactNode;
+  title: string;
+  description?: React.ReactNode;
+  crumbs?: PanelCrumb[];
+  actions?: React.ReactNode;
   className?: string;
 }
 
 /** Cabeçalho das páginas do painel: trilha, título, descrição e ações à direita. */
-export function PainelHeader({ titulo, descricao, crumbs = [], acoes, className }: Props) {
+export function PanelHeader({ title, description, crumbs = [], actions, className }: Props) {
   return (
     <header className={cn("flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="min-w-0">
@@ -29,15 +29,15 @@ export function PainelHeader({ titulo, descricao, crumbs = [], acoes, className 
                 </Link>
               </li>
               {crumbs.map((c, i) => (
-                <li key={`${c.nome}-${i}`} className="flex items-center gap-1">
+                <li key={`${c.name}-${i}`} className="flex items-center gap-1">
                   <ChevronRight className="size-3" aria-hidden />
                   {c.href ? (
                     <Link href={c.href} className="hover:text-foreground">
-                      {c.nome}
+                      {c.name}
                     </Link>
                   ) : (
                     <span className="text-foreground" aria-current="page">
-                      {c.nome}
+                      {c.name}
                     </span>
                   )}
                 </li>
@@ -45,10 +45,10 @@ export function PainelHeader({ titulo, descricao, crumbs = [], acoes, className 
             </ol>
           </nav>
         )}
-        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{titulo}</h1>
-        {descricao && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{descricao}</p>}
+        <h1 className="text-2xl font-bold text-foreground sm:text-3xl">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
       </div>
-      {acoes && <div className="flex shrink-0 flex-wrap gap-2">{acoes}</div>}
+      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
     </header>
   );
 }

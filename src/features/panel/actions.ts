@@ -3,188 +3,188 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getRepository } from "@/lib/api";
-import type { Bairro, ResultadoAcao } from "@/lib/api/types";
-import { getSessao } from "@/lib/auth/session";
-import { formParaPayload, imovelSchema, payloadDeImovel, perfilSchema, senhaSchema, type ImovelFormValues, type PerfilFormValues, type SenhaFormValues } from "./schemas";
+import type { Neighborhood, ActionResult } from "@/lib/api/types";
+import { getSession } from "@/lib/auth/session";
+import { formParaPayload, propertySchema, propertyPayload, profileSchema, passwordSchema, type PropertyFormValues, type ProfileFormValues, type PasswordFormValues } from "./schemas";
 
-const NAO_AUTENTICADO: ResultadoAcao<never> = { ok: false, mensagem: "Sua sessão expirou. Entre novamente." };
+const NOT_AUTHENTICATED: ActionResult<never> = { ok: false, message: "Sua sessão expirou. Entre novamente." };
 
-function errosDoZod(issues: Array<{ path: PropertyKey[]; message: string }>): Record<string, string[]> {
-  const erros: Record<string, string[]> = {};
+function zodErrors(issues: Array<{ path: PropertyKey[]; message: string }>): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
   for (const i of issues) {
-    const chave = String(i.path[0] ?? "_");
-    (erros[chave] ??= []).push(i.message);
+    const key = String(i.path[0] ?? "_");
+    (errors[key] ??= []).push(i.message);
   }
-  return erros;
+  return errors;
 }
 
-function revalidarPainel(imovelId?: string) {
+function revalidatePanel(propertyId?: string) {
   revalidatePath("/painel");
   revalidatePath("/painel/imoveis");
-  if (imovelId) {
-    revalidatePath(`/painel/imoveis/${imovelId}/editar`);
-    revalidatePath(`/painel/imoveis/${imovelId}/fotos`);
+  if (propertyId) {
+    revalidatePath(`/painel/imoveis/${propertyId}/editar`);
+    revalidatePath(`/painel/imoveis/${propertyId}/fotos`);
   }
 }
 
-function limpar(v: string | undefined) {
+function clear(v: string | undefined) {
   const t = v?.trim();
   return t ? t : null;
 }
 
 // ---------------------------------------------------------------- perfil
-export async function atualizarPerfilAction(valores: PerfilFormValues): Promise<ResultadoAcao> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
-  const parsed = perfilSchema.safeParse(valores);
-  if (!parsed.success) return { ok: false, mensagem: "Verifique os campos destacados.", erros: errosDoZod(parsed.error.issues) };
+export async function updateProfileAction(values: ProfileFormValues): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
+  const parsed = profileSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, message: "Verifique os campos destacados.", errors: zodErrors(parsed.error.issues) };
   const v = parsed.data;
   const repo = await getRepository();
-  const proprietario = sessao.tipo === "proprietario";
-  const atual = await repo.getAnunciante(sessao.anunciante_id);
-  const r = await repo.atualizarPerfil(sessao.anunciante_id, {
-    nome: v.nome,
+  const owner = session.type === "proprietario";
+  const current = await repo.getAdvertiser(session.advertiser_id);
+  const r = await repo.updateProfile(session.advertiser_id, {
+    name: v.name,
     email: v.email,
-    telefone: v.telefone,
-    telefone2: limpar(v.telefone2),
-    whatsapp: limpar(v.whatsapp),
+    phone: v.phone,
+    phone2: clear(v.phone2),
+    whatsapp: clear(v.whatsapp),
     // Proprietário não edita estes campos: preserva o que já existe.
-    contato: proprietario ? (atual?.contato ?? null) : limpar(v.contato),
-    site: proprietario ? (atual?.site ?? null) : limpar(v.site),
-    endereco: proprietario ? (atual?.endereco ?? null) : limpar(v.endereco),
-    creci: proprietario ? (atual?.creci ?? null) : limpar(v.creci),
+    contact: owner ? (current?.contact ?? null) : clear(v.contact),
+    site: owner ? (current?.site ?? null) : clear(v.site),
+    address: owner ? (current?.address ?? null) : clear(v.address),
+    creci: owner ? (current?.creci ?? null) : clear(v.creci),
   });
   if (r.ok) {
     revalidatePath("/painel/perfil");
     revalidatePath("/painel", "layout");
   }
-  return { ok: r.ok, mensagem: r.mensagem, erros: r.erros };
+  return { ok: r.ok, message: r.message, errors: r.errors };
 }
 
 // ---------------------------------------------------------------- senha
-export async function alterarSenhaAction(valores: SenhaFormValues): Promise<ResultadoAcao> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
-  const parsed = senhaSchema.safeParse(valores);
-  if (!parsed.success) return { ok: false, mensagem: "Verifique os campos destacados.", erros: errosDoZod(parsed.error.issues) };
+export async function changePasswordAction(values: PasswordFormValues): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
+  const parsed = passwordSchema.safeParse(values);
+  if (!parsed.success) return { ok: false, message: "Verifique os campos destacados.", errors: zodErrors(parsed.error.issues) };
   const repo = await getRepository();
-  return repo.alterarSenha(sessao.anunciante_id, parsed.data.senha_atual, parsed.data.senha_nova);
+  return repo.changePassword(session.advertiser_id, parsed.data.current_password, parsed.data.new_password);
 }
 
 // ---------------------------------------------------------------- catálogos
-export async function listarBairrosPainel(cidadeId: string): Promise<Bairro[]> {
-  const sessao = await getSessao();
-  if (!sessao || !cidadeId) return [];
+export async function listPanelNeighborhoods(cityId: string): Promise<Neighborhood[]> {
+  const session = await getSession();
+  if (!session || !cityId) return [];
   const repo = await getRepository();
-  return repo.listBairros({ cidadeId });
+  return repo.listNeighborhoods({ cityId });
 }
 
 // ---------------------------------------------------------------- imóveis
-export async function criarImovelAction(valores: ImovelFormValues): Promise<ResultadoAcao<{ id: string }>> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
-  const parsed = imovelSchema.safeParse(valores);
-  if (!parsed.success) return { ok: false, mensagem: "Verifique os campos destacados.", erros: errosDoZod(parsed.error.issues) };
+export async function createPropertyAction(values: PropertyFormValues): Promise<ActionResult<{ id: string }>> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
+  const parsed = propertySchema.safeParse(values);
+  if (!parsed.success) return { ok: false, message: "Verifique os campos destacados.", errors: zodErrors(parsed.error.issues) };
   const repo = await getRepository();
-  const r = await repo.criarImovel(sessao.anunciante_id, formParaPayload(parsed.data));
-  if (!r.ok || !r.dados) return { ok: false, mensagem: r.mensagem, erros: r.erros };
-  revalidarPainel(r.dados.id);
-  redirect(`/painel/imoveis/${r.dados.id}/fotos?novo=1`);
+  const r = await repo.createProperty(session.advertiser_id, formParaPayload(parsed.data));
+  if (!r.ok || !r.data) return { ok: false, message: r.message, errors: r.errors };
+  revalidatePanel(r.data.id);
+  redirect(`/painel/imoveis/${r.data.id}/fotos?novo=1`);
 }
 
-export async function atualizarImovelAction(imovelId: string, valores: ImovelFormValues): Promise<ResultadoAcao<{ id: string }>> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
-  const parsed = imovelSchema.safeParse(valores);
-  if (!parsed.success) return { ok: false, mensagem: "Verifique os campos destacados.", erros: errosDoZod(parsed.error.issues) };
+export async function updatePropertyAction(propertyId: string, values: PropertyFormValues): Promise<ActionResult<{ id: string }>> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
+  const parsed = propertySchema.safeParse(values);
+  if (!parsed.success) return { ok: false, message: "Verifique os campos destacados.", errors: zodErrors(parsed.error.issues) };
   const repo = await getRepository();
-  const r = await repo.atualizarImovel(sessao.anunciante_id, imovelId, formParaPayload(parsed.data));
-  if (!r.ok || !r.dados) return { ok: false, mensagem: r.mensagem, erros: r.erros };
-  revalidarPainel(imovelId);
-  return { ok: true, mensagem: r.mensagem ?? "Imóvel atualizado.", dados: { id: r.dados.id } };
+  const r = await repo.updateProperty(session.advertiser_id, propertyId, formParaPayload(parsed.data));
+  if (!r.ok || !r.data) return { ok: false, message: r.message, errors: r.errors };
+  revalidatePanel(propertyId);
+  return { ok: true, message: r.message ?? "Imóvel atualizado.", data: { id: r.data.id } };
 }
 
 /** Ativa/desativa mantendo os demais dados do imóvel. */
-export async function alternarAtivoAction(imovelId: string): Promise<ResultadoAcao<{ ativo: boolean }>> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
+export async function toggleActiveAction(propertyId: string): Promise<ActionResult<{ active: boolean }>> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
   const repo = await getRepository();
-  const atual = await repo.getMeuImovel(sessao.anunciante_id, imovelId);
-  if (!atual) return { ok: false, mensagem: "Imóvel não encontrado." };
-  const payload = payloadDeImovel(atual);
-  payload.ativo = !atual.ativo;
+  const current = await repo.getMyProperty(session.advertiser_id, propertyId);
+  if (!current) return { ok: false, message: "Imóvel não encontrado." };
+  const payload = propertyPayload(current);
+  payload.active = !current.active;
   // Imóvel inativo não ocupa cota de destaque.
-  if (!payload.ativo) payload.tipo_anuncio = "normal";
-  const r = await repo.atualizarImovel(sessao.anunciante_id, imovelId, payload);
+  if (!payload.active) payload.ad_type = "normal";
+  const r = await repo.updateProperty(session.advertiser_id, propertyId, payload);
   if (!r.ok) {
-    const motivo = r.erros ? Object.values(r.erros).flat().join(" ") : r.mensagem;
-    return { ok: false, mensagem: motivo || "Não foi possível alterar o status." };
+    const reason = r.errors ? Object.values(r.errors).flat().join(" ") : r.message;
+    return { ok: false, message: reason || "Não foi possível alterar o status." };
   }
-  revalidarPainel(imovelId);
-  return { ok: true, mensagem: payload.ativo ? "Imóvel ativado." : "Imóvel desativado.", dados: { ativo: payload.ativo } };
+  revalidatePanel(propertyId);
+  return { ok: true, message: payload.active ? "Imóvel ativado." : "Imóvel desativado.", data: { active: payload.active } };
 }
 
-export async function excluirImovelAction(imovelId: string): Promise<ResultadoAcao> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
+export async function deletePropertyAction(propertyId: string): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
   const repo = await getRepository();
-  const r = await repo.excluirImovel(sessao.anunciante_id, imovelId);
-  if (r.ok) revalidarPainel(imovelId);
+  const r = await repo.deleteProperty(session.advertiser_id, propertyId);
+  if (r.ok) revalidatePanel(propertyId);
   return r;
 }
 
 // ---------------------------------------------------------------- fotos
-const MAX_FOTO_BYTES = 5 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
-export async function adicionarFotosAction(imovelId: string, urls: string[]): Promise<ResultadoAcao<{ total: number }>> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
-  if (!Array.isArray(urls) || urls.length === 0) return { ok: false, mensagem: "Selecione ao menos uma imagem." };
+export async function addPhotosAction(propertyId: string, urls: string[]): Promise<ActionResult<{ total: number }>> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
+  if (!Array.isArray(urls) || urls.length === 0) return { ok: false, message: "Selecione ao menos uma imagem." };
   for (const u of urls) {
-    if (typeof u !== "string" || !/^data:image\/(jpeg|jpg|png|gif|webp);base64,/i.test(u)) return { ok: false, mensagem: "Formato de imagem não suportado. Use JPG, PNG, GIF ou WebP." };
+    if (typeof u !== "string" || !/^data:image\/(jpeg|jpg|png|gif|webp);base64,/i.test(u)) return { ok: false, message: "Formato de imagem não suportado. Use JPG, PNG, GIF ou WebP." };
     // base64 ~ 4/3 do tamanho real
-    if (u.length * 0.75 > MAX_FOTO_BYTES) return { ok: false, mensagem: "Cada foto deve ter no máximo 5 MB." };
+    if (u.length * 0.75 > MAX_PHOTO_BYTES) return { ok: false, message: "Cada foto deve ter no máximo 5 MB." };
   }
   const repo = await getRepository();
-  const r = await repo.adicionarFotos(sessao.anunciante_id, imovelId, urls);
-  if (!r.ok || !r.dados) return { ok: false, mensagem: r.mensagem, erros: r.erros };
-  revalidarPainel(imovelId);
-  return { ok: true, mensagem: `${urls.length === 1 ? "1 foto adicionada" : `${urls.length} fotos adicionadas`}.`, dados: { total: r.dados.fotos.length } };
+  const r = await repo.addPhotos(session.advertiser_id, propertyId, urls);
+  if (!r.ok || !r.data) return { ok: false, message: r.message, errors: r.errors };
+  revalidatePanel(propertyId);
+  return { ok: true, message: `${urls.length === 1 ? "1 foto adicionada" : `${urls.length} fotos adicionadas`}.`, data: { total: r.data.photos.length } };
 }
 
-export async function removerFotoAction(imovelId: string, fotoId: string): Promise<ResultadoAcao> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
+export async function removePhotoAction(propertyId: string, photoId: string): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
   const repo = await getRepository();
-  const r = await repo.removerFoto(sessao.anunciante_id, imovelId, fotoId);
-  if (r.ok) revalidarPainel(imovelId);
-  return { ok: r.ok, mensagem: r.ok ? "Foto removida." : r.mensagem };
+  const r = await repo.removePhoto(session.advertiser_id, propertyId, photoId);
+  if (r.ok) revalidatePanel(propertyId);
+  return { ok: r.ok, message: r.ok ? "Foto removida." : r.message };
 }
 
-export async function removerTodasFotosAction(imovelId: string): Promise<ResultadoAcao> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
+export async function removeAllPhotosAction(propertyId: string): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
   const repo = await getRepository();
-  const r = await repo.removerTodasFotos(sessao.anunciante_id, imovelId);
-  if (r.ok) revalidarPainel(imovelId);
-  return { ok: r.ok, mensagem: r.ok ? "Todas as fotos foram removidas." : r.mensagem };
+  const r = await repo.removeAllPhotos(session.advertiser_id, propertyId);
+  if (r.ok) revalidatePanel(propertyId);
+  return { ok: r.ok, message: r.ok ? "Todas as fotos foram removidas." : r.message };
 }
 
-export async function definirFotoPrincipalAction(imovelId: string, fotoId: string): Promise<ResultadoAcao> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
+export async function setMainPhotoAction(propertyId: string, photoId: string): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
   const repo = await getRepository();
-  const r = await repo.definirFotoPrincipal(sessao.anunciante_id, imovelId, fotoId);
-  if (r.ok) revalidarPainel(imovelId);
-  return { ok: r.ok, mensagem: r.ok ? "Foto principal definida." : r.mensagem };
+  const r = await repo.setMainPhoto(session.advertiser_id, propertyId, photoId);
+  if (r.ok) revalidatePanel(propertyId);
+  return { ok: r.ok, message: r.ok ? "Foto principal definida." : r.message };
 }
 
-export async function reordenarFotosAction(imovelId: string, fotoIds: string[]): Promise<ResultadoAcao> {
-  const sessao = await getSessao();
-  if (!sessao) return NAO_AUTENTICADO;
-  if (!Array.isArray(fotoIds) || fotoIds.some((id) => typeof id !== "string")) return { ok: false, mensagem: "Ordem inválida." };
+export async function reorderPhotosAction(propertyId: string, photoIds: string[]): Promise<ActionResult> {
+  const session = await getSession();
+  if (!session) return NOT_AUTHENTICATED;
+  if (!Array.isArray(photoIds) || photoIds.some((id) => typeof id !== "string")) return { ok: false, message: "Ordem inválida." };
   const repo = await getRepository();
-  const r = await repo.reordenarFotos(sessao.anunciante_id, imovelId, fotoIds);
-  if (r.ok) revalidarPainel(imovelId);
-  return { ok: r.ok, mensagem: r.ok ? "Ordem atualizada." : r.mensagem };
+  const r = await repo.reorderPhotos(session.advertiser_id, propertyId, photoIds);
+  if (r.ok) revalidatePanel(propertyId);
+  return { ok: r.ok, message: r.ok ? "Ordem atualizada." : r.message };
 }

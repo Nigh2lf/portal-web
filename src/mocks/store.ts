@@ -1,56 +1,56 @@
-import type { Anunciante, Encomenda, Imovel, Mensagem } from "@/lib/api/types";
-import { criarRandom, dataAtras, uuidFake } from "./random";
-import { ANUNCIANTES } from "./data/anunciantes";
-import { gerarImoveis } from "./data/imoveis";
+import type { Advertiser, PropertyRequest, Property, Message } from "@/lib/api/types";
+import { createRandom, dateAgo, uuidFake } from "./random";
+import { ADVERTISERS } from "./data/advertisers";
+import { generateProperties } from "./data/properties";
 
-export interface ContatoRegistro {
+export interface ContactRecord {
   id: string;
   portal_id: string;
-  nome: string;
+  name: string;
   email: string;
-  telefone: string;
-  assunto: string;
-  mensagem: string;
-  criado_em: string;
+  phone: string;
+  subject: string;
+  message: string;
+  created_at: string;
 }
 
-export interface CliqueRegistro {
-  imovel_id: string | null;
-  anunciante_id: string;
-  tipo: "telefone" | "whatsapp";
+export interface ClickRecord {
+  property_id: string | null;
+  advertiser_id: string;
+  type: "telefone" | "whatsapp";
   data: string;
 }
 
-export interface PesquisaRegistro {
+export interface SearchRecord {
   portal_id: string;
-  objetivo: string;
-  tipo?: string;
-  cidade?: string;
-  bairro?: string;
+  goal: string;
+  type?: string;
+  city?: string;
+  neighborhood?: string;
   data: string;
 }
 
-export interface UsuarioMock {
-  anunciante_id: string;
+export interface MockUser {
+  advertiser_id: string;
   email: string;
-  senha: string;
+  password: string;
 }
 
 export interface MockState {
-  imoveis: Imovel[];
-  anunciantes: Anunciante[];
-  usuarios: UsuarioMock[];
-  mensagens: Mensagem[];
-  encomendas: Encomenda[];
-  contatos: ContatoRegistro[];
-  cliques: CliqueRegistro[];
-  pesquisas: PesquisaRegistro[];
-  leads: Array<{ id: string; portal_id: string; nome: string; email: string; telefone: string; imobiliaria: string; criado_em: string }>;
+  properties: Property[];
+  advertisers: Advertiser[];
+  users: MockUser[];
+  messages: Message[];
+  property_requests: PropertyRequest[];
+  contacts: ContactRecord[];
+  clicks: ClickRecord[];
+  searches: SearchRecord[];
+  leads: Array<{ id: string; portal_id: string; name: string; email: string; phone: string; agency: string; created_at: string }>;
   seq: number;
 }
 
-const nomesLead = ["Carlos Henrique", "Juliana Prado", "Roberta Lima", "Fábio Nascimento", "Patrícia Gomes", "Eduardo Ramos", "Camila Duarte", "Thiago Moreira", "Larissa Pinto", "Renato Alves"];
-const textosLead = [
+const leadNames = ["Carlos Henrique", "Juliana Prado", "Roberta Lima", "Fábio Nascimento", "Patrícia Gomes", "Eduardo Ramos", "Camila Duarte", "Thiago Moreira", "Larissa Pinto", "Renato Alves"];
+const leadTexts = [
   "Olá, tenho interesse neste imóvel. Podemos agendar uma visita?",
   "Gostaria de saber se o valor é negociável e se aceita financiamento.",
   "O imóvel ainda está disponível? Qual o valor do condomínio?",
@@ -58,102 +58,102 @@ const textosLead = [
   "Poderia me enviar mais fotos e a planta do imóvel?",
 ];
 
-function gerarMensagens(imoveis: Imovel[]): Mensagem[] {
-  const rnd = criarRandom(777);
-  const publicados = imoveis.filter((i) => i.status === "publicado");
+function generateMessages(properties: Property[]): Message[] {
+  const rnd = createRandom(777);
+  const publishedItems = properties.filter((i) => i.status === "publicado");
   return Array.from({ length: 420 }, (_, i) => {
-    const imovel = rnd.pick(publicados);
-    const nome = rnd.pick(nomesLead);
-    const dias = rnd.int(0, 120);
+    const property = rnd.pick(publishedItems);
+    const name = rnd.pick(leadNames);
+    const days = rnd.int(0, 120);
     return {
       id: uuidFake("msg", i + 1),
-      anunciante_id: imovel.anunciante_id,
-      imovel_id: imovel.id,
-      imovel_codigo: imovel.codigo,
-      imovel_titulo: imovel.titulo,
-      portal_id: imovel.portal_id,
-      nome,
-      email: `${nome.toLowerCase().replace(/\s+/g, ".")}@email.com`,
-      telefone: `24 9${rnd.int(1000, 9999)}-${rnd.int(1000, 9999)}`,
-      mensagem: rnd.pick(textosLead),
-      preferencias: rnd.sample(["whatsapp", "telefone", "email"] as const, rnd.int(1, 2)),
-      origem: rnd.chance(0.85) ? "imovel" : "hotsite",
-      criado_em: dataAtras(dias),
+      advertiser_id: property.advertiser_id,
+      property_id: property.id,
+      property_code: property.code,
+      property_title: property.title,
+      portal_id: property.portal_id,
+      name,
+      email: `${name.toLowerCase().replace(/\s+/g, ".")}@email.com`,
+      phone: `24 9${rnd.int(1000, 9999)}-${rnd.int(1000, 9999)}`,
+      message: rnd.pick(leadTexts),
+      preferences: rnd.sample(["whatsapp", "telefone", "email"] as const, rnd.int(1, 2)),
+      origin: rnd.chance(0.85) ? "imovel" : "hotsite",
+      created_at: dateAgo(days),
     };
   });
 }
 
-function gerarCliques(imoveis: Imovel[]): CliqueRegistro[] {
-  const rnd = criarRandom(888);
-  const publicados = imoveis.filter((i) => i.status === "publicado");
+function generateClicks(properties: Property[]): ClickRecord[] {
+  const rnd = createRandom(888);
+  const publishedItems = properties.filter((i) => i.status === "publicado");
   return Array.from({ length: 2600 }, () => {
-    const imovel = rnd.pick(publicados);
+    const property = rnd.pick(publishedItems);
     return {
-      imovel_id: imovel.id,
-      anunciante_id: imovel.anunciante_id,
-      tipo: rnd.chance(0.55) ? "whatsapp" : "telefone",
-      data: dataAtras(rnd.int(0, 120)),
+      property_id: property.id,
+      advertiser_id: property.advertiser_id,
+      type: rnd.chance(0.55) ? "whatsapp" : "telefone",
+      data: dateAgo(rnd.int(0, 120)),
     };
   });
 }
 
-function gerarEncomendas(): Encomenda[] {
-  const rnd = criarRandom(999);
+function generatePropertyRequests(): PropertyRequest[] {
+  const rnd = createRandom(999);
   return Array.from({ length: 36 }, (_, i) => {
-    const nome = rnd.pick(nomesLead);
+    const name = rnd.pick(leadNames);
     return {
       id: uuidFake("enc", i + 1),
       portal_id: uuidFake("portal", rnd.chance(0.7) ? 1 : rnd.int(2, 4)),
-      nome,
-      email: `${nome.toLowerCase().replace(/\s+/g, ".")}@email.com`,
-      telefone: `24 9${rnd.int(1000, 9999)}-${rnd.int(1000, 9999)}`,
-      objetivo: rnd.chance(0.7) ? "comprar" : "alugar",
-      tipo_id: String(rnd.int(1, 5)),
-      cidade_id: "1",
-      bairro_id: String(rnd.int(1, 20)),
-      valor_min: rnd.int(2, 6) * 100000,
-      valor_max: rnd.int(7, 15) * 100000,
-      dentro_condominio: rnd.chance(0.5) ? true : null,
-      recurso: rnd.pick(["financiamento", "a_vista", "fgts", null] as const),
-      mensagem: "Procuro imóvel com pelo menos 3 quartos e garagem.",
-      parceiro: rnd.chance(0.6),
-      criado_em: dataAtras(rnd.int(0, 90)),
+      name,
+      email: `${name.toLowerCase().replace(/\s+/g, ".")}@email.com`,
+      phone: `24 9${rnd.int(1000, 9999)}-${rnd.int(1000, 9999)}`,
+      goal: rnd.chance(0.7) ? "comprar" : "alugar",
+      type_id: String(rnd.int(1, 5)),
+      city_id: "1",
+      neighborhood_id: String(rnd.int(1, 20)),
+      min_value: rnd.int(2, 6) * 100000,
+      max_value: rnd.int(7, 15) * 100000,
+      in_condo: rnd.chance(0.5) ? true : null,
+      resource: rnd.pick(["financiamento", "a_vista", "fgts", null] as const),
+      message: "Procuro imóvel com pelo menos 3 quartos e garagem.",
+      partner: rnd.chance(0.6),
+      created_at: dateAgo(rnd.int(0, 90)),
     };
   });
 }
 
-function criarEstado(): MockState {
-  const imoveis = gerarImoveis();
+function createState(): MockState {
+  const properties = generateProperties();
   return {
-    imoveis,
-    anunciantes: ANUNCIANTES.map((a) => ({ ...a })),
-    usuarios: ANUNCIANTES.map((a) => ({ anunciante_id: a.id, email: a.email, senha: "123456" })),
-    mensagens: gerarMensagens(imoveis),
-    encomendas: gerarEncomendas(),
-    contatos: [],
-    cliques: gerarCliques(imoveis),
-    pesquisas: [],
+    properties,
+    advertisers: ADVERTISERS.map((a) => ({ ...a })),
+    users: ADVERTISERS.map((a) => ({ advertiser_id: a.id, email: a.email, password: "123456" })),
+    messages: generateMessages(properties),
+    property_requests: generatePropertyRequests(),
+    contacts: [],
+    clicks: generateClicks(properties),
+    searches: [],
     leads: [],
     seq: 100000,
   };
 }
 
-const chave = "__portal_mock_state__";
-type G = typeof globalThis & { [chave]?: MockState };
+const key = "__portal_mock_state__";
+type G = typeof globalThis & { [key]?: MockState };
 
 /** Estado único por processo; sobrevive ao HMR do Next em desenvolvimento. */
 export function getStore(): MockState {
   const g = globalThis as G;
-  if (!g[chave]) g[chave] = criarEstado();
-  return g[chave]!;
+  if (!g[key]) g[key] = createState();
+  return g[key]!;
 }
 
-export function proximoId(prefixo: string) {
+export function nextId(prefix: string) {
   const s = getStore();
   s.seq += 1;
-  return uuidFake(prefixo, s.seq);
+  return uuidFake(prefix, s.seq);
 }
 
-export function resetarStore() {
-  (globalThis as G)[chave] = criarEstado();
+export function resetStore() {
+  (globalThis as G)[key] = createState();
 }

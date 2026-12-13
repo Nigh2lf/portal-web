@@ -2,59 +2,59 @@ import "server-only";
 
 import { cache } from "react";
 import { getRepository } from "@/lib/api";
-import type { Bairro, BuscaFiltros, BuscaResultado, Cidade, ImovelTipo, Portal } from "@/lib/api/types";
-import { type SearchParamsLike, linkBusca } from "@/lib/busca/filtros";
+import type { Neighborhood, SearchFilters, SearchResult, City, PropertyType, Portal } from "@/lib/api/types";
+import { type SearchParamsLike, searchLink } from "@/lib/search/filters";
 
 /**
  * Busca memoizada por request: `generateMetadata` e a página pedem o mesmo
  * resultado e o repositório é chamado uma única vez.
  */
-const buscarMemo = cache(async (portalId: string, filtrosJson: string): Promise<BuscaResultado> => {
+const searchMemo = cache(async (portalId: string, filtersJson: string): Promise<SearchResult> => {
   const repo = await getRepository();
-  return repo.buscarImoveis(portalId, JSON.parse(filtrosJson) as BuscaFiltros);
+  return repo.searchProperties(portalId, JSON.parse(filtersJson) as SearchFilters);
 });
 
-export function buscarImoveis(portalId: string, filtros: BuscaFiltros) {
-  return buscarMemo(portalId, JSON.stringify(filtros));
+export function searchProperties(portalId: string, filters: SearchFilters) {
+  return searchMemo(portalId, JSON.stringify(filters));
 }
 
-export interface DadosBusca {
-  resultado: BuscaResultado;
-  tipos: ImovelTipo[];
-  cidades: Cidade[];
-  bairros: Bairro[];
-  cidadePadraoSlug: string;
+export interface SearchData {
+  result: SearchResult;
+  types: PropertyType[];
+  cities: City[];
+  neighborhoods: Neighborhood[];
+  defaultCitySlug: string;
 }
 
 /** Resultado + catálogos necessários para a UI de filtros. */
-export async function carregarBusca(
+export async function loadSearch(
   portal: Portal,
-  filtros: BuscaFiltros,
-  opts: { anuncianteId?: string } = {},
-): Promise<DadosBusca> {
+  filters: SearchFilters,
+  opts: { advertiserId?: string } = {},
+): Promise<SearchData> {
   const repo = await getRepository();
-  const [resultado, tipos, cidades] = await Promise.all([
-    buscarImoveis(portal.id, filtros),
-    repo.listTipos(),
-    repo.listCidades(portal.id),
+  const [result, types, cities] = await Promise.all([
+    searchProperties(portal.id, filters),
+    repo.listTypes(),
+    repo.listCities(portal.id),
   ]);
-  const cidadePadraoSlug =
-    cidades.find((c) => c.id === portal.cidade_principal_id)?.slug ?? cidades[0]?.slug ?? "";
+  const defaultCitySlug =
+    cities.find((c) => c.id === portal.main_city_id)?.slug ?? cities[0]?.slug ?? "";
   // Bairros sem cidade (links antigos) usam a cidade principal, como a API faz na busca.
-  const cidadeSlug =
-    filtros.cidade ?? (portal.exibir_cidade && !filtros.bairros?.length ? undefined : cidadePadraoSlug);
-  const bairros = cidadeSlug
-    ? await repo.listBairros({
-        cidadeSlug,
+  const citySlug =
+    filters.city ?? (portal.show_city && !filters.neighborhoods?.length ? undefined : defaultCitySlug);
+  const neighborhoods = citySlug
+    ? await repo.listNeighborhoods({
+        citySlug,
         portalId: portal.id,
-        anuncianteId: opts.anuncianteId,
-        comImoveis: true,
+        advertiserId: opts.advertiserId,
+        withProperties: true,
       })
     : [];
-  return { resultado, tipos, cidades, bairros, cidadePadraoSlug };
+  return { result, types, cities, neighborhoods, defaultCitySlug };
 }
 
-function um(v: string | string[] | undefined) {
+function first(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
 
@@ -63,32 +63,32 @@ function um(v: string | string[] | undefined) {
  * via redirect 301. Converte para slugs e devolve a URL limpa, ou null se não
  * há nada a converter.
  */
-export async function resolverIdsLegado(
+export async function resolveLegacyIds(
   sp: SearchParamsLike,
   portalId: string,
-  filtros: BuscaFiltros,
+  filters: SearchFilters,
 ): Promise<string | null> {
-  const tipoId = um(sp.tipo_id);
-  const cidadeId = um(sp.cidade_id);
-  const bairroId = um(sp.bairro_id);
-  if (!tipoId && !cidadeId && !bairroId) return null;
+  const typeId = first(sp.tipo_id);
+  const cityId = first(sp.cidade_id);
+  const neighborhoodId = first(sp.bairro_id);
+  if (!typeId && !cityId && !neighborhoodId) return null;
 
   const repo = await getRepository();
-  const [tipos, cidades] = await Promise.all([repo.listTipos(), repo.listCidades(portalId)]);
-  const novos: Partial<BuscaFiltros> = { ...filtros, pagina: 1 };
+  const [types, cities] = await Promise.all([repo.listTypes(), repo.listCities(portalId)]);
+  const nextItems: Partial<SearchFilters> = { ...filters, page: 1 };
 
-  if (tipoId) {
-    const tipo = tipos.find((t) => t.id === tipoId);
-    novos.tipos = tipo ? [tipo.slug] : filtros.tipos;
+  if (typeId) {
+    const type = types.find((t) => t.id === typeId);
+    nextItems.types = type ? [type.slug] : filters.types;
   }
-  if (cidadeId) novos.cidade = cidades.find((c) => c.id === cidadeId)?.slug ?? filtros.cidade;
-  if (bairroId) {
-    const bairros = await repo.listBairros({ portalId });
-    const bairro = bairros.find((b) => b.id === bairroId);
-    if (bairro) {
-      novos.bairros = [bairro.slug];
-      novos.cidade = cidades.find((c) => c.id === bairro.cidade_id)?.slug ?? novos.cidade;
+  if (cityId) nextItems.city = cities.find((c) => c.id === cityId)?.slug ?? filters.city;
+  if (neighborhoodId) {
+    const neighborhoods = await repo.listNeighborhoods({ portalId });
+    const neighborhood = neighborhoods.find((b) => b.id === neighborhoodId);
+    if (neighborhood) {
+      nextItems.neighborhoods = [neighborhood.slug];
+      nextItems.city = cities.find((c) => c.id === neighborhood.city_id)?.slug ?? nextItems.city;
     }
   }
-  return linkBusca(novos);
+  return searchLink(nextItems);
 }

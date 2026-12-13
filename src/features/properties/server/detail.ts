@@ -2,15 +2,15 @@ import "server-only";
 
 import { cache } from "react";
 import { getRepository } from "@/lib/api";
-import type { ImovelDetalhe } from "@/lib/api/repository";
+import type { PropertyDetail } from "@/lib/api/repository";
 
 /**
  * Detalhe memoizado por request (metadata + página = uma chamada, uma
  * visualização registrada).
  */
-export const carregarImovel = cache(
-  async (portalId: string, slug: string, preview: boolean, anuncianteId?: string): Promise<ImovelDetalhe | null> => {
+export const loadProperty = cache(
+  async (portalId: string, slug: string, preview: boolean, advertiserId?: string): Promise<PropertyDetail | null> => {
     const repo = await getRepository();
-    return repo.getImovel(portalId, slug, { preview, anuncianteId });
+    return repo.getProperty(portalId, slug, { preview, advertiserId });
   },
 );

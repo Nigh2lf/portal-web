@@ -1,13 +1,13 @@
 import { Container } from "@/components/layout/container";
 import { PageHeaderSkeleton } from "@/components/layout/skeletons";
-import { ListaImoveisSkeleton } from "@/features/imoveis/components/imovel-card-skeleton";
+import { PropertyListSkeleton } from "@/features/properties/components/property-card-skeleton";
 
-export default function LoadingFavoritos() {
+export default function LoadingFavorites() {
   return (
     <div aria-busy="true" aria-label="Carregando favoritos">
-      <PageHeaderSkeleton compacto />
+      <PageHeaderSkeleton compact />
       <Container className="py-8">
-        <ListaImoveisSkeleton quantidade={6} />
+        <PropertyListSkeleton quantity={6} />
       </Container>
     </div>
   );

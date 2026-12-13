@@ -2,13 +2,13 @@ import "server-only";
 
 import { cookies } from "next/headers";
 
-export const FAVORITOS_COOKIE = "favoritos";
-const DURACAO = 60 * 60 * 24 * 30;
+export const FAVORITES_COOKIE = "favoritos";
+const DURATION = 60 * 60 * 24 * 30;
 
 /** Favoritos de visitante anônimo: lista de ids no cookie (legado usava 3 dias; aqui 30). */
-export async function lerFavoritos(): Promise<string[]> {
+export async function readFavorites(): Promise<string[]> {
   const jar = await cookies();
-  const raw = jar.get(FAVORITOS_COOKIE)?.value;
+  const raw = jar.get(FAVORITES_COOKIE)?.value;
   if (!raw) return [];
   try {
     const arr = JSON.parse(raw);
@@ -18,11 +18,11 @@ export async function lerFavoritos(): Promise<string[]> {
   }
 }
 
-export async function gravarFavoritos(ids: string[]) {
+export async function saveFavorites(ids: string[]) {
   const jar = await cookies();
-  jar.set(FAVORITOS_COOKIE, JSON.stringify([...new Set(ids)].slice(0, 100)), {
+  jar.set(FAVORITES_COOKIE, JSON.stringify([...new Set(ids)].slice(0, 100)), {
     path: "/",
     sameSite: "lax",
-    maxAge: DURACAO,
+    maxAge: DURATION,
   });
 }

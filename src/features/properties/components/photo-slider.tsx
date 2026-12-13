@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { ImageOff, LoaderCircle } from "lucide-react";
-import type { ImovelFoto } from "@/lib/api/types";
+import type { PropertyPhoto } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
 /** Movimento mínimo do mouse para virar arrasto (abaixo disso é clique). */
@@ -108,7 +108,7 @@ function useMouseDrag({ enabled, onStart, onMove, onEnd }: MouseDragOptions) {
 }
 
 interface PhotoSliderProps {
-  photos: ImovelFoto[];
+  photos: PropertyPhoto[];
   /** Foto atual (controlada pelo pai, compartilhada com setas e miniaturas). */
   index: number;
   onIndexChange: (index: number) => void;
@@ -124,7 +124,7 @@ interface PhotoSliderProps {
 }
 
 interface Slide {
-  photo: ImovelFoto;
+  photo: PropertyPhoto;
   /** Índice da foto real que o slide mostra. */
   index: number;
   /** Cópia usada para dar a volta: a última antes da primeira, a primeira depois da última. */
@@ -431,7 +431,7 @@ export function PhotoSlider({
 }
 
 interface PhotoThumbnailsProps {
-  photos: ImovelFoto[];
+  photos: PropertyPhoto[];
   index: number;
   onSelect: (index: number) => void;
   tone: "light" | "dark";

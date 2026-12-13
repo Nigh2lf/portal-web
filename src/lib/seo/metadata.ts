@@ -1,37 +1,37 @@
 import type { Metadata } from "next";
 import type { Portal } from "@/lib/api/types";
-import { urlAbsoluta } from "@/lib/tenant/get-portal";
+import { absoluteUrl } from "@/lib/tenant/get-portal";
 
-interface Opcoes {
-  titulo?: string;
-  descricao?: string;
+interface Options {
+  title?: string;
+  description?: string;
   path?: string;
-  imagem?: string | null;
+  image?: string | null;
   noindex?: boolean;
-  tipo?: "website" | "article";
+  type?: "website" | "article";
 }
 
 /** Metadata padrão por portal. Título vira "X | Nome do Portal". */
-export function montarMetadata(portal: Portal, o: Opcoes = {}): Metadata {
-  const titulo = o.titulo ? `${o.titulo} | ${portal.nome}` : portal.titulo_padrao;
-  const descricao = o.descricao ?? portal.descricao_padrao;
-  const url = urlAbsoluta(portal, o.path ?? "/");
-  const imagem = o.imagem ?? urlAbsoluta(portal, portal.og_image_url);
+export function buildMetadata(portal: Portal, o: Options = {}): Metadata {
+  const title = o.title ? `${o.title} | ${portal.name}` : portal.default_title;
+  const description = o.description ?? portal.default_description;
+  const url = absoluteUrl(portal, o.path ?? "/");
+  const image = o.image ?? absoluteUrl(portal, portal.og_image_url);
   return {
-    title: titulo,
-    description: descricao,
-    keywords: portal.keywords_padrao,
+    title,
+    description,
+    keywords: portal.default_keywords,
     alternates: { canonical: url },
     robots: o.noindex ? { index: false, follow: false } : undefined,
     openGraph: {
-      title: titulo,
-      description: descricao,
+      title,
+      description,
       url,
-      siteName: portal.nome,
+      siteName: portal.name,
       locale: "pt_BR",
-      type: o.tipo ?? "website",
-      images: [{ url: imagem }],
+      type: o.type ?? "website",
+      images: [{ url: image }],
     },
-    twitter: { card: "summary_large_image", title: titulo, description: descricao, images: [imagem] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }

@@ -8,34 +8,34 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import type { Imovel } from "@/lib/api/types";
-import { alternarAtivoAction, excluirImovelAction } from "../actions";
+import type { Property } from "@/lib/api/types";
+import { toggleActiveAction, deletePropertyAction } from "../actions";
 import { linkPreview } from "../utils";
 
 interface Props {
-  imovel: Pick<Imovel, "id" | "codigo" | "titulo" | "slug" | "ativo">;
+  property: Pick<Property, "id" | "code" | "title" | "slug" | "active">;
 }
 
-export function ImovelAcoes({ imovel }: Props) {
+export function PropertyActions({ property }: Props) {
   const router = useRouter();
-  const [pendente, iniciar] = useTransition();
-  const [confirmarExclusao, setConfirmarExclusao] = useState(false);
+  const [pending, start] = useTransition();
+  const [confirmDeletion, setConfirmDeletion] = useState(false);
 
-  function alternar() {
-    iniciar(async () => {
-      const r = await alternarAtivoAction(imovel.id);
-      if (r.ok) toast.success(r.mensagem);
-      else toast.error(r.mensagem ?? "Não foi possível alterar o status.");
+  function toggle() {
+    start(async () => {
+      const r = await toggleActiveAction(property.id);
+      if (r.ok) toast.success(r.message);
+      else toast.error(r.message ?? "Não foi possível alterar o status.");
       router.refresh();
     });
   }
 
-  function excluir() {
-    iniciar(async () => {
-      const r = await excluirImovelAction(imovel.id);
-      setConfirmarExclusao(false);
-      if (r.ok) toast.success(r.mensagem ?? "Imóvel excluído.");
-      else toast.error(r.mensagem ?? "Não foi possível excluir o imóvel.");
+  function remove() {
+    start(async () => {
+      const r = await deletePropertyAction(property.id);
+      setConfirmDeletion(false);
+      if (r.ok) toast.success(r.message ?? "Imóvel excluído.");
+      else toast.error(r.message ?? "Não foi possível excluir o imóvel.");
       router.refresh();
     });
   }
@@ -44,30 +44,30 @@ export function ImovelAcoes({ imovel }: Props) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Ações do imóvel ${imovel.codigo}`} disabled={pendente}>
-            {pendente ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
+          <Button variant="ghost" size="icon-sm" aria-label={`Ações do imóvel ${property.code}`} disabled={pending}>
+            {pending ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-52">
-          <DropdownMenuLabel>Imóvel {imovel.codigo}</DropdownMenuLabel>
+          <DropdownMenuLabel>Imóvel {property.code}</DropdownMenuLabel>
           <DropdownMenuItem asChild>
-            <Link href={`/painel/imoveis/${imovel.id}/editar`}>
+            <Link href={`/painel/imoveis/${property.id}/editar`}>
               <Pencil /> Editar
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link href={`/painel/imoveis/${imovel.id}/fotos`}>
+            <Link href={`/painel/imoveis/${property.id}/fotos`}>
               <ImageIcon /> Fotos
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <a href={linkPreview(imovel)} target="_blank" rel="noopener noreferrer">
+            <a href={linkPreview(property)} target="_blank" rel="noopener noreferrer">
               <Eye /> Pré-visualizar
             </a>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={alternar}>
-            {imovel.ativo ? (
+          <DropdownMenuItem onSelect={toggle}>
+            {property.active ? (
               <>
                 <PowerOff /> Desativar
               </>
@@ -77,28 +77,28 @@ export function ImovelAcoes({ imovel }: Props) {
               </>
             )}
           </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onSelect={() => setConfirmarExclusao(true)}>
+          <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDeletion(true)}>
             <Trash2 /> Excluir
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={confirmarExclusao} onOpenChange={setConfirmarExclusao}>
+      <Dialog open={confirmDeletion} onOpenChange={setConfirmDeletion}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Excluir imóvel {imovel.codigo}?</DialogTitle>
+            <DialogTitle>Excluir imóvel {property.code}?</DialogTitle>
             <DialogDescription>
-              Esta ação remove o anúncio, as fotos e as estatísticas de <strong>{imovel.titulo}</strong>. Não é possível desfazer.
+              Esta ação remove o anúncio, as fotos e as estatísticas de <strong>{property.title}</strong>. Não é possível desfazer.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline" disabled={pendente}>
+              <Button variant="outline" disabled={pending}>
                 Cancelar
               </Button>
             </DialogClose>
-            <Button variant="destructive" onClick={excluir} disabled={pendente}>
-              {pendente ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Trash2 data-icon="inline-start" />}
+            <Button variant="destructive" onClick={remove} disabled={pending}>
+              {pending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Trash2 data-icon="inline-start" />}
               Excluir definitivamente
             </Button>
           </DialogFooter>

@@ -1,13 +1,13 @@
 import "server-only";
 
 import { cookies } from "next/headers";
-import { VISAO_COOKIE, VISAO_PADRAO, type VisaoImoveis } from "./visao-config";
+import { VIEW_COOKIE, DEFAULT_VIEW, type PropertiesView } from "./view-config";
 
-export { VISAO_COOKIE, VISAO_PADRAO, type VisaoImoveis } from "./visao-config";
+export { VIEW_COOKIE as VISAO_COOKIE, DEFAULT_VIEW as VISAO_PADRAO, type PropertiesView as VisaoImoveis } from "./view-config";
 
 /** Preferência do visitante para a listagem de imóveis: grade (padrão) ou um por linha. */
-export async function lerVisao(): Promise<VisaoImoveis> {
+export async function readView(): Promise<PropertiesView> {
   const jar = await cookies();
-  const v = jar.get(VISAO_COOKIE)?.value;
-  return v === "lista" ? "lista" : VISAO_PADRAO;
+  const v = jar.get(VIEW_COOKIE)?.value;
+  return v === "lista" ? "lista" : DEFAULT_VIEW;
 }

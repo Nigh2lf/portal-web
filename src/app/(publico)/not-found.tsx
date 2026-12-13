@@ -8,7 +8,7 @@ import { getPortal } from "@/lib/tenant/get-portal";
 
 export default async function NotFound() {
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
-  const populares = await repo.getPesquisasPopulares(portal.id, 12).catch(() => []);
+  const popular = await repo.getPopularSearches(portal.id, 12).catch(() => []);
 
   return (
     <section className="bg-gradient-to-br from-brand-soft/60 via-background to-background">
@@ -51,11 +51,11 @@ export default async function NotFound() {
           </div>
         </div>
 
-        {populares.length > 0 && (
+        {popular.length > 0 && (
           <div className="mx-auto mt-14 max-w-4xl">
             <h2 className="text-center text-lg font-semibold">Imóveis mais procurados</h2>
             <ul className="mt-4 flex flex-wrap justify-center gap-2">
-              {populares.map((p) => (
+              {popular.map((p) => (
                 <li key={p.href}>
                   <Link href={p.href} className="inline-flex items-center gap-1 rounded-full border bg-card px-3 py-1.5 text-sm text-foreground/80 transition-colors hover:border-brand hover:text-brand">
                     {p.label}

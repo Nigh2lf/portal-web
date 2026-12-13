@@ -4,66 +4,66 @@
  * mapeia por `legacy_id`. Aqui tratamos só o que dá para resolver no edge.
  */
 
-export const REDIRECTS_LEGADO: Array<{ de: RegExp; para: (m: RegExpMatchArray) => string }> = [
-  { de: /^\/principal\/?$/i, para: () => "/" },
-  { de: /^\/index\.php$/i, para: () => "/" },
-  { de: /^\/busca-de-imoveis\/?$/i, para: () => "/imoveis" },
-  { de: /^\/lista-de-imoveis\/?$/i, para: () => "/favoritos" },
-  { de: /^\/quem-somos\/?$/i, para: () => "/quem-somos" },
-  { de: /^\/dicas\/?$/i, para: () => "/dicas" },
-  { de: /^\/contato(-envio)?\/?$/i, para: () => "/contato" },
-  { de: /^\/documentacao\/?$/i, para: () => "/integracao-xml" },
-  { de: /^\/padrao-informacoes-do-xml\/?$/i, para: () => "/integracao-xml#valores-aceitos" },
-  { de: /^\/imobiliarias-(em|na)-[a-z-]+\/?$/i, para: () => "/imobiliarias" },
-  { de: /^\/imobiliaria\/([a-z0-9-]+)\/(\d+)\/?/i, para: (m) => `/imobiliarias/${m[1]}` },
-  { de: /^\/anunciar\/?$/i, para: () => "/anunciar" },
-  { de: /^\/painel\/?$/i, para: () => "/painel" },
-  { de: /^\/cadastro-altera\/?$/i, para: () => "/painel/perfil" },
-  { de: /^\/alterar-senha\/?$/i, para: () => "/painel/senha" },
-  { de: /^\/ofertas-recebidas\/?$/i, para: () => "/painel/ofertas" },
-  { de: /^\/meus-imoveis(\/.*)?$/i, para: () => "/painel/imoveis" },
-  { de: /^\/imoveis-fotos\/(\d+)\/?$/i, para: (m) => `/painel/imoveis/legado-${m[1]}/fotos` },
-  { de: /^\/incluir-imovel\/?$/i, para: () => "/painel/imoveis/novo" },
-  { de: /^\/imovel-altera\/(\d+)\/(\d+)\/.*$/i, para: (m) => `/painel/imoveis/legado-${m[2]}/editar` },
-  { de: /^\/planos\/?$/i, para: () => "/planos" },
-  { de: /^\/recuperar-senha\/?$/i, para: () => "/recuperar-senha" },
-  { de: /^\/cadastre-se\/?$/i, para: () => "/cadastro" },
-  { de: /^\/blog(-posts)?\/?$/i, para: () => "/blog" },
-  { de: /^\/blog-post-detalhe\/(\d+)\/([a-z0-9-]+)\/?$/i, para: (m) => `/blog/${m[2]}` },
-  { de: /^\/encomenda-de-imoveis\/?$/i, para: () => "/encomendar" },
-  { de: /^\/encomenda-de-imoveis-parceiro\/?$/i, para: () => "/encomendar/parceiro" },
-  { de: /^\/mapa-do-site\/?$/i, para: () => "/mapa-do-site" },
-  { de: /^\/estatistica-imobiliaria\/.*$/i, para: () => "/painel/estatisticas" },
-  { de: /^\/relatorio-importacao\/.*$/i, para: () => "/painel/importacao" },
-  { de: /^\/busca-de-imoveis\/(\d+)\/(\d+)\/([a-z0-9-]+)\/?$/i, para: (m) => `/imovel/legado-${m[2]}` },
-  { de: /^\/busca-de-imoveis\/[a-z0-9-]+\/(\d)\/[a-z0-9-]+\/(\d+)\/?$/i, para: (m) => `/imoveis?objetivo=${objetivoLegado(m[1]!)}&pagina=${m[2]}` },
-  { de: /^\/imovel\/[a-z0-9-]+\/(\d+)\/(\d+)\/?$/i, para: (m) => `/imoveis?objetivo=${objetivoLegado(m[1]!)}&tipo_id=${m[2]}` },
-  { de: /^\/imovel\/[a-z0-9-]+\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/?$/i, para: (m) => `/imoveis?objetivo=${objetivoLegado(m[1]!)}&tipo_id=${m[2]}&cidade_id=${m[3]}&bairro_id=${m[4]}` },
-  { de: /^\/busca-de-imoveis-bairro\/(\d+)\/(\d+)\/[a-z0-9-]+\/?$/i, para: (m) => `/imoveis?cidade_id=${m[2]}&bairro_id=${m[1]}` },
-  { de: /^\/mais-procurados\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/.*$/i, para: (m) => `/imoveis?objetivo=${objetivoLegado(m[3]!)}&tipo_id=${m[4]}&cidade_id=${m[2]}&bairro_id=${m[1]}` },
-  { de: /^\/objetivo\/(\d+)\/.*$/i, para: (m) => `/imoveis?objetivo=${objetivoLegado(m[1]!)}` },
-  { de: /^\/tipo-do-imovel\/(\d+)\/.*$/i, para: (m) => `/imoveis?tipo_id=${m[1]}` },
-  { de: /^\/cidade\/[a-z0-9-]+\/(\d+)\/?$/i, para: (m) => `/imoveis?cidade_id=${m[1]}` },
-  { de: /^\/cidade\/(\d+)\/[a-z0-9-]+\/?$/i, para: (m) => `/imoveis?cidade_id=${m[1]}` },
-  { de: /^\/bairro\/(\d+)\/.*$/i, para: (m) => `/imoveis?bairro_id=${m[1]}` },
-  { de: /^\/sair\/?$/i, para: () => "/api/auth/logout" },
-  { de: /^\/mobile(\/.*)?$/i, para: (m) => m[1] ?? "/" },
-  { de: /^\/landing2?\/?$/i, para: () => "/anunciar" },
-  { de: /^\/[A-Za-z]+\.php$/, para: () => "/" },
+export const LEGACY_REDIRECTS: Array<{ from: RegExp; para: (m: RegExpMatchArray) => string }> = [
+  { from: /^\/principal\/?$/i, para: () => "/" },
+  { from: /^\/index\.php$/i, para: () => "/" },
+  { from: /^\/busca-de-imoveis\/?$/i, para: () => "/imoveis" },
+  { from: /^\/lista-de-imoveis\/?$/i, para: () => "/favoritos" },
+  { from: /^\/quem-somos\/?$/i, para: () => "/quem-somos" },
+  { from: /^\/dicas\/?$/i, para: () => "/dicas" },
+  { from: /^\/contato(-envio)?\/?$/i, para: () => "/contato" },
+  { from: /^\/documentacao\/?$/i, para: () => "/integracao-xml" },
+  { from: /^\/padrao-informacoes-do-xml\/?$/i, para: () => "/integracao-xml#valores-aceitos" },
+  { from: /^\/imobiliarias-(em|na)-[a-z-]+\/?$/i, para: () => "/imobiliarias" },
+  { from: /^\/imobiliaria\/([a-z0-9-]+)\/(\d+)\/?/i, para: (m) => `/imobiliarias/${m[1]}` },
+  { from: /^\/anunciar\/?$/i, para: () => "/anunciar" },
+  { from: /^\/painel\/?$/i, para: () => "/painel" },
+  { from: /^\/cadastro-altera\/?$/i, para: () => "/painel/perfil" },
+  { from: /^\/alterar-senha\/?$/i, para: () => "/painel/senha" },
+  { from: /^\/ofertas-recebidas\/?$/i, para: () => "/painel/ofertas" },
+  { from: /^\/meus-imoveis(\/.*)?$/i, para: () => "/painel/imoveis" },
+  { from: /^\/imoveis-fotos\/(\d+)\/?$/i, para: (m) => `/painel/imoveis/legado-${m[1]}/fotos` },
+  { from: /^\/incluir-imovel\/?$/i, para: () => "/painel/imoveis/novo" },
+  { from: /^\/imovel-altera\/(\d+)\/(\d+)\/.*$/i, para: (m) => `/painel/imoveis/legado-${m[2]}/editar` },
+  { from: /^\/planos\/?$/i, para: () => "/planos" },
+  { from: /^\/recuperar-senha\/?$/i, para: () => "/recuperar-senha" },
+  { from: /^\/cadastre-se\/?$/i, para: () => "/cadastro" },
+  { from: /^\/blog(-posts)?\/?$/i, para: () => "/blog" },
+  { from: /^\/blog-post-detalhe\/(\d+)\/([a-z0-9-]+)\/?$/i, para: (m) => `/blog/${m[2]}` },
+  { from: /^\/encomenda-de-imoveis\/?$/i, para: () => "/encomendar" },
+  { from: /^\/encomenda-de-imoveis-parceiro\/?$/i, para: () => "/encomendar/parceiro" },
+  { from: /^\/mapa-do-site\/?$/i, para: () => "/mapa-do-site" },
+  { from: /^\/estatistica-imobiliaria\/.*$/i, para: () => "/painel/estatisticas" },
+  { from: /^\/relatorio-importacao\/.*$/i, para: () => "/painel/importacao" },
+  { from: /^\/busca-de-imoveis\/(\d+)\/(\d+)\/([a-z0-9-]+)\/?$/i, para: (m) => `/imovel/legado-${m[2]}` },
+  { from: /^\/busca-de-imoveis\/[a-z0-9-]+\/(\d)\/[a-z0-9-]+\/(\d+)\/?$/i, para: (m) => `/imoveis?objetivo=${legacyGoal(m[1]!)}&pagina=${m[2]}` },
+  { from: /^\/imovel\/[a-z0-9-]+\/(\d+)\/(\d+)\/?$/i, para: (m) => `/imoveis?objetivo=${legacyGoal(m[1]!)}&tipo_id=${m[2]}` },
+  { from: /^\/imovel\/[a-z0-9-]+\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/?$/i, para: (m) => `/imoveis?objetivo=${legacyGoal(m[1]!)}&tipo_id=${m[2]}&cidade_id=${m[3]}&bairro_id=${m[4]}` },
+  { from: /^\/busca-de-imoveis-bairro\/(\d+)\/(\d+)\/[a-z0-9-]+\/?$/i, para: (m) => `/imoveis?cidade_id=${m[2]}&bairro_id=${m[1]}` },
+  { from: /^\/mais-procurados\/(\d+)\/(\d+)\/(\d+)\/(\d+)\/.*$/i, para: (m) => `/imoveis?objetivo=${legacyGoal(m[3]!)}&tipo_id=${m[4]}&cidade_id=${m[2]}&bairro_id=${m[1]}` },
+  { from: /^\/objetivo\/(\d+)\/.*$/i, para: (m) => `/imoveis?objetivo=${legacyGoal(m[1]!)}` },
+  { from: /^\/tipo-do-imovel\/(\d+)\/.*$/i, para: (m) => `/imoveis?tipo_id=${m[1]}` },
+  { from: /^\/cidade\/[a-z0-9-]+\/(\d+)\/?$/i, para: (m) => `/imoveis?cidade_id=${m[1]}` },
+  { from: /^\/cidade\/(\d+)\/[a-z0-9-]+\/?$/i, para: (m) => `/imoveis?cidade_id=${m[1]}` },
+  { from: /^\/bairro\/(\d+)\/.*$/i, para: (m) => `/imoveis?bairro_id=${m[1]}` },
+  { from: /^\/sair\/?$/i, para: () => "/api/auth/logout" },
+  { from: /^\/mobile(\/.*)?$/i, para: (m) => m[1] ?? "/" },
+  { from: /^\/landing2?\/?$/i, para: () => "/anunciar" },
+  { from: /^\/[A-Za-z]+\.php$/, para: () => "/" },
 ];
 
-function objetivoLegado(id: string) {
+function legacyGoal(id: string) {
   return id === "2" ? "alugar" : id === "3" ? "temporada" : "comprar";
 }
 
-export function resolverRedirectLegado(pathname: string): string | null {
-  const atual = pathname.replace(/\/+$/, "") || "/";
-  for (const r of REDIRECTS_LEGADO) {
-    const m = pathname.match(r.de);
+export function resolveLegacyRedirect(pathname: string): string | null {
+  const current = pathname.replace(/\/+$/, "") || "/";
+  for (const r of LEGACY_REDIRECTS) {
+    const m = pathname.match(r.from);
     if (!m) continue;
-    const destino = r.para(m);
-    const destinoPath = destino.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
-    return destinoPath === atual ? null : destino;
+    const destination = r.para(m);
+    const destinationPath = destination.split(/[?#]/)[0]!.replace(/\/+$/, "") || "/";
+    return destinationPath === current ? null : destination;
   }
   return null;
 }

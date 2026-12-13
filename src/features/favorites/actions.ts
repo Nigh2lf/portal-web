@@ -1,29 +1,29 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { ResultadoAcao } from "@/lib/api/types";
-import { gravarFavoritos, lerFavoritos } from "@/lib/favoritos/cookie";
+import type { ActionResult } from "@/lib/api/types";
+import { saveFavorites, readFavorites } from "@/lib/favorites/cookie";
 
 /**
  * Adiciona/remove um imóvel dos favoritos (cookie do visitante, como
  * `FavoritoAcoes.php`). Devolve o novo estado: `favorito: true` se passou a ser favorito.
  */
-export async function alternarFavorito(imovelId: string): Promise<ResultadoAcao<{ favorito: boolean; total: number }>> {
-  if (!imovelId) return { ok: false, mensagem: "Imóvel inválido." };
-  const atuais = await lerFavoritos();
-  const jaFavorito = atuais.includes(imovelId);
-  const novos = jaFavorito ? atuais.filter((id) => id !== imovelId) : [...atuais, imovelId];
-  await gravarFavoritos(novos);
+export async function toggleFavorite(propertyId: string): Promise<ActionResult<{ favorite: boolean; total: number }>> {
+  if (!propertyId) return { ok: false, message: "Imóvel inválido." };
+  const current = await readFavorites();
+  const alreadyFavorite = current.includes(propertyId);
+  const nextItems = alreadyFavorite ? current.filter((id) => id !== propertyId) : [...current, propertyId];
+  await saveFavorites(nextItems);
   revalidatePath("/favoritos");
   return {
     ok: true,
-    mensagem: jaFavorito ? "Imóvel removido dos favoritos." : "Imóvel salvo nos favoritos.",
-    dados: { favorito: !jaFavorito, total: novos.length },
+    message: alreadyFavorite ? "Imóvel removido dos favoritos." : "Imóvel salvo nos favoritos.",
+    data: { favorite: !alreadyFavorite, total: nextItems.length },
   };
 }
 
-export async function limparFavoritos(): Promise<ResultadoAcao> {
-  await gravarFavoritos([]);
+export async function clearFavorites(): Promise<ActionResult> {
+  await saveFavorites([]);
   revalidatePath("/favoritos");
-  return { ok: true, mensagem: "Lista de favoritos limpa." };
+  return { ok: true, message: "Lista de favoritos limpa." };
 }

@@ -3,46 +3,46 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Container } from "@/components/layout/container";
 import { Button } from "@/components/ui/button";
-import { LoginForm } from "@/features/conta/components/login-form";
-import { LeadForm } from "@/features/institucional/components/anunciar/lead-form";
-import { Beneficios, FaqAnunciar, PitchB2B, PreviewPlanos } from "@/features/institucional/components/anunciar/secoes";
+import { LoginForm } from "@/features/account/components/login-form";
+import { LeadForm } from "@/features/institutional/components/advertise/lead-form";
+import { Benefits, AdvertiseFaq, PitchB2B, PlansPreview } from "@/features/institutional/components/advertise/sections";
 import { getRepository } from "@/lib/api";
-import { getSessao } from "@/lib/auth/session";
-import { montarMetadata } from "@/lib/seo/metadata";
+import { getSession } from "@/lib/auth/session";
+import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
-  return montarMetadata(portal, {
-    titulo: "Anuncie seus imóveis",
-    descricao: `Imobiliárias e corretores: divulgue sua carteira no ${portal.nome}, o portal de imóveis de ${portal.cidade_principal_nome}. Entre no painel ou cadastre-se.`,
+  return buildMetadata(portal, {
+    title: "Anuncie seus imóveis",
+    description: `Imobiliárias e corretores: divulgue sua carteira no ${portal.name}, o portal de imóveis de ${portal.main_city_name}. Entre no painel ou cadastre-se.`,
     path: "/anunciar",
   });
 }
 
-function um(v: string | string[] | undefined) {
+function first(v: string | string[] | undefined) {
   return Array.isArray(v) ? v[0] : v;
 }
 
-export default async function AnunciarPage({ searchParams }: PageProps<"/anunciar">) {
-  const [portal, repo, sessao, sp] = await Promise.all([getPortal(), getRepository(), getSessao(), searchParams]);
-  const next = um(sp.next);
-  if (sessao) redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/painel");
+export default async function AdvertisePage({ searchParams }: PageProps<"/anunciar">) {
+  const [portal, repo, session, sp] = await Promise.all([getPortal(), getRepository(), getSession(), searchParams]);
+  const next = first(sp.next);
+  if (session) redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/painel");
 
-  const [{ imobiliarias }, planos] = await Promise.all([repo.listAnunciantes(portal.id), repo.listPlanos()]);
-  const comLogo = imobiliarias.filter((a) => a.logo_url);
-  const planosPreview = planos.filter((p) => !p.exclusivo_proprietario && p.preco_mensal !== null).slice(0, 3);
-  const dicaMock = process.env.NODE_ENV !== "production" && (process.env.DATA_SOURCE ?? "mock") === "mock";
+  const [{ imobiliarias: agencies }, plans] = await Promise.all([repo.listAdvertisers(portal.id), repo.listPlans()]);
+  const withLogo = agencies.filter((a) => a.logo_url);
+  const previewPlans = plans.filter((p) => !p.owner_only && p.monthly_price !== null).slice(0, 3);
+  const mockTip = process.env.NODE_ENV !== "production" && (process.env.DATA_SOURCE ?? "mock") === "mock";
 
   return (
     <>
       <section className="border-b bg-gradient-to-br from-brand-soft/80 via-background to-background">
         <Container className="grid items-center gap-12 py-12 lg:grid-cols-[1.15fr_1fr] lg:py-20">
-          <PitchB2B portal={portal} anunciantes={comLogo.length ? comLogo : imobiliarias} />
+          <PitchB2B portal={portal} advertisers={withLogo.length ? withLogo : agencies} />
           <div id="entrar" className="card-elevated mx-auto w-full max-w-md p-6 sm:p-8 lg:ml-auto">
             <h2 className="text-2xl font-bold">Área do anunciante</h2>
             <p className="mt-1 text-sm text-muted-foreground">Entre para gerenciar seus imóveis, fotos e contatos recebidos.</p>
-            <LoginForm next={next} dicaMock={dicaMock} className="mt-6" />
+            <LoginForm next={next} mockTip={mockTip} className="mt-6" />
           </div>
         </Container>
       </section>
@@ -51,17 +51,17 @@ export default async function AnunciarPage({ searchParams }: PageProps<"/anuncia
         <Container className="py-14 sm:py-20">
           <div className="mx-auto max-w-2xl text-center">
             <h2 id="beneficios" className="text-3xl font-bold">
-              Por que anunciar no {portal.nome}?
+              Por que anunciar no {portal.name}?
             </h2>
             <p className="mt-3 text-muted-foreground">Uma mídia especializada no mercado imobiliário da região, com público que está realmente decidindo.</p>
           </div>
           <div className="mt-10">
-            <Beneficios />
+            <Benefits />
           </div>
         </Container>
       </section>
 
-      {planosPreview.length > 0 && (
+      {previewPlans.length > 0 && (
         <section className="border-y bg-muted/30" aria-labelledby="planos-preview">
           <Container className="py-14 sm:py-20">
             <div className="mx-auto max-w-2xl text-center">
@@ -71,7 +71,7 @@ export default async function AnunciarPage({ searchParams }: PageProps<"/anuncia
               <p className="mt-3 text-muted-foreground">Sem fidelidade. Comece pequeno e cresça quando quiser.</p>
             </div>
             <div className="mt-10">
-              <PreviewPlanos planos={planosPreview} />
+              <PlansPreview plans={previewPlans} />
             </div>
           </Container>
         </section>
@@ -94,10 +94,10 @@ export default async function AnunciarPage({ searchParams }: PageProps<"/anuncia
                 </a>
               </li>
               <li>
-                <strong className="text-foreground">Telefone / WhatsApp:</strong> {portal.telefone}
+                <strong className="text-foreground">Telefone / WhatsApp:</strong> {portal.phone}
               </li>
               <li>
-                <strong className="text-foreground">Endereço:</strong> {portal.endereco}
+                <strong className="text-foreground">Endereço:</strong> {portal.address}
               </li>
             </ul>
             <div className="mt-8 rounded-2xl bg-brand p-6 text-brand-foreground">
@@ -125,7 +125,7 @@ export default async function AnunciarPage({ searchParams }: PageProps<"/anuncia
               <Link href="/contato?assunto=Quero%20anunciar">Página de contato</Link>
             </Button>
           </div>
-          <FaqAnunciar portal={portal} />
+          <AdvertiseFaq portal={portal} />
         </Container>
       </section>
     </>

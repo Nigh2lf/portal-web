@@ -3,24 +3,24 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Expand, ImageOff, Images, X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import type { ImovelFoto } from "@/lib/api/types";
+import type { PropertyPhoto } from "@/lib/api/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PhotoSlider, PhotoThumbnails } from "./photo-slider";
 
 interface Props {
-  fotos: ImovelFoto[];
-  titulo: string;
+  photos: PropertyPhoto[];
+  title: string;
   destaque?: boolean;
 }
 
 const lightboxArrowClass =
   "absolute top-1/2 z-10 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/70 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none sm:size-12";
 
-export function GaleriaImovel({ fotos, titulo }: Props) {
+export function PropertyGallery({ photos: sourcePhotos, title }: Props) {
   const photos = useMemo(
-    () => [...fotos].sort((a, b) => Number(b.principal) - Number(a.principal) || a.ordem - b.ordem),
-    [fotos],
+    () => [...sourcePhotos].sort((a, b) => Number(b.main) - Number(a.main) || a.order - b.order),
+    [sourcePhotos],
   );
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
@@ -35,7 +35,7 @@ export function GaleriaImovel({ fotos, titulo }: Props) {
     [total],
   );
 
-  const altFor = useCallback((i: number) => `${titulo} — foto ${i + 1} de ${total}`, [titulo, total]);
+  const altFor = useCallback((i: number) => `${title} — foto ${i + 1} de ${total}`, [title, total]);
 
   if (!total) {
     return (
@@ -105,7 +105,7 @@ export function GaleriaImovel({ fotos, titulo }: Props) {
             }}
             className="fixed inset-0 z-50 flex flex-col bg-black text-white outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
           >
-            <DialogPrimitive.Title className="sr-only">{titulo}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">
               Galeria de fotos. Arraste para os lados ou use as setas para navegar.
             </DialogPrimitive.Description>
@@ -114,7 +114,7 @@ export function GaleriaImovel({ fotos, titulo }: Props) {
               <span className="text-sm font-medium tabular-nums">
                 {index + 1} / {total}
               </span>
-              <p className="min-w-0 flex-1 truncate text-sm text-white/70">{titulo}</p>
+              <p className="min-w-0 flex-1 truncate text-sm text-white/70">{title}</p>
               <DialogPrimitive.Close
                 aria-label="Fechar galeria"
                 className="flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:outline-none"

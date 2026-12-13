@@ -10,82 +10,82 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { Bairro, Cidade, ImovelTipo } from "@/lib/api/types";
-import { Campo } from "@/features/contato/components/campo";
-import { aplicarErros, mensagemErro } from "@/features/contato/lib/form";
-import { mascaraMoeda, mascaraTelefone } from "@/features/contato/lib/mascaras";
-import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contato/use-recaptcha";
+import type { Neighborhood, City, PropertyType } from "@/lib/api/types";
+import { Field } from "@/features/contact/components/field";
+import { applyErrors, errorMessage } from "@/features/contact/lib/form";
+import { maskCurrency, maskPhone } from "@/features/contact/lib/masks";
+import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contact/use-recaptcha";
 import { trackLead } from "@/lib/analytics";
-import { enviarEncomenda, listarBairrosEncomenda } from "../actions";
-import { CONDOMINIO_OPCOES, OBJETIVOS_ENCOMENDA, RECURSOS_ENCOMENDA, encomendaSchema, encomendaValoresIniciais, type EncomendaForm as Valores } from "../schemas";
+import { sendPropertyRequest, listPropertyRequestNeighborhoods } from "../actions";
+import { CONDO_OPTIONS, PROPERTY_REQUEST_GOALS, PROPERTY_REQUEST_RESOURCES, propertyRequestSchema, propertyRequestInitialValues, type PropertyRequestForm as Valores } from "../schemas";
 
 interface Props {
-  tipos: ImovelTipo[];
-  cidades: Cidade[];
+  types: PropertyType[];
+  cities: City[];
   /** Bairros já carregados quando o portal tem uma única cidade. */
-  bairrosIniciais?: Bairro[];
-  parceiro?: boolean;
+  initialNeighborhoods?: Neighborhood[];
+  partner?: boolean;
   /** Texto do botão. */
-  rotulo?: string;
+  label?: string;
   className?: string;
 }
 
-const NENHUM = "__nenhum__";
+const NONE = "__nenhum__";
 
-export function EncomendaForm({ tipos, cidades, bairrosIniciais = [], parceiro = false, rotulo = "Enviar pedido", className }: Props) {
-  const cidadeUnica = cidades.length === 1 ? cidades[0]!.id : "";
-  const [bairros, setBairros] = useState<Bairro[]>(bairrosIniciais);
-  const [carregandoBairros, startBairros] = useTransition();
-  const [enviando, startEnvio] = useTransition();
-  const [sucesso, setSucesso] = useState<string | null>(null);
-  const { obterToken } = useRecaptcha();
+export function PropertyRequestForm({ types, cities, initialNeighborhoods = [], partner: partner = false, label = "Enviar pedido", className }: Props) {
+  const singleCity = cities.length === 1 ? cities[0]!.id : "";
+  const [neighborhoods, setNeighborhoods] = useState<Neighborhood[]>(initialNeighborhoods);
+  const [loadingNeighborhoods, startNeighborhoods] = useTransition();
+  const [sending, startSending] = useTransition();
+  const [success, setSuccess] = useState<string | null>(null);
+  const { getToken } = useRecaptcha();
 
   const form = useForm<Valores>({
-    resolver: zodResolver(encomendaSchema),
-    defaultValues: { ...encomendaValoresIniciais, cidade_id: cidadeUnica },
+    resolver: zodResolver(propertyRequestSchema),
+    defaultValues: { ...propertyRequestInitialValues, city_id: singleCity },
   });
   const { register, control, handleSubmit, setError, setValue, reset, formState: { errors } } = form;
-  const cidadeId = useWatch({ control, name: "cidade_id" });
+  const cityId = useWatch({ control, name: "city_id" });
 
-  function carregarBairros(novaCidade: string) {
-    if (!novaCidade) {
-      setBairros([]);
+  function loadNeighborhoods(newCity: string) {
+    if (!newCity) {
+      setNeighborhoods([]);
       return;
     }
-    if (novaCidade === cidadeUnica && bairrosIniciais.length) {
-      setBairros(bairrosIniciais);
+    if (newCity === singleCity && initialNeighborhoods.length) {
+      setNeighborhoods(initialNeighborhoods);
       return;
     }
-    startBairros(async () => {
-      const lista = await listarBairrosEncomenda(novaCidade);
-      setBairros(lista);
+    startNeighborhoods(async () => {
+      const list = await listPropertyRequestNeighborhoods(newCity);
+      setNeighborhoods(list);
     });
   }
 
-  const onSubmit = handleSubmit((valores) => {
-    startEnvio(async () => {
-      const recaptcha_token = await obterToken(RECAPTCHA_ACTIONS.propertyRequest);
-      const r = await enviarEncomenda({ ...valores, recaptcha_token }, parceiro);
+  const onSubmit = handleSubmit((values) => {
+    startSending(async () => {
+      const recaptcha_token = await getToken(RECAPTCHA_ACTIONS.propertyRequest);
+      const r = await sendPropertyRequest({ ...values, recaptcha_token }, partner);
       if (r.ok) {
         trackLead("encomenda");
-        setSucesso(r.mensagem ?? "Encomenda enviada com sucesso.");
-        toast.success(r.mensagem ?? "Encomenda enviada.");
-        reset({ ...encomendaValoresIniciais, cidade_id: cidadeUnica });
-        setBairros(bairrosIniciais);
+        setSuccess(r.message ?? "Encomenda enviada com sucesso.");
+        toast.success(r.message ?? "Encomenda enviada.");
+        reset({ ...propertyRequestInitialValues, city_id: singleCity });
+        setNeighborhoods(initialNeighborhoods);
       } else {
-        aplicarErros(r, setError);
-        toast.error(mensagemErro(r, "Revise os campos destacados."));
+        applyErrors(r, setError);
+        toast.error(errorMessage(r, "Revise os campos destacados."));
       }
     });
   });
 
-  if (sucesso) {
+  if (success) {
     return (
       <div className={`flex flex-col items-center gap-3 rounded-xl border border-success/30 bg-success/5 p-8 text-center ${className ?? ""}`} role="status">
         <CheckCircle2 className="size-10 text-success" aria-hidden />
         <h3 className="text-lg font-semibold">Pedido enviado!</h3>
-        <p className="max-w-md text-sm text-muted-foreground">{sucesso}</p>
-        <Button type="button" variant="outline" onClick={() => setSucesso(null)}>
+        <p className="max-w-md text-sm text-muted-foreground">{success}</p>
+        <Button type="button" variant="outline" onClick={() => setSuccess(null)}>
           Fazer outra encomenda
         </Button>
       </div>
@@ -97,13 +97,13 @@ export function EncomendaForm({ tipos, cidades, bairrosIniciais = [], parceiro =
       <fieldset className="space-y-4">
         <legend className="mb-1 text-sm font-semibold text-brand">Seus dados</legend>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo label="Nome" htmlFor="enc-nome" obrigatorio erro={errors.nome?.message} className="sm:col-span-2">
-            <Input id="enc-nome" className="h-10" autoComplete="name" aria-invalid={!!errors.nome} {...register("nome")} />
-          </Campo>
-          <Campo label="E-mail" htmlFor="enc-email" obrigatorio erro={errors.email?.message}>
+          <Field label="Nome" htmlFor="enc-nome" required error={errors.name?.message} className="sm:col-span-2">
+            <Input id="enc-nome" className="h-10" autoComplete="name" aria-invalid={!!errors.name} {...register("name")} />
+          </Field>
+          <Field label="E-mail" htmlFor="enc-email" required error={errors.email?.message}>
             <Input id="enc-email" type="email" className="h-10" autoComplete="email" aria-invalid={!!errors.email} {...register("email")} />
-          </Campo>
-          <Campo label="Telefone / WhatsApp" htmlFor="enc-telefone" obrigatorio erro={errors.telefone?.message}>
+          </Field>
+          <Field label="Telefone / WhatsApp" htmlFor="enc-telefone" required error={errors.phone?.message}>
             <Input
               id="enc-telefone"
               type="tel"
@@ -111,95 +111,95 @@ export function EncomendaForm({ tipos, cidades, bairrosIniciais = [], parceiro =
               className="h-10"
               autoComplete="tel"
               placeholder="(24) 99999-9999"
-              aria-invalid={!!errors.telefone}
-              {...register("telefone", { onChange: (e) => setValue("telefone", mascaraTelefone(e.target.value)) })}
+              aria-invalid={!!errors.phone}
+              {...register("phone", { onChange: (e) => setValue("phone", maskPhone(e.target.value)) })}
             />
-          </Campo>
+          </Field>
         </div>
       </fieldset>
 
       <fieldset className="space-y-4">
         <legend className="mb-1 text-sm font-semibold text-brand">O que você procura</legend>
-        <Campo label="Objetivo" obrigatorio erro={errors.objetivo?.message}>
+        <Field label="Objetivo" required error={errors.goal?.message}>
           <Controller
             control={control}
-            name="objetivo"
+            name="goal"
             render={({ field }) => (
               <RadioGroup value={field.value} onValueChange={field.onChange} className="grid-cols-3 gap-2">
-                {OBJETIVOS_ENCOMENDA.map((o) => (
+                {PROPERTY_REQUEST_GOALS.map((o) => (
                   <label
-                    key={o.valor}
+                    key={o.value}
                     className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors has-data-checked:border-brand has-data-checked:bg-brand-soft has-data-checked:text-brand hover:bg-muted"
                   >
-                    <RadioGroupItem value={o.valor} className="sr-only" />
+                    <RadioGroupItem value={o.value} className="sr-only" />
                     {o.label}
                   </label>
                 ))}
               </RadioGroup>
             )}
           />
-        </Campo>
+        </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo label="Tipo de imóvel" htmlFor="enc-tipo" erro={errors.tipo_id?.message}>
+          <Field label="Tipo de imóvel" htmlFor="enc-tipo" error={errors.type_id?.message}>
             <Controller
               control={control}
-              name="tipo_id"
+              name="type_id"
               render={({ field }) => (
-                <Select value={field.value || NENHUM} onValueChange={(v) => field.onChange(v === NENHUM ? "" : v)}>
+                <Select value={field.value || NONE} onValueChange={(v) => field.onChange(v === NONE ? "" : v)}>
                   <SelectTrigger id="enc-tipo" className="h-10 w-full">
                     <SelectValue placeholder="Qualquer tipo" />
                   </SelectTrigger>
                   <SelectContent position="popper">
-                    <SelectItem value={NENHUM}>Qualquer tipo</SelectItem>
-                    {tipos.map((t) => (
+                    <SelectItem value={NONE}>Qualquer tipo</SelectItem>
+                    {types.map((t) => (
                       <SelectItem key={t.id} value={t.id}>
-                        {t.nome}
+                        {t.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
             />
-          </Campo>
-          <Campo label="Cidade" htmlFor="enc-cidade" erro={errors.cidade_id?.message}>
+          </Field>
+          <Field label="Cidade" htmlFor="enc-cidade" error={errors.city_id?.message}>
             <Controller
               control={control}
-              name="cidade_id"
+              name="city_id"
               render={({ field }) => (
                 <Select
-                  value={field.value || NENHUM}
+                  value={field.value || NONE}
                   onValueChange={(v) => {
-                    const nova = v === NENHUM ? "" : v;
-                    field.onChange(nova);
-                    setValue("bairro_id", "");
-                    carregarBairros(nova);
+                    const nextValue = v === NONE ? "" : v;
+                    field.onChange(nextValue);
+                    setValue("neighborhood_id", "");
+                    loadNeighborhoods(nextValue);
                   }}
-                  disabled={cidades.length === 1}
+                  disabled={cities.length === 1}
                 >
                   <SelectTrigger id="enc-cidade" className="h-10 w-full">
                     <SelectValue placeholder="Qualquer cidade" />
                   </SelectTrigger>
                   <SelectContent position="popper">
-                    {cidades.length !== 1 && <SelectItem value={NENHUM}>Qualquer cidade</SelectItem>}
-                    {cidades.map((c) => (
+                    {cities.length !== 1 && <SelectItem value={NONE}>Qualquer cidade</SelectItem>}
+                    {cities.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
-                        {c.nome} - {c.uf}
+                        {c.name} - {c.uf}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
             />
-          </Campo>
-          <Campo label="Bairro" htmlFor="enc-bairro" erro={errors.bairro_id?.message} dica={!cidadeId ? "Escolha a cidade para listar os bairros." : undefined}>
+          </Field>
+          <Field label="Bairro" htmlFor="enc-bairro" error={errors.neighborhood_id?.message} tip={!cityId ? "Escolha a cidade para listar os bairros." : undefined}>
             <Controller
               control={control}
-              name="bairro_id"
+              name="neighborhood_id"
               render={({ field }) => (
-                <Select value={field.value || NENHUM} onValueChange={(v) => field.onChange(v === NENHUM ? "" : v)} disabled={!cidadeId || carregandoBairros}>
+                <Select value={field.value || NONE} onValueChange={(v) => field.onChange(v === NONE ? "" : v)} disabled={!cityId || loadingNeighborhoods}>
                   <SelectTrigger id="enc-bairro" className="h-10 w-full">
-                    {carregandoBairros ? (
+                    {loadingNeighborhoods ? (
                       <span className="inline-flex items-center gap-2 text-muted-foreground">
                         <Loader2 className="size-4 animate-spin" aria-hidden /> Carregando...
                       </span>
@@ -208,29 +208,29 @@ export function EncomendaForm({ tipos, cidades, bairrosIniciais = [], parceiro =
                     )}
                   </SelectTrigger>
                   <SelectContent position="popper">
-                    <SelectItem value={NENHUM}>Qualquer bairro</SelectItem>
-                    {bairros.map((b) => (
+                    <SelectItem value={NONE}>Qualquer bairro</SelectItem>
+                    {neighborhoods.map((b) => (
                       <SelectItem key={b.id} value={b.id}>
-                        {b.nome}
+                        {b.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               )}
             />
-          </Campo>
-          <Campo label="Condomínio" htmlFor="enc-condominio" erro={errors.condominio?.message}>
+          </Field>
+          <Field label="Condomínio" htmlFor="enc-condominio" error={errors.condo?.message}>
             <Controller
               control={control}
-              name="condominio"
+              name="condo"
               render={({ field }) => (
                 <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger id="enc-condominio" className="h-10 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent position="popper">
-                    {CONDOMINIO_OPCOES.map((o) => (
-                      <SelectItem key={o.valor} value={o.valor}>
+                    {CONDO_OPTIONS.map((o) => (
+                      <SelectItem key={o.value} value={o.value}>
                         {o.label}
                       </SelectItem>
                     ))}
@@ -238,26 +238,26 @@ export function EncomendaForm({ tipos, cidades, bairrosIniciais = [], parceiro =
                 </Select>
               )}
             />
-          </Campo>
-          <Campo label="Valor mínimo (R$)" htmlFor="enc-valor-min" erro={errors.valor_min?.message}>
-            <Input id="enc-valor-min" inputMode="numeric" className="h-10" placeholder="Ex.: 300.000" {...register("valor_min", { onChange: (e) => setValue("valor_min", mascaraMoeda(e.target.value)) })} />
-          </Campo>
-          <Campo label="Valor máximo (R$)" htmlFor="enc-valor-max" erro={errors.valor_max?.message}>
-            <Input id="enc-valor-max" inputMode="numeric" className="h-10" placeholder="Ex.: 800.000" aria-invalid={!!errors.valor_max} {...register("valor_max", { onChange: (e) => setValue("valor_max", mascaraMoeda(e.target.value)) })} />
-          </Campo>
-          <Campo label="Recurso para pagamento" htmlFor="enc-recurso" erro={errors.recurso?.message} className="sm:col-span-2">
+          </Field>
+          <Field label="Valor mínimo (R$)" htmlFor="enc-valor-min" error={errors.min_value?.message}>
+            <Input id="enc-valor-min" inputMode="numeric" className="h-10" placeholder="Ex.: 300.000" {...register("min_value", { onChange: (e) => setValue("min_value", maskCurrency(e.target.value)) })} />
+          </Field>
+          <Field label="Valor máximo (R$)" htmlFor="enc-valor-max" error={errors.max_value?.message}>
+            <Input id="enc-valor-max" inputMode="numeric" className="h-10" placeholder="Ex.: 800.000" aria-invalid={!!errors.max_value} {...register("max_value", { onChange: (e) => setValue("max_value", maskCurrency(e.target.value)) })} />
+          </Field>
+          <Field label="Recurso para pagamento" htmlFor="enc-recurso" error={errors.resource?.message} className="sm:col-span-2">
             <Controller
               control={control}
-              name="recurso"
+              name="resource"
               render={({ field }) => (
-                <Select value={field.value || NENHUM} onValueChange={(v) => field.onChange(v === NENHUM ? "" : v)}>
+                <Select value={field.value || NONE} onValueChange={(v) => field.onChange(v === NONE ? "" : v)}>
                   <SelectTrigger id="enc-recurso" className="h-10 w-full">
                     <SelectValue placeholder="Não informar" />
                   </SelectTrigger>
                   <SelectContent position="popper">
-                    <SelectItem value={NENHUM}>Não informar</SelectItem>
-                    {RECURSOS_ENCOMENDA.map((r) => (
-                      <SelectItem key={r.valor} value={r.valor}>
+                    <SelectItem value={NONE}>Não informar</SelectItem>
+                    {PROPERTY_REQUEST_RESOURCES.map((r) => (
+                      <SelectItem key={r.value} value={r.value}>
                         {r.label}
                       </SelectItem>
                     ))}
@@ -265,21 +265,21 @@ export function EncomendaForm({ tipos, cidades, bairrosIniciais = [], parceiro =
                 </Select>
               )}
             />
-          </Campo>
+          </Field>
         </div>
 
-        <Campo label="Observações" htmlFor="enc-mensagem" erro={errors.mensagem?.message} dica="Quartos, vagas, área, vista, prazo... quanto mais detalhes, melhor.">
-          <Textarea id="enc-mensagem" rows={4} className="min-h-24" {...register("mensagem")} />
-        </Campo>
+        <Field label="Observações" htmlFor="enc-mensagem" error={errors.message?.message} tip="Quartos, vagas, área, vista, prazo... quanto mais detalhes, melhor.">
+          <Textarea id="enc-mensagem" rows={4} className="min-h-24" {...register("message")} />
+        </Field>
       </fieldset>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">
-          {parceiro ? "Seu pedido será enviado às imobiliárias parceiras que recebem encomendas." : "Seu pedido será analisado pela equipe do portal."}
+          {partner ? "Seu pedido será enviado às imobiliárias parceiras que recebem encomendas." : "Seu pedido será analisado pela equipe do portal."}
         </p>
-        <Button type="submit" size="lg" disabled={enviando} className="bg-cta text-cta-foreground hover:bg-cta/90">
-          {enviando ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Send data-icon="inline-start" />}
-          {enviando ? "Enviando..." : rotulo}
+        <Button type="submit" size="lg" disabled={sending} className="bg-cta text-cta-foreground hover:bg-cta/90">
+          {sending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Send data-icon="inline-start" />}
+          {sending ? "Enviando..." : label}
         </Button>
       </div>
     </form>

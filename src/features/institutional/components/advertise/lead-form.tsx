@@ -8,71 +8,71 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Campo } from "@/features/contato/components/campo";
-import { aplicarErros, mensagemErro } from "@/features/contato/lib/form";
-import { mascaraTelefone } from "@/features/contato/lib/mascaras";
-import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contato/use-recaptcha";
+import { Field } from "@/features/contact/components/field";
+import { applyErrors, errorMessage } from "@/features/contact/lib/form";
+import { maskPhone } from "@/features/contact/lib/masks";
+import { RECAPTCHA_ACTIONS, useRecaptcha } from "@/features/contact/use-recaptcha";
 import { trackLead } from "@/lib/analytics";
-import { enviarLeadSite } from "../../actions";
+import { sendLeadSite } from "../../actions";
 import { leadSiteSchema, type LeadSiteForm as Valores } from "../../schemas";
 
-const iniciais: Valores = { nome: "", email: "", telefone: "", imobiliaria: "", mensagem: "" };
+const initials: Valores = { name: "", email: "", phone: "", agency: "", message: "" };
 
 export function LeadForm() {
-  const [enviando, startTransition] = useTransition();
-  const [sucesso, setSucesso] = useState<string | null>(null);
-  const { obterToken } = useRecaptcha();
+  const [sending, startTransition] = useTransition();
+  const [success, setSuccess] = useState<string | null>(null);
+  const { getToken } = useRecaptcha();
   const { register, handleSubmit, setError, setValue, reset, formState: { errors } } = useForm<Valores>({
     resolver: zodResolver(leadSiteSchema),
-    defaultValues: iniciais,
+    defaultValues: initials,
   });
 
-  const onSubmit = handleSubmit((valores) => {
+  const onSubmit = handleSubmit((values) => {
     startTransition(async () => {
-      const recaptcha_token = await obterToken(RECAPTCHA_ACTIONS.advertiserLead);
-      const r = await enviarLeadSite({ ...valores, recaptcha_token });
+      const recaptcha_token = await getToken(RECAPTCHA_ACTIONS.advertiserLead);
+      const r = await sendLeadSite({ ...values, recaptcha_token });
       if (r.ok) {
         trackLead("anunciar");
-        setSucesso(r.mensagem ?? "Recebemos seu interesse.");
-        reset(iniciais);
+        setSuccess(r.message ?? "Recebemos seu interesse.");
+        reset(initials);
       } else {
-        aplicarErros(r, setError);
-        toast.error(mensagemErro(r, "Revise os campos destacados."));
+        applyErrors(r, setError);
+        toast.error(errorMessage(r, "Revise os campos destacados."));
       }
     });
   });
 
-  if (sucesso) {
+  if (success) {
     return (
       <div className="flex flex-col items-center gap-3 py-6 text-center" role="status">
         <CheckCircle2 className="size-10 text-success" aria-hidden />
         <h3 className="text-lg font-semibold">Obrigado!</h3>
-        <p className="max-w-sm text-sm text-muted-foreground">{sucesso}</p>
+        <p className="max-w-sm text-sm text-muted-foreground">{success}</p>
       </div>
     );
   }
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-      <Campo label="Nome" htmlFor="lead-nome" obrigatorio erro={errors.nome?.message}>
-        <Input id="lead-nome" className="h-10" autoComplete="name" aria-invalid={!!errors.nome} {...register("nome")} />
-      </Campo>
-      <Campo label="Imobiliária" htmlFor="lead-imob" obrigatorio erro={errors.imobiliaria?.message}>
-        <Input id="lead-imob" className="h-10" autoComplete="organization" placeholder="Nome da empresa ou 'autônomo'" aria-invalid={!!errors.imobiliaria} {...register("imobiliaria")} />
-      </Campo>
-      <Campo label="E-mail" htmlFor="lead-email" obrigatorio erro={errors.email?.message}>
+      <Field label="Nome" htmlFor="lead-nome" required error={errors.name?.message}>
+        <Input id="lead-nome" className="h-10" autoComplete="name" aria-invalid={!!errors.name} {...register("name")} />
+      </Field>
+      <Field label="Imobiliária" htmlFor="lead-imob" required error={errors.agency?.message}>
+        <Input id="lead-imob" className="h-10" autoComplete="organization" placeholder="Nome da empresa ou 'autônomo'" aria-invalid={!!errors.agency} {...register("agency")} />
+      </Field>
+      <Field label="E-mail" htmlFor="lead-email" required error={errors.email?.message}>
         <Input id="lead-email" type="email" className="h-10" autoComplete="email" aria-invalid={!!errors.email} {...register("email")} />
-      </Campo>
-      <Campo label="Telefone / WhatsApp" htmlFor="lead-tel" obrigatorio erro={errors.telefone?.message}>
-        <Input id="lead-tel" type="tel" inputMode="tel" className="h-10" placeholder="(24) 99999-9999" aria-invalid={!!errors.telefone} {...register("telefone", { onChange: (e) => setValue("telefone", mascaraTelefone(e.target.value)) })} />
-      </Campo>
-      <Campo label="Mensagem" htmlFor="lead-msg" erro={errors.mensagem?.message} className="sm:col-span-2">
-        <Textarea id="lead-msg" rows={3} className="min-h-20" placeholder="Quantos imóveis você tem? Usa algum CRM?" {...register("mensagem")} />
-      </Campo>
+      </Field>
+      <Field label="Telefone / WhatsApp" htmlFor="lead-tel" required error={errors.phone?.message}>
+        <Input id="lead-tel" type="tel" inputMode="tel" className="h-10" placeholder="(24) 99999-9999" aria-invalid={!!errors.phone} {...register("phone", { onChange: (e) => setValue("phone", maskPhone(e.target.value)) })} />
+      </Field>
+      <Field label="Mensagem" htmlFor="lead-msg" error={errors.message?.message} className="sm:col-span-2">
+        <Textarea id="lead-msg" rows={3} className="min-h-20" placeholder="Quantos imóveis você tem? Usa algum CRM?" {...register("message")} />
+      </Field>
       <div className="sm:col-span-2">
-        <Button type="submit" size="lg" className="w-full bg-cta text-cta-foreground hover:bg-cta/90" disabled={enviando}>
-          {enviando ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Send data-icon="inline-start" />}
-          {enviando ? "Enviando..." : "Quero saber mais"}
+        <Button type="submit" size="lg" className="w-full bg-cta text-cta-foreground hover:bg-cta/90" disabled={sending}>
+          {sending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Send data-icon="inline-start" />}
+          {sending ? "Enviando..." : "Quero saber mais"}
         </Button>
       </div>
     </form>

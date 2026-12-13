@@ -2,40 +2,40 @@
 
 import { createContext, useContext, useState } from "react";
 import { cn } from "@/lib/utils";
-import { VISAO_COOKIE, VISAO_COOKIE_MAX_AGE, type VisaoImoveis } from "../visao-config";
+import { VIEW_COOKIE, VIEW_COOKIE_MAX_AGE, type PropertiesView } from "../view-config";
 
-const VisaoContext = createContext<{ visao: VisaoImoveis; definir: (v: VisaoImoveis) => void } | null>(null);
+const ViewContext = createContext<{ view: PropertiesView; changeView: (v: PropertiesView) => void } | null>(null);
 
 /**
  * Área da busca que alterna grade / um por linha só no navegador: marca `data-visao`
  * no contêiner e a lista e os cards trocam de layout por CSS, sem buscar nada de novo.
  * O cookie guarda a escolha para a próxima página já vir no formato certo.
  */
-export function VisaoArea({
-  inicial,
+export function ViewArea({
+  initial,
   className,
   children,
 }: {
-  inicial: VisaoImoveis;
+  initial: PropertiesView;
   className?: string;
   children: React.ReactNode;
 }) {
-  const [visao, setVisao] = useState(inicial);
-  const definir = (v: VisaoImoveis) => {
-    setVisao(v);
-    document.cookie = `${VISAO_COOKIE}=${v}; path=/; max-age=${VISAO_COOKIE_MAX_AGE}; samesite=lax`;
+  const [view, setView] = useState(initial);
+  const changeView = (v: PropertiesView) => {
+    setView(v);
+    document.cookie = `${VIEW_COOKIE}=${v}; path=/; max-age=${VIEW_COOKIE_MAX_AGE}; samesite=lax`;
   };
   return (
-    <VisaoContext.Provider value={{ visao, definir }}>
-      <div data-visao={visao} className={cn("group/visao", className)}>
+    <ViewContext.Provider value={{ view, changeView }}>
+      <div data-visao={view} className={cn("group/visao", className)}>
         {children}
       </div>
-    </VisaoContext.Provider>
+    </ViewContext.Provider>
   );
 }
 
-export function useVisao() {
-  const ctx = useContext(VisaoContext);
+export function useView() {
+  const ctx = useContext(ViewContext);
   if (!ctx) throw new Error("useVisao precisa estar dentro de <VisaoArea>.");
   return ctx;
 }

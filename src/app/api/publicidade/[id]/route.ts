@@ -8,12 +8,12 @@ import { getRepository } from "@/lib/api";
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/publicidade/[id]">) {
   const { id } = await ctx.params;
   const repo = await getRepository();
-  let destino: string | null = null;
+  let destination: string | null = null;
   try {
-    destino = await repo.registrarCliquePublicidade(id);
+    destination = await repo.recordAdvertisementClick(id);
   } catch {
-    destino = null;
+    destination = null;
   }
-  const url = new URL(destino && destino.trim() ? destino : "/", request.nextUrl.origin);
+  const url = new URL(destination && destination.trim() ? destination : "/", request.nextUrl.origin);
   return NextResponse.redirect(url, 302);
 }

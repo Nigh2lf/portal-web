@@ -8,38 +8,38 @@ import { ArrowLeft, Loader2, MailCheck, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Campo } from "@/features/contato/components/campo";
-import { aplicarErros, mensagemErro } from "@/features/contato/lib/form";
-import { recuperarSenha } from "../actions";
-import { recuperarSenhaSchema, type RecuperarSenhaForm as Valores } from "../schemas";
+import { Field } from "@/features/contact/components/field";
+import { applyErrors, errorMessage } from "@/features/contact/lib/form";
+import { recoverPassword } from "../actions";
+import { recoverPasswordSchema, type RecoverPasswordForm as Valores } from "../schemas";
 
-export function RecuperarSenhaForm() {
-  const [enviando, startTransition] = useTransition();
-  const [sucesso, setSucesso] = useState<string | null>(null);
+export function RecoverPasswordForm() {
+  const [sending, startTransition] = useTransition();
+  const [success, setSuccess] = useState<string | null>(null);
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Valores>({
-    resolver: zodResolver(recuperarSenhaSchema),
+    resolver: zodResolver(recoverPasswordSchema),
     defaultValues: { email: "" },
   });
 
-  const onSubmit = handleSubmit((valores) => {
+  const onSubmit = handleSubmit((values) => {
     startTransition(async () => {
-      const r = await recuperarSenha(valores);
-      if (r.ok) setSucesso(r.mensagem ?? "Se o e-mail estiver cadastrado, enviamos as instruções.");
+      const r = await recoverPassword(values);
+      if (r.ok) setSuccess(r.message ?? "Se o e-mail estiver cadastrado, enviamos as instruções.");
       else {
-        aplicarErros(r, setError);
-        toast.error(mensagemErro(r));
+        applyErrors(r, setError);
+        toast.error(errorMessage(r));
       }
     });
   });
 
-  if (sucesso) {
+  if (success) {
     return (
       <div className="flex flex-col items-center gap-3 text-center" role="status">
         <span className="flex size-14 items-center justify-center rounded-full bg-success/15 text-success">
           <MailCheck className="size-7" aria-hidden />
         </span>
         <h2 className="text-xl font-semibold">Verifique seu e-mail</h2>
-        <p className="max-w-sm text-sm text-muted-foreground">{sucesso}</p>
+        <p className="max-w-sm text-sm text-muted-foreground">{success}</p>
         <p className="text-xs text-muted-foreground">O link é válido por 1 hora. Não recebeu? Confira a caixa de spam.</p>
         <Button asChild variant="outline" className="mt-2">
           <Link href="/anunciar">
@@ -53,12 +53,12 @@ export function RecuperarSenhaForm() {
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
-      <Campo label="E-mail cadastrado" htmlFor="rec-email" erro={errors.email?.message}>
+      <Field label="E-mail cadastrado" htmlFor="rec-email" error={errors.email?.message}>
         <Input id="rec-email" type="email" className="h-11" autoComplete="email" aria-invalid={!!errors.email} {...register("email")} />
-      </Campo>
-      <Button type="submit" size="lg" className="w-full" disabled={enviando}>
-        {enviando ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Send data-icon="inline-start" />}
-        {enviando ? "Enviando..." : "Enviar link de redefinição"}
+      </Field>
+      <Button type="submit" size="lg" className="w-full" disabled={sending}>
+        {sending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Send data-icon="inline-start" />}
+        {sending ? "Enviando..." : "Enviar link de redefinição"}
       </Button>
       <p className="text-center text-sm text-muted-foreground">
         Lembrou a senha?{" "}
