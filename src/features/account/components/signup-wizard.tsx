@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, Building2, Check, Home, Info, Loader2, UserRound } from "lucide-react";
@@ -80,7 +81,19 @@ export function SignupWizard({ plans, initialPlanSlug }: Props) {
     setGeneralError(null);
     startTransition(async () => {
       const recaptcha_token = await getToken(RECAPTCHA_ACTIONS.register);
-      const r = await signUp({ ...values, recaptcha_token });
+      let r: Awaited<ReturnType<typeof signUp>>;
+      try {
+        r = await signUp({ ...values, recaptcha_token });
+      } catch (error) {
+        // Redirecionamento de sucesso é controle interno do Next: segue normalmente.
+        unstable_rethrow(error);
+        // Falha de rede ou do servidor (ex.: 502) depois do envio: a conta pode ter sido criada.
+        const msg =
+          "Não conseguimos confirmar seu cadastro. Antes de enviar de novo, tente entrar com este e-mail e senha em Anunciar: se a conta foi criada, o acesso já funciona.";
+        setGeneralError(msg);
+        toast.error(msg);
+        return;
+      }
       // Em sucesso o action redireciona; só chegamos aqui em erro.
       if (!r.ok) {
         applyErrors(r, setError);

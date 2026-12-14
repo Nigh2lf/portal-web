@@ -34,6 +34,36 @@ npm ci --no-audit --no-fund
 echo "==> next build"
 npm run build
 
+# Server actions (login, cadastro) answer with Set-Cookie + redirect headers larger than nginx's
+# 4k default buffer, and nginx then returns 502 to the visitor even though the action worked.
+# Every site proxying to this app gets the buffers (same edit as ci-cd/portal-site.sh --fix-buffers);
+# a file that breaks `nginx -t` is restored and the deploy goes on.
+echo "==> nginx proxy buffers for sites on 127.0.0.1:$PORT"
+ensure_nginx_buffers() {
+  local changed=() file backup
+  for file in /etc/nginx/sites-available/*; do
+    [[ -f "$file" ]] || continue
+    grep -q "proxy_pass http://127.0.0.1:$PORT;" "$file" || continue
+    grep -q "proxy_buffer_size" "$file" && continue
+    backup="/tmp/$(basename "$file").nginx.$(date +%s)"
+    sudo -n cp "$file" "$backup"
+    sudo -n sed -i "s#^\(\s*\)proxy_pass http://127.0.0.1:$PORT;#&\n\1proxy_buffer_size 128k;\n\1proxy_buffers 4 256k;\n\1proxy_busy_buffers_size 256k;#" "$file"
+    if sudo -n nginx -t >/dev/null 2>&1; then
+      changed+=("$(basename "$file")")
+    else
+      echo "WARNING: nginx -t failed after editing $file; restored from $backup" >&2
+      sudo -n cp "$backup" "$file"
+    fi
+  done
+  if ((${#changed[@]})); then
+    sudo -n systemctl reload nginx
+    echo "buffers added: ${changed[*]}"
+  else
+    echo "all sites already have the buffers"
+  fi
+}
+ensure_nginx_buffers || echo "WARNING: could not check nginx buffers" >&2
+
 echo "==> restart $SERVICE"
 sudo -n systemctl restart "$SERVICE"
 
