@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { DEFAULT_PORTAL, slugByHost, isValidSlug } from "@/lib/tenant/domains";
+import { DEFAULT_PORTAL, normalizeHost, slugByHost, isValidSlug } from "@/lib/tenant/domains";
 import { LEGACY_REDIRECTS, resolveLegacyRedirect } from "@/config/redirects";
 
 export const PORTAL_HEADER = "x-portal-slug";
@@ -76,6 +76,17 @@ async function renewSession(request: NextRequest, response: NextResponse) {
 }
 
 /**
+ * Host que o visitante acessou. Quando uma server action termina em `redirect()`, o Next busca a
+ * página de destino chamando a si mesmo em `localhost:<porta>`; o domínio real vem só no
+ * `x-forwarded-host`. Fora desse caso vale o `Host`, que o nginx garante (o outro é forjável).
+ */
+function visitedHost(request: NextRequest) {
+  const host = request.headers.get("host") ?? "";
+  if (normalizeHost(host) !== "localhost") return host;
+  return request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || host;
+}
+
+/**
  * Resolve o portal (tenant) pela host da requisição. Em localhost ou host
  * desconhecido, usa `?portal=` ou o cookie `portal`, com fallback no padrão.
  * O slug segue no header `x-portal-slug` e é lido por `getPortal()`.
@@ -86,7 +97,7 @@ export async function proxy(request: NextRequest) {
   const legacy = resolveLegacyRedirect(url.pathname);
   if (legacy) return NextResponse.redirect(new URL(legacy, url), 301);
 
-  const byHost = await slugByHost(request.headers.get("host") ?? "");
+  const byHost = await slugByHost(visitedHost(request));
   const byQuery = url.searchParams.get("portal");
   const byCookie = request.cookies.get(PORTAL_COOKIE)?.value;
 
@@ -111,6 +122,9 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|logos/|portais/|.*\\.(?:svg|png|jpg|jpeg|webp|ico|txt|xml)$).*)",
+    // Gerados por portal: precisam do tenant, apesar da extensão excluída acima.
+    "/robots.txt",
+    "/sitemap.xml",
   ],
 };
 

@@ -25,12 +25,6 @@ const nextConfig: NextConfig = {
     // Com `proxy.ts`, o corpo passa antes por um buffer que corta em 10 MB por padrão;
     // sem igualar ao limite da server action, o envio de fotos chegava truncado.
     proxyClientMaxBodySize: "20mb",
-    // Atrás do nginx (reverse proxy), sem isto o Next monta URL absoluta (ex. em
-    // redirects de route handler) com o host:porta do próprio `next start`
-    // (localhost:3000) em vez do Host repassado pelo proxy. Existe e funciona no
-    // runtime do Next 16 (ver resolve-routes.js), mas não está no tipo público.
-    // @ts-expect-error -- trustHostHeader é um experimental interno, sem tipagem pública
-    trustHostHeader: true,
   },
 };
 

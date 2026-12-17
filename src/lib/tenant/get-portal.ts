@@ -13,7 +13,8 @@ export const getPortal = cache(async (): Promise<Portal> => {
   const h = await headers();
   const slug = h.get(PORTAL_HEADER) ?? DEFAULT_PORTAL;
   const repo = await getRepository();
-  const portal = (await repo.getPortalBySlug(slug)) ?? (await repo.getPortalBySlug(DEFAULT_PORTAL));
+  // O portal padrão pode não existir neste ambiente; aí vale o primeiro cadastrado.
+  const portal = (await repo.getPortalBySlug(slug)) ?? (await repo.getPortalBySlug(DEFAULT_PORTAL)) ?? (await repo.listPortals())[0];
   if (!portal) throw new Error("Nenhum portal configurado");
   return portal;
 });

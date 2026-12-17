@@ -1,11 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { getRepository } from "@/lib/api";
 
 /**
  * Clique em banner publicitário (paridade com `PublicidadeRedirect.php`):
  * registra o clique e redireciona para o link do anúncio (ou para a home).
  */
-export async function GET(request: NextRequest, ctx: RouteContext<"/api/publicidade/[id]">) {
+export async function GET(_request: NextRequest, ctx: RouteContext<"/api/publicidade/[id]">) {
   const { id } = await ctx.params;
   const repo = await getRepository();
   let destination: string | null = null;
@@ -14,6 +14,7 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/publicid
   } catch {
     destination = null;
   }
-  const url = new URL(destination && destination.trim() ? destination : "/", request.nextUrl.origin);
-  return NextResponse.redirect(url, 302);
+  // Home com Location relativo: atrás do nginx, a origem de `request` é `localhost:3000`.
+  const location = destination && URL.canParse(destination) ? new URL(destination).toString() : "/";
+  return new Response(null, { status: 302, headers: { Location: location } });
 }
