@@ -6,6 +6,7 @@
 import { GOALS, searchLink } from "@/lib/search/filters";
 import { adTypeFromApi, adTypeToApi, type ApiAdType } from "@/lib/ad-type";
 import type { MyPropertiesFilters } from "./repository";
+import { NO_MAIN_CITY_REGION, NO_MAIN_CITY_UF } from "@/lib/tenant/place";
 import type {
   Advertiser,
   AdvertiserSummary,
@@ -74,7 +75,7 @@ export interface ApiPortal {
   name: string;
   domain: string;
   extra_domains: string[];
-  main_city: ApiCity;
+  main_city: ApiCity | null;
   cities: ApiCity[];
   combined_portals: string[];
   show_city_filter: boolean;
@@ -195,9 +196,9 @@ export function mapPortal(p: ApiPortal): Portal {
     name: p.name,
     domain: p.domain,
     domains: [p.domain, ...(p.extra_domains ?? [])],
-    main_city_id: p.main_city.id,
-    main_city_name: p.main_city.name,
-    main_city_uf: p.main_city.state_code,
+    main_city_id: p.main_city?.id ?? null,
+    main_city_name: p.main_city?.name ?? NO_MAIN_CITY_REGION,
+    main_city_uf: p.main_city?.state_code ?? NO_MAIN_CITY_UF,
     city_ids: p.cities.map((c) => c.id),
     combined_portal_ids: p.combined_portals,
     show_city: p.show_city_filter,

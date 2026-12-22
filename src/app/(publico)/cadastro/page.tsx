@@ -9,12 +9,13 @@ import { getRepository } from "@/lib/api";
 import { getSession } from "@/lib/auth/session";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { inPlace } from "@/lib/tenant/place";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
   return buildMetadata(portal, {
     title: "Cadastre-se",
-    description: `Crie sua conta no ${portal.name} para anunciar imóveis em ${portal.main_city_name}. Proprietário anuncia grátis; imobiliárias e corretores escolhem um plano.`,
+    description: `Crie sua conta no ${portal.name} para anunciar imóveis ${inPlace(portal)}. Proprietário anuncia grátis; imobiliárias e corretores escolhem um plano.`,
     path: "/cadastro",
   });
 }

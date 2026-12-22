@@ -4,6 +4,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "@/components/ui/button";
 import type { AdvertiserSummary, Plan, Portal } from "@/lib/api/types";
 import { formatNumber } from "@/lib/utils/format";
+import { inPlace } from "@/lib/tenant/place";
 import { AdvertiserLogo } from "@/features/advertisers/components/advertiser-logo";
 import { PlanCard } from "@/features/plans/components/plan-card";
 
@@ -27,7 +28,7 @@ export function PitchB2B({ portal, advertisers }: { portal: Portal; advertisers:
         Para imobiliárias e corretores
       </span>
       <h1 className="mt-4 text-4xl font-extrabold leading-[1.1] text-brand sm:text-5xl">
-        A melhor divulgação de imóveis em {portal.main_city_name}
+        A melhor divulgação de imóveis {inPlace(portal)}
       </h1>
       <p className="mt-4 max-w-xl text-lg text-muted-foreground">
         Milhares de pessoas pesquisam imóveis no {portal.name} todos os meses. Coloque a sua carteira na frente de quem está decidindo comprar ou alugar.
@@ -124,7 +125,7 @@ export function PlansPreview({ plans }: { plans: Plan[] }) {
 const faq = (portal: Portal) => [
   { p: "Como funciona a cobrança?", r: `Planos mensais, sem fidelidade. Não há pagamento online: a equipe do ${portal.name} confirma o plano com você após o cadastro.` },
   { p: "Em quanto tempo meus imóveis aparecem?", r: "Imediatamente após publicar no painel. Com integração XML, a primeira carga é feita em até 24 horas." },
-  { p: "Posso anunciar imóveis de outras cidades?", r: `O portal é focado em ${portal.main_city_name} e região. Imóveis fora da área de cobertura não são exibidos.` },
+  { p: "Posso anunciar imóveis de outras cidades?", r: `O portal é focado ${inPlace(portal, " e região")}. Imóveis fora da área de cobertura não são exibidos.` },
   { p: "Quais CRMs vocês integram?", r: "Qualquer sistema que gere um XML no padrão do portal. Veja a documentação em Integração XML ou fale com a nossa equipe." },
 ];
 

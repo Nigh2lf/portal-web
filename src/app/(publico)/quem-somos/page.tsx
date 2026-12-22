@@ -8,13 +8,14 @@ import { getRepository } from "@/lib/api";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { inPlace, ofPlace } from "@/lib/tenant/place";
 import { formatNumber } from "@/lib/utils/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
   return buildMetadata(portal, {
     title: "Quem somos",
-    description: `Conheça o ${portal.name}, portal de classificados de imóveis focado em ${portal.main_city_name} e arredores, uma divisão da TrustInfo.`,
+    description: `Conheça o ${portal.name}, portal de classificados de imóveis focado ${inPlace(portal, " e arredores")}, uma divisão da TrustInfo.`,
     path: "/quem-somos",
   });
 }
@@ -26,7 +27,7 @@ export default async function AboutPage() {
   const milestones = [
     { year: "2000", icon: Building2, title: "Nasce a TrustInfo", text: "Empresa de tecnologia em Itaipava/RJ, totalmente focada em soluções web." },
     { year: "2004", icon: Rocket, title: "TrustImóvel", text: "Lançamos nosso sistema de gestão de conteúdo para sites de imobiliárias." },
-    { year: "Hoje", icon: Sparkles, title: portal.name, text: `Uma mídia que unifica os imóveis de ${portal.main_city_name} e arredores em um só lugar.` },
+    { year: "Hoje", icon: Sparkles, title: portal.name, text: `Uma mídia que unifica os imóveis ${ofPlace(portal, " e arredores")} em um só lugar.` },
   ];
   const numbers = [
     { value: `+${formatNumber(portal.total_properties)}`, label: "imóveis anunciados" },
@@ -40,7 +41,7 @@ export default async function AboutPage() {
       <Container className="grid gap-12 py-10 lg:grid-cols-[1.3fr_1fr] sm:py-14">
         <div className="prose-portal max-w-none text-[1.05rem]">
           <p>
-            O <strong>{portal.name}</strong> é um portal de classificados de imóveis focado em {portal.main_city_name} e arredores.
+            O <strong>{portal.name}</strong> é um portal de classificados de imóveis focado {inPlace(portal, " e arredores")}.
           </p>
           <p>
             O portal é uma divisão da <strong>TrustInfo</strong>, uma empresa de tecnologia fundada em 2000, localizada em Itaipava/RJ, totalmente focada em soluções web.

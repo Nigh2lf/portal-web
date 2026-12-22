@@ -7,6 +7,7 @@ import { getRepository } from "@/lib/api";
 import { searchLink } from "@/lib/search/filters";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { inPlace } from "@/lib/tenant/place";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
@@ -66,7 +67,7 @@ export default async function SitemapPage() {
         { label: "Alugar", href: searchLink({ goal: "alugar" }) },
         { label: "Temporada", href: searchLink({ goal: "temporada" }) },
         { label: "Meus favoritos", href: "/favoritos" },
-        { label: `Imobiliárias em ${portal.main_city_name}`, href: "/imobiliarias" },
+        { label: `Imobiliárias ${inPlace(portal)}`, href: "/imobiliarias" },
         { label: "Encomende um imóvel", href: "/encomendar" },
         { label: "Encomenda às imobiliárias parceiras", href: "/encomendar/parceiro" },
         { label: "Contato", href: "/contato" },

@@ -9,12 +9,13 @@ import { getRepository } from "@/lib/api";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { inPlace } from "@/lib/tenant/place";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
   return buildMetadata(portal, {
     title: "Dicas para comprar, vender e alugar",
-    description: `Dicas práticas do ${portal.name} para quem vai comprar, vender ou alugar um imóvel em ${portal.main_city_name}: documentação, custos, negociação e muito mais.`,
+    description: `Dicas práticas do ${portal.name} para quem vai comprar, vender ou alugar um imóvel ${inPlace(portal)}: documentação, custos, negociação e muito mais.`,
     path: "/dicas",
   });
 }

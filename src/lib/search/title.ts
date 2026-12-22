@@ -5,7 +5,8 @@ interface Names {
   types?: string[];
   city?: string | null;
   neighborhoods?: string[];
-  defaultCity: string;
+  /** Lugar padrão já com a preposição: "em Petrópolis" / "na Região Serrana do RJ". */
+  defaultPlace: string;
 }
 
 /** "Centro", "Centro e Bingen", "Centro, Bingen e Itaipava". */
@@ -31,7 +32,7 @@ export function searchTitle(f: Pick<SearchFilters, "goal">, n: Names) {
   const obj = GOALS.find((o) => o.value === f.goal)!;
   const parts = [obj.label, typeNames(n.types ?? [])];
   if (n.neighborhoods?.length) parts.push(`em ${neighborhoodNames(n.neighborhoods)}`);
-  parts.push(`em ${n.city ?? n.defaultCity}`);
+  parts.push(n.city ? `em ${n.city}` : n.defaultPlace);
   return parts.join(" ");
 }
 

@@ -10,12 +10,13 @@ import { getRepository } from "@/lib/api";
 import { getSession } from "@/lib/auth/session";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { ofPlace } from "@/lib/tenant/place";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
   return buildMetadata(portal, {
     title: "Anuncie seus imóveis",
-    description: `Imobiliárias e corretores: divulgue sua carteira no ${portal.name}, o portal de imóveis de ${portal.main_city_name}. Entre no painel ou cadastre-se.`,
+    description: `Imobiliárias e corretores: divulgue sua carteira no ${portal.name}, o portal de imóveis ${ofPlace(portal)}. Entre no painel ou cadastre-se.`,
     path: "/anunciar",
   });
 }

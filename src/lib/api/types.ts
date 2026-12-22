@@ -20,7 +20,9 @@ export interface Portal {
   name: string;
   domain: string;
   domains: string[];
-  main_city_id: string;
+  /** `null`: portal regional, sem cidade principal (ver `src/lib/tenant/place.ts`). */
+  main_city_id: string | null;
+  /** Nome da cidade principal ou, sem ela, da região. Para o texto com preposição use `inPlace`/`ofPlace`. */
   main_city_name: string;
   main_city_uf: string;
   city_ids: string[];

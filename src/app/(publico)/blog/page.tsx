@@ -8,6 +8,7 @@ import { getRepository } from "@/lib/api";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { inPlace, ofPlace } from "@/lib/tenant/place";
 
 const PER_PAGE = 9;
 
@@ -24,7 +25,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/blog">): Pr
   const page = pageFrom(sp);
   return buildMetadata(portal, {
     title: page > 1 ? `Blog - página ${page}` : "Blog",
-    description: `Dicas, notícias e guias sobre o mercado imobiliário de ${portal.main_city_name} e região serrana. Conteúdo do ${portal.name}.`,
+    description: `Dicas, notícias e guias sobre o mercado imobiliário ${ofPlace(portal, " e região serrana")}. Conteúdo do ${portal.name}.`,
     path: pageHref(page),
   });
 }
@@ -41,7 +42,7 @@ export default async function BlogPage({ searchParams }: PageProps<"/blog">) {
     <>
       <PageHeader
         title="Blog"
-        subtitle={`Guias, dicas e novidades sobre comprar, vender e alugar imóveis em ${portal.main_city_name} e região.`}
+        subtitle={`Guias, dicas e novidades sobre comprar, vender e alugar imóveis ${inPlace(portal, " e região")}.`}
         crumbs={[{ name: "Blog" }]}
       />
       <Container className="py-10 sm:py-14">

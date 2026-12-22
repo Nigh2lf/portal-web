@@ -9,6 +9,7 @@ import { getRepository } from "@/lib/api";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { inPlace } from "@/lib/tenant/place";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
@@ -33,7 +34,7 @@ export default async function AdvertisingPage() {
     <>
       <PageHeader
         title="Publicidade"
-        subtitle={`Coloque sua marca diante de quem está decidindo onde morar em ${portal.main_city_name}.`}
+        subtitle={`Coloque sua marca diante de quem está decidindo onde morar ${inPlace(portal)}.`}
         crumbs={[{ name: "Publicidade" }]}
         actions={
           <Button asChild>

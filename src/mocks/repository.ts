@@ -43,6 +43,7 @@ import { PORTALS } from "./data/portals";
 import { AMENITIES, TYPES } from "./data/types";
 import { createRandom, dateAgo, photoUrl } from "./random";
 import { getStore, nextId } from "./store";
+import { inPlace } from "@/lib/tenant/place";
 
 const delay = (ms = 0) => (ms ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 
@@ -179,7 +180,7 @@ export class MockRepository implements PortalRepository {
     const neighborhoods = NEIGHBORHOODS.filter((b) => f.neighborhoods?.includes(b.slug)).map((b) => b.name);
     const parts = [obj.label, typeNames(types)];
     if (neighborhoods.length) parts.push(`em ${neighborhoodNames(neighborhoods)}`);
-    parts.push(`em ${city?.name ?? portal.main_city_name}`);
+    parts.push(city ? `em ${city.name}` : inPlace(portal));
     return parts.join(" ");
   }
 

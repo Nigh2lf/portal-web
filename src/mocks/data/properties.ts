@@ -105,7 +105,7 @@ export function generateProperties(): Property[] {
     for (let k = 0; k < qty; k++) {
       n++;
       const type = pickType();
-      const cityId = rnd.chance(0.78) ? portal.main_city_id : rnd.pick(portal.city_ids);
+      const cityId = portal.main_city_id && rnd.chance(0.78) ? portal.main_city_id : rnd.pick(portal.city_ids);
       const city = CITIES.find((c) => c.id === cityId)!;
       const neighborhood = rnd.pick(NEIGHBORHOODS.filter((b) => b.city_id === cityId));
       const residential = RESIDENTIAL_TYPES.includes(type.name);

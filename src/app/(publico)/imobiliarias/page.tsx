@@ -10,12 +10,13 @@ import type { AdvertiserSummary } from "@/lib/api/types";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { inPlace } from "@/lib/tenant/place";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
   return buildMetadata(portal, {
-    title: `Imobiliárias em ${portal.main_city_name}`,
-    description: `Imobiliárias e corretores de imóveis em ${portal.main_city_name} e região. Telefone, WhatsApp, CRECI e todos os imóveis anunciados no ${portal.name}.`,
+    title: `Imobiliárias ${inPlace(portal)}`,
+    description: `Imobiliárias e corretores de imóveis ${inPlace(portal, " e região")}. Telefone, WhatsApp, CRECI e todos os imóveis anunciados no ${portal.name}.`,
     path: "/imobiliarias",
   });
 }
@@ -50,7 +51,7 @@ function Section({ id, title, description, icon, list, portalName }: { id: strin
 export default async function AgenciesPage() {
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
   const { imobiliarias: agencies, corretores: realtors } = await repo.listAdvertisers(portal.id);
-  const title = `Imobiliárias em ${portal.main_city_name}`;
+  const title = `Imobiliárias ${inPlace(portal)}`;
 
   return (
     <>

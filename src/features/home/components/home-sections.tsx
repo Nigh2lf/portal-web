@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Container } from "@/components/layout/container";
 import { PropertyList } from "@/features/properties/components/property-list";
 import { formatNumber } from "@/lib/utils/format";
+import { inPlace, placePreposition } from "@/lib/tenant/place";
 import { HomeSearchForm } from "./home-search-form";
 import type { ComponentProps } from "react";
 
@@ -19,7 +20,7 @@ export function HeroHome({ portal, home, search }: { portal: Portal; home: HomeT
       <Container className="relative pt-14 pb-10 sm:pt-20 sm:pb-14">
         <div className="mx-auto max-w-3xl text-center">
           <h1 className="text-3xl font-bold leading-tight drop-shadow-sm sm:text-5xl">
-            Encontre o imóvel certo em <span className="text-highlight">{portal.main_city_name}</span>
+            Encontre o imóvel certo {placePreposition(portal)} <span className="text-highlight">{portal.main_city_name}</span>
           </h1>
           <p className="mt-3 text-base text-brand-foreground/85 sm:text-lg">
             Mais de <strong className="font-semibold text-brand-foreground">{formatNumber(home.total_properties)}</strong> imóveis anunciados por imobiliárias, corretores e proprietários da região.
@@ -123,7 +124,7 @@ export function AdvertiseStrip({ portal }: { portal: Portal }) {
   const steps = [
     { Icon: UserRound, title: "Crie sua conta", text: "Cadastro rápido para imobiliárias, corretores e proprietários." },
     { Icon: Wallet, title: "Escolha um plano", text: "Planos para todos os tamanhos, inclusive gratuito para começar." },
-    { Icon: Megaphone, title: "Publique e receba contatos", text: `Seu anúncio visível para quem procura imóveis em ${portal.main_city_name}.` },
+    { Icon: Megaphone, title: "Publique e receba contatos", text: `Seu anúncio visível para quem procura imóveis ${inPlace(portal)}.` },
   ];
   return (
     <section className="bg-brand py-12 text-brand-foreground sm:py-16">

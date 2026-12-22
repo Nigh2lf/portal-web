@@ -12,6 +12,7 @@ import { getRepository } from "@/lib/api";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { inPlace } from "@/lib/tenant/place";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
@@ -32,7 +33,7 @@ export default async function PlansPage() {
     <>
       <PageHeader
         title="Nossos planos"
-        subtitle={`Escolha o plano ideal para divulgar seus imóveis em ${portal.main_city_name} e região. Sem fidelidade, cancele quando quiser.`}
+        subtitle={`Escolha o plano ideal para divulgar seus imóveis ${inPlace(portal, " e região")}. Sem fidelidade, cancele quando quiser.`}
         crumbs={[{ name: "Planos" }]}
       />
 

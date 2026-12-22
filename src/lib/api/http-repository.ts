@@ -29,6 +29,7 @@ import type {
 } from "./types";
 import { searchDescription, searchTitle } from "@/lib/search/title";
 import { getAccessToken, hashPassword } from "@/lib/auth/session";
+import { inPlace } from "@/lib/tenant/place";
 import {
   CONTACT_FIELDS,
   PROPERTY_REQUEST_FIELDS,
@@ -360,7 +361,7 @@ export class HttpRepository implements PortalRepository {
       types: (r.applied.property_types ?? (r.applied.property_type ? [r.applied.property_type] : [])).map((t) => t.name),
       city: r.applied.city?.name,
       neighborhoods: (r.applied.neighborhoods ?? (r.applied.neighborhood ? [r.applied.neighborhood] : [])).map((n) => n.name),
-      defaultCity: portal?.main_city_name ?? "",
+      defaultPlace: portal ? inPlace(portal) : "",
     });
     return {
       results: r.results.map(mapPropertySummary),

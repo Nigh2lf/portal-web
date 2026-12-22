@@ -10,13 +10,14 @@ import { getRepository } from "@/lib/api";
 import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
+import { inPlace } from "@/lib/tenant/place";
 import { linkWhatsApp } from "@/lib/utils/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
   return buildMetadata(portal, {
     title: "Contato",
-    description: `Fale com a equipe do ${portal.name}: dúvidas, anúncios, publicidade ou encomenda de imóveis em ${portal.main_city_name}.`,
+    description: `Fale com a equipe do ${portal.name}: dúvidas, anúncios, publicidade ou encomenda de imóveis ${inPlace(portal)}.`,
     path: "/contato",
   });
 }
