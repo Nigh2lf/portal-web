@@ -69,7 +69,6 @@ export default async function SitemapPage() {
         { label: "Meus favoritos", href: "/favoritos" },
         { label: `Imobiliárias ${inPlace(portal)}`, href: "/imobiliarias" },
         { label: "Encomende um imóvel", href: "/encomendar" },
-        { label: "Encomenda às imobiliárias parceiras", href: "/encomendar/parceiro" },
         { label: "Contato", href: "/contato" },
         { label: "Quem somos", href: "/quem-somos" },
         { label: "Termos de uso", href: "/termos-de-uso" },

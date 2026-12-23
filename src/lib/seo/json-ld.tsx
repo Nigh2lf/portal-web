@@ -1,5 +1,6 @@
 import type { Property, Portal } from "@/lib/api/types";
 import { absoluteUrl } from "@/lib/tenant/get-portal";
+import { formatPhone } from "@/lib/utils/format";
 
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />;
@@ -13,7 +14,7 @@ export function organizationJsonLd(portal: Portal) {
     url: absoluteUrl(portal),
     logo: absoluteUrl(portal, portal.logo_url),
     email: portal.email,
-    telephone: portal.phone,
+    telephone: portal.phone ? `+55 ${formatPhone(portal.phone)}` : undefined,
     address: { "@type": "PostalAddress", streetAddress: portal.address, addressLocality: portal.main_city_name, addressRegion: portal.main_city_uf, addressCountry: "BR" },
     sameAs: [portal.facebook, portal.instagram].filter(Boolean),
   };

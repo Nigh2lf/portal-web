@@ -12,6 +12,7 @@ import type { Advertiser } from "@/lib/api/types";
 import { updateProfileAction } from "../actions";
 import { profileSchema, type ProfileFormValues } from "../schemas";
 import { Field, a11yField } from "./field";
+import { maskPhone } from "@/features/contact/lib/masks";
 
 export function ProfileForm({ advertiser }: { advertiser: Advertiser }) {
   const [pending, start] = useTransition();
@@ -22,16 +23,16 @@ export function ProfileForm({ advertiser }: { advertiser: Advertiser }) {
     defaultValues: {
       name: advertiser.name,
       email: advertiser.email,
-      phone: advertiser.phone,
-      phone2: advertiser.phone2 ?? "",
-      whatsapp: advertiser.whatsapp ?? "",
+      phone: maskPhone(advertiser.phone),
+      phone2: maskPhone(advertiser.phone2 ?? ""),
+      whatsapp: maskPhone(advertiser.whatsapp ?? ""),
       contact: advertiser.contact ?? "",
       site: advertiser.site ?? "",
       address: advertiser.address ?? "",
       creci: advertiser.creci ?? "",
     },
   });
-  const { register, handleSubmit, setError, formState } = form;
+  const { register, handleSubmit, setError, setValue, formState } = form;
   const errors = formState.errors;
 
   const onSubmit = handleSubmit((values) => {
@@ -66,13 +67,13 @@ export function ProfileForm({ advertiser }: { advertiser: Advertiser }) {
             <Input type="email" {...register("email")} {...a11yField("email", errors.email?.message)} autoComplete="email" />
           </Field>
           <Field id="telefone" label="Telefone 1" required error={errors.phone?.message}>
-            <Input type="tel" inputMode="tel" placeholder="(XX) XXXX-XXXX" {...register("phone")} {...a11yField("telefone", errors.phone?.message)} autoComplete="tel" />
+            <Input type="tel" inputMode="tel" placeholder="(XX) XXXX-XXXX" {...register("phone", { onChange: (e) => setValue("phone", maskPhone(e.target.value)) })} {...a11yField("telefone", errors.phone?.message)} autoComplete="tel" />
           </Field>
           <Field id="telefone2" label="Telefone 2" error={errors.phone2?.message}>
-            <Input type="tel" inputMode="tel" placeholder="(XX) XXXX-XXXX" {...register("phone2")} {...a11yField("telefone2", errors.phone2?.message)} />
+            <Input type="tel" inputMode="tel" placeholder="(XX) XXXX-XXXX" {...register("phone2", { onChange: (e) => setValue("phone2", maskPhone(e.target.value)) })} {...a11yField("telefone2", errors.phone2?.message)} />
           </Field>
           <Field id="whatsapp" label="WhatsApp" error={errors.whatsapp?.message} tip="Com DDD. Exibe o botão de WhatsApp nos anúncios.">
-            <Input type="tel" inputMode="tel" placeholder="(XX) 9XXXX-XXXX" {...register("whatsapp")} {...a11yField("whatsapp", errors.whatsapp?.message)} />
+            <Input type="tel" inputMode="tel" placeholder="(XX) 9XXXX-XXXX" {...register("whatsapp", { onChange: (e) => setValue("whatsapp", maskPhone(e.target.value)) })} {...a11yField("whatsapp", errors.whatsapp?.message)} />
           </Field>
         </CardContent>
       </Card>

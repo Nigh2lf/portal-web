@@ -14,5 +14,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function PropertyRequestPage() {
-  return <PropertyRequestSection partner={false} />;
+  return <PropertyRequestSection />;
 }

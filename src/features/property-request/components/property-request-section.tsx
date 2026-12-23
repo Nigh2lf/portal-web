@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Bell, ClipboardList, Handshake, Search } from "lucide-react";
 import { Container } from "@/components/layout/container";
 import { PageHeader } from "@/components/layout/page-header";
@@ -12,8 +11,8 @@ const steps = [
   { icon: Bell, title: "Você recebe as opções", text: "Contato direto por e-mail, telefone ou WhatsApp." },
 ];
 
-/** Página de encomenda (versões "portal" e "parceiro"), composta pelas rotas `/encomendar` e `/encomendar/parceiro`. */
-export async function PropertyRequestSection({ partner }: { partner: boolean }) {
+/** Página de encomenda (`/encomendar`): o pedido chega ao portal, que repassa às imobiliárias parceiras. */
+export async function PropertyRequestSection() {
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);
   const [types, cities] = await Promise.all([repo.listTypes(), repo.listCities(portal.id)]);
   const initialNeighborhoods = cities.length === 1 ? await repo.listNeighborhoods({ cityId: cities[0]!.id, portalId: portal.id }) : [];
@@ -21,17 +20,13 @@ export async function PropertyRequestSection({ partner }: { partner: boolean }) 
   return (
     <>
       <PageHeader
-        title={partner ? "Encomende seu imóvel às imobiliárias" : "Encomende um imóvel"}
-        subtitle={
-          partner
-            ? `Preencha o pedido e ele será enviado a todas as imobiliárias parceiras do ${portal.name} que recebem encomendas.`
-            : `Não encontrou o que procura? Conte para nós o imóvel ideal e a equipe do ${portal.name} ajuda você a encontrá-lo.`
-        }
-        crumbs={partner ? [{ name: "Encomendar", href: "/encomendar" }, { name: "Parceiros" }] : [{ name: "Encomendar" }]}
+        title="Encomende um imóvel"
+        subtitle={`Não encontrou o que procura? Conte para nós o imóvel ideal e a equipe do ${portal.name} ajuda você a encontrá-lo.`}
+        crumbs={[{ name: "Encomendar" }]}
       />
       <Container className="grid gap-10 py-10 lg:grid-cols-[1fr_340px] sm:py-14">
         <div className="card-elevated p-6 sm:p-8">
-          <PropertyRequestForm types={types} cities={cities} initialNeighborhoods={initialNeighborhoods} partner={partner} />
+          <PropertyRequestForm types={types} cities={cities} initialNeighborhoods={initialNeighborhoods} />
         </div>
         <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
           <div className="card-elevated p-6">
@@ -54,23 +49,10 @@ export async function PropertyRequestSection({ partner }: { partner: boolean }) 
           </div>
           <div className="rounded-xl border border-dashed p-5 text-sm">
             <Handshake className="size-6 text-brand" aria-hidden />
-            {partner ? (
-              <p className="mt-2 text-muted-foreground">
-                Prefere falar só com o portal?{" "}
-                <Link href="/encomendar" className="font-medium text-brand underline-offset-4 hover:underline">
-                  Use a encomenda simples
-                </Link>
-                .
-              </p>
-            ) : (
-              <p className="mt-2 text-muted-foreground">
-                Quer que as imobiliárias parceiras recebam seu pedido diretamente?{" "}
-                <Link href="/encomendar/parceiro" className="font-medium text-brand underline-offset-4 hover:underline">
-                  Encomendar às imobiliárias
-                </Link>
-                .
-              </p>
-            )}
+            <p className="mt-2 text-muted-foreground">
+              A equipe do portal repassa seu pedido às imobiliárias parceiras que recebem encomendas. Quem tiver um imóvel
+              compatível fala direto com você.
+            </p>
           </div>
         </aside>
       </Container>

@@ -11,6 +11,7 @@ import { getSession } from "@/lib/auth/session";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 import { ofPlace } from "@/lib/tenant/place";
+import { formatPhone } from "@/lib/utils/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
@@ -95,7 +96,7 @@ export default async function AdvertisePage({ searchParams }: PageProps<"/anunci
                 </a>
               </li>
               <li>
-                <strong className="text-foreground">Telefone / WhatsApp:</strong> {portal.phone}
+                <strong className="text-foreground">Telefone / WhatsApp:</strong> {formatPhone(portal.phone)}
               </li>
               <li>
                 <strong className="text-foreground">Endereço:</strong> {portal.address}

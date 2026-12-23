@@ -24,7 +24,6 @@ interface Props {
   cities: City[];
   /** Bairros já carregados quando o portal tem uma única cidade. */
   initialNeighborhoods?: Neighborhood[];
-  partner?: boolean;
   /** Texto do botão. */
   label?: string;
   className?: string;
@@ -32,7 +31,7 @@ interface Props {
 
 const NONE = "__nenhum__";
 
-export function PropertyRequestForm({ types, cities, initialNeighborhoods = [], partner: partner = false, label = "Enviar pedido", className }: Props) {
+export function PropertyRequestForm({ types, cities, initialNeighborhoods = [], label = "Enviar pedido", className }: Props) {
   const singleCity = cities.length === 1 ? cities[0]!.id : "";
   const [neighborhoods, setNeighborhoods] = useState<Neighborhood[]>(initialNeighborhoods);
   const [loadingNeighborhoods, startNeighborhoods] = useTransition();
@@ -65,7 +64,7 @@ export function PropertyRequestForm({ types, cities, initialNeighborhoods = [], 
   const onSubmit = handleSubmit((values) => {
     startSending(async () => {
       const recaptcha_token = await getToken(RECAPTCHA_ACTIONS.propertyRequest);
-      const r = await sendPropertyRequest({ ...values, recaptcha_token }, partner);
+      const r = await sendPropertyRequest({ ...values, recaptcha_token });
       if (r.ok) {
         trackLead("encomenda");
         setSuccess(r.message ?? "Encomenda enviada com sucesso.");
@@ -275,7 +274,7 @@ export function PropertyRequestForm({ types, cities, initialNeighborhoods = [], 
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted-foreground">
-          {partner ? "Seu pedido será enviado às imobiliárias parceiras que recebem encomendas." : "Seu pedido será analisado pela equipe do portal."}
+          Seu pedido será analisado pela equipe do portal e repassado às imobiliárias parceiras.
         </p>
         <Button type="submit" size="lg" disabled={sending} className="bg-cta text-cta-foreground hover:bg-cta/90">
           {sending ? <Loader2 data-icon="inline-start" className="animate-spin" /> : <Send data-icon="inline-start" />}

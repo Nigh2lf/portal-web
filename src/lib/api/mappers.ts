@@ -617,7 +617,6 @@ export function propertyRequestToApi(p: PropertyRequestPayload) {
     is_in_condominium: p.in_condo,
     funding: p.resource ? RESOURCE_TO_FUNDING[p.resource] : "",
     message: p.message,
-    is_partner_broadcast: p.partner,
   };
 }
 
@@ -641,7 +640,6 @@ export const PROPERTY_REQUEST_FIELDS: Record<string, string> = {
   is_in_condominium: "condo",
   funding: "resource",
   message: "message",
-  is_partner_broadcast: "partner",
 };
 export const SITE_LEAD_FIELDS: Record<string, string> = { name: "name", email: "email", phone: "phone", company: "agency", message: "message" };
 

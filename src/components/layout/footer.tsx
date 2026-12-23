@@ -4,6 +4,7 @@ import { IconFacebook, IconInstagram } from "@/components/icons/social";
 import type { Portal } from "@/lib/api/types";
 import { Container } from "./container";
 import { PortalSwitcher } from "./portal-switcher";
+import { formatPhone } from "@/lib/utils/format";
 
 const additionalLinks = [
   { label: "Dicas", href: "/dicas" },
@@ -67,7 +68,7 @@ export function Footer({ portal, portals }: { portal: Portal; portals: Portal[] 
             </li>
             <li className="flex items-start gap-2">
               <Phone className="mt-0.5 size-4 shrink-0" aria-hidden />
-              <span>{portal.phone}</span>
+              <span>{formatPhone(portal.phone)}</span>
             </li>
             <li className="flex items-start gap-2">
               <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />

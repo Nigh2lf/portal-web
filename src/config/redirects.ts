@@ -31,7 +31,7 @@ export const LEGACY_REDIRECTS: Array<{ from: RegExp; para: (m: RegExpMatchArray)
   { from: /^\/blog(-posts)?\/?$/i, para: () => "/blog" },
   { from: /^\/blog-post-detalhe\/(\d+)\/([a-z0-9-]+)\/?$/i, para: (m) => `/blog/${m[2]}` },
   { from: /^\/encomenda-de-imoveis\/?$/i, para: () => "/encomendar" },
-  { from: /^\/encomenda-de-imoveis-parceiro\/?$/i, para: () => "/encomendar/parceiro" },
+  { from: /^\/encomenda-de-imoveis-parceiro\/?$/i, para: () => "/encomendar" },
   { from: /^\/mapa-do-site\/?$/i, para: () => "/mapa-do-site" },
   { from: /^\/estatistica-imobiliaria\/.*$/i, para: () => "/painel/estatisticas" },
   { from: /^\/relatorio-importacao\/.*$/i, para: () => "/painel/importacao" },

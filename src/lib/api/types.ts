@@ -443,7 +443,8 @@ export interface InquiryPayload {
   recaptcha_token?: string;
 }
 
-export type PropertyRequestPayload = Omit<PropertyRequest, "id" | "portal_id" | "created_at">;
+/** O site manda a encomenda só ao portal; o repasse aos parceiros é feito no admin. */
+export type PropertyRequestPayload = Omit<PropertyRequest, "id" | "portal_id" | "created_at" | "partner">;
 
 export interface SignupPayload {
   type: AdvertiserType;

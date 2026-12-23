@@ -17,10 +17,10 @@ export async function listPropertyRequestNeighborhoods(cityId: string): Promise<
 }
 
 /**
- * Encomenda de imóvel. `parceiro=true` corresponde ao `ImovelEncomenda2.php`:
- * o pedido é repassado aos anunciantes que recebem encomendas.
+ * Encomenda de imóvel (legado: `ImovelEncomenda.php`). Chega ao portal; quem atende
+ * escolhe no admin os anunciantes parceiros que recebem (antigo `ImovelEncomenda2.php`).
  */
-export async function sendPropertyRequest(data: PropertyRequestForm, partner = false): Promise<ActionResult> {
+export async function sendPropertyRequest(data: PropertyRequestForm): Promise<ActionResult> {
   const parsed = propertyRequestSchema.safeParse(data);
   if (!parsed.success) return { ok: false, errors: zodErrors(parsed.error) };
   const d = parsed.data;
@@ -44,7 +44,6 @@ export async function sendPropertyRequest(data: PropertyRequestForm, partner = f
     in_condo: d.condo === "indiferente" ? null : d.condo === "dentro",
     resource: d.resource && RESOURCES.has(d.resource) ? (d.resource as PropertyRequest["resource"]) : null,
     message: d.message ?? "",
-    partner,
   };
 
   const [portal, repo] = await Promise.all([getPortal(), getRepository()]);

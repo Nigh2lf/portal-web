@@ -9,7 +9,7 @@ import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 import { inPlace, ofPlace } from "@/lib/tenant/place";
-import { formatNumber } from "@/lib/utils/format";
+import { formatNumber, formatPhone } from "@/lib/utils/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
@@ -100,7 +100,7 @@ export default async function AboutPage() {
               <br />
               {portal.address}
               <br />
-              {portal.phone} ·{" "}
+              {formatPhone(portal.phone)} ·{" "}
               <a href={`mailto:${portal.email}`} className="text-brand underline-offset-4 hover:underline">
                 {portal.email}
               </a>

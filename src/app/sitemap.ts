@@ -12,7 +12,6 @@ const STATIC_ROUTES: Array<{ path: string; priority: number; freq: MetadataRoute
   { path: "/anunciar", priority: 0.7, freq: "monthly" },
   { path: "/cadastro", priority: 0.5, freq: "monthly" },
   { path: "/encomendar", priority: 0.6, freq: "monthly" },
-  { path: "/encomendar/parceiro", priority: 0.5, freq: "monthly" },
   { path: "/contato", priority: 0.6, freq: "yearly" },
   { path: "/publicidade", priority: 0.4, freq: "yearly" },
   { path: "/integracao-xml", priority: 0.4, freq: "yearly" },

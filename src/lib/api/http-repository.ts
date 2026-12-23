@@ -659,7 +659,7 @@ export class HttpRepository implements PortalRepository {
     return this.postForm(
       `/public/portals/${slug}/property-requests/`,
       propertyRequestToApi(p),
-      p.partner ? "Encomenda enviada às imobiliárias parceiras." : "Encomenda registrada. Entraremos em contato.",
+      "Encomenda registrada. Entraremos em contato.",
       "Não foi possível enviar sua encomenda.",
       PROPERTY_REQUEST_FIELDS,
     );

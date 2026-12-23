@@ -48,9 +48,16 @@ export function formatMonthYear(yearMonth: string) {
   );
 }
 
+/**
+ * Telefone para exibir: a API guarda só dígitos ("24999999116") e a tela mostra
+ * "(24) 99999-9116" (ou "0800 123 4567"). O que não for telefone brasileiro volta como veio.
+ */
 export function formatPhone(value: string | null | undefined) {
   if (!value) return "";
-  const d = value.replace(/\D/g, "");
+  let d = value.replace(/\D/g, "");
+  if (/^0[3589]00/.test(d) && d.length === 11) return `${d.slice(0, 4)} ${d.slice(4, 7)} ${d.slice(7)}`;
+  d = d.replace(/^0+/, "");
+  if (d.length > 11 && d.startsWith("55")) d = d.slice(2);
   if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return value;

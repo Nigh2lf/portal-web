@@ -11,7 +11,7 @@ import { JsonLd, breadcrumbJsonLd } from "@/lib/seo/json-ld";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { getPortal } from "@/lib/tenant/get-portal";
 import { inPlace } from "@/lib/tenant/place";
-import { linkWhatsApp } from "@/lib/utils/format";
+import { linkWhatsApp, formatPhone } from "@/lib/utils/format";
 
 export async function generateMetadata(): Promise<Metadata> {
   const portal = await getPortal();
@@ -54,7 +54,7 @@ export default async function ContactPage({ searchParams }: PageProps<"/contato"
                 <div>
                   <p className="text-xs uppercase tracking-wide text-muted-foreground">Telefone</p>
                   <a href={`tel:${portal.phone.replace(/\D/g, "")}`} className="font-medium hover:text-brand hover:underline">
-                    {portal.phone}
+                    {formatPhone(portal.phone)}
                   </a>
                 </div>
               </li>

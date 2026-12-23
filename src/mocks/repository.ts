@@ -455,9 +455,9 @@ export class MockRepository implements PortalRepository {
 
   async sendPropertyRequest(portalId: string, payload: PropertyRequestPayload): Promise<ActionResult> {
     await delay(300);
-    const created: PropertyRequest = { id: nextId("enc"), portal_id: portalId, created_at: new Date().toISOString(), ...payload };
+    const created: PropertyRequest = { id: nextId("enc"), portal_id: portalId, created_at: new Date().toISOString(), partner: false, ...payload };
     getStore().property_requests.unshift(created);
-    return { ok: true, message: payload.partner ? "Encomenda enviada às imobiliárias parceiras." : "Encomenda registrada. Entraremos em contato." };
+    return { ok: true, message: "Encomenda registrada. Entraremos em contato." };
   }
 
   async sendLeadSite(portalId: string, payload: LeadSitePayload): Promise<ActionResult> {
